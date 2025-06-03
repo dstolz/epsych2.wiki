@@ -1,4 +1,5 @@
-`% Create main uifigure
+```
+% Create main uifigure
 fig = uifigure(Name = 'Parameter_Control Demo', Position = [100 100 420 340]);
 
 % Create a vertical grid layout for stacking controls
@@ -71,4 +72,4 @@ param5 = hw.Parameter( ...
     );
 panel5 = uipanel(mainGrid, Title = 'Edit Field (autoCommit)');
 pc5 = Parameter_Control(panel5, param5, Type = 'editfield', autoCommit = true);
-`
+```
