@@ -81,7 +81,7 @@ Bit Index	Name
 % enums = [Hit Miss CorrectReject] (corresponding enum values)
 
 % Convert bit positions to a scalar mask
-mask = epsych.BitMask.Bits2Mask([1 2 3]);  % returns 7 (1+2+4)
+mask = epsych.BitMask.Bits2Mask([1 0 1 1 0]);  % returns 13
 
 % Get only "Response" outcome bitmasks
 bm = epsych.BitMask.getResponses();
