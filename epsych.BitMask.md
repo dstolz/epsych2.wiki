@@ -41,7 +41,39 @@ In behavioral experiments, a bitmask makes it easy to log and analyze which even
 
 ```matlab
 % List all BitMask enumerations and their values
-tbl = epsych.BitMask.list();
+bm = epsych.BitMask.list();
+bm =
+
+Bit Index	Name
+---------	----
+        0	Undefined
+        1	Hit
+        2	Miss
+        3	CorrectReject
+        4	FalseAlarm
+        5	Abort
+        6	Reward
+        7	Punish
+        8	PreResponseWindow
+        9	ResponseWindow
+       10	PostResponseWindow
+       11	TrialType_0
+       12	TrialType_1
+       13	TrialType_2
+       14	TrialType_3
+       20	Choice_0
+       21	Choice_1
+       22	Choice_2
+       23	Choice_3
+       24	Choice_4
+       25	Choice_5
+       26	Option_A
+       27	Option_B
+       28	Option_C
+       29	Option_D
+       30	Option_E
+       31	Option_F
+       32	Option_G
 
 % Convert a mask to its constituent bits
 [bits, enums] = epsych.BitMask.Mask2Bits(7);
@@ -51,9 +83,18 @@ tbl = epsych.BitMask.list();
 % Convert bit positions to a scalar mask
 mask = epsych.BitMask.Bits2Mask([1 2 3]);  % returns 7 (1+2+4)
 
-% Get only "defined" outcome bitmasks (excluding Undefined)
-bm = epsych.BitMask.getDefined();
+% Get only "Response" outcome bitmasks
+bm = epsych.BitMask.getResponses();
 
+bm = 
+
+Bit Index	Name
+---------	----
+        1	Hit
+        2	Miss
+        3	CorrectReject
+        4	FalseAlarm
+        5	Abort
 % Check if a value is valid
 isValid = epsych.BitMask.isValidValue(4);  % true (FalseAlarm)
 isValid = epsych.BitMask.isValidValue(99); % false
