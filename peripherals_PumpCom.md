@@ -1,5 +1,5 @@
-﻿> Imported from documentation/peripherals/peripherals_PumpCom.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/peripherals/peripherals_PumpCom.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # PumpCom
 

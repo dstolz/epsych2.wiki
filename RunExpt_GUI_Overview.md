@@ -1,5 +1,5 @@
-﻿> Imported from documentation/overviews/RunExpt_GUI_Overview.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/overviews/RunExpt_GUI_Overview.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # epsych.RunExpt GUI overview
 
@@ -92,7 +92,7 @@ Buttons at the bottom:
 
 ## 4) Running, pausing, stopping, and saving data
 
-If you need the underlying event model for GUI updates or runtime hooks, see [../epsych/Event_Notifications.md](Event_Notifications.md).
+If you need the underlying event model for GUI updates or runtime hooks, see [../epsych/Event_Notifications.md](Event_Notifications).
 
 ### 4.1 What happens when you click Run / Preview
 
@@ -232,7 +232,7 @@ In the RunExpt figure:
 
 ## Related documentation
 
-- [../epsych/Event_Notifications.md](Event_Notifications.md)
-- [Architecture_Overview.md](Architecture_Overview.md)
+- [../epsych/Event_Notifications.md](Event_Notifications)
+- [Architecture_Overview.md](Architecture_Overview)
 
 

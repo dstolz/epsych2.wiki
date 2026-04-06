@@ -1,11 +1,11 @@
-﻿> Imported from documentation/layouts/create_gui_layout.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/layouts/create_gui_layout.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # create_gui Layout Summary (Appetitive Detection GUI B)
 
 This document summarizes the layout structure of the GUI created by `cl/@cl_AppetitiveDetection_GUI_B/create_gui.m` for the Appetitive Detection experiment. The summary includes a table mapping components to their grid positions, a description of the layout, and a diagram to illustrate the structure.
 
-Note: this file is retained as a compatibility alias. The canonical layout documentation is [documentation/layouts/cl_AppetitiveDetection_GUI_B_layout.md](cl_AppetitiveDetection_GUI_B_layout.md).
+Note: this file is retained as a compatibility alias. The canonical layout documentation is [documentation/layouts/cl_AppetitiveDetection_GUI_B_layout.md](cl_AppetitiveDetection_GUI_B_layout).
 
 ---
 

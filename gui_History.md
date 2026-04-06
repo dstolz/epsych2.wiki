@@ -1,5 +1,5 @@
-﻿> Imported from documentation/gui/gui_History.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/gui/gui_History.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # gui.History
 
@@ -106,9 +106,9 @@ H.update();
 
 ## Related Documentation
 
-- [../overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
-- [../epsych/EPsychInfo.md](EPsychInfo.md)
-- [../overviews/Architecture_Overview.md](Architecture_Overview.md)
+- [../overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
+- [../epsych/EPsychInfo.md](EPsychInfo)
+- [../overviews/Architecture_Overview.md](Architecture_Overview)
 
 ## Version History
 

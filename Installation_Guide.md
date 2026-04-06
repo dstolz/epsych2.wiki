@@ -1,5 +1,5 @@
-﻿> Imported from documentation/overviews/Installation_Guide.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/overviews/Installation_Guide.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Installation Guide
 
@@ -187,7 +187,7 @@ What to do:
 
 ## Next documents to read
 
-- Runtime walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
-- Architecture overview: [Architecture_Overview.md](Architecture_Overview.md)
+- Runtime walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
+- Architecture overview: [Architecture_Overview.md](Architecture_Overview)
 
 

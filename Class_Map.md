@@ -1,5 +1,5 @@
-﻿> Imported from documentation/overviews/Class_Map.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/overviews/Class_Map.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Class Map
 
@@ -210,12 +210,12 @@ If you are tracing online plots or task summaries, start with the task GUI class
 
 ## Related documentation
 
-- Architecture overview: [Architecture_Overview.md](Architecture_Overview.md)
-- Runtime details: [../epsych/epsych_Runtime.md](epsych_Runtime.md)
-- Hardware interfaces: [../hw/hw_Interface.md](hw_Interface.md)
-- Hardware modules: [../hw/hw_Module.md](hw_Module.md)
-- Hardware parameters: [../hw/hw_Parameter.md](hw_Parameter.md)
-- Psychophysics base class: [../psychophysics/psychophysics_Psych.md](psychophysics_Psych.md)
-- RunExpt walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
+- Architecture overview: [Architecture_Overview.md](Architecture_Overview)
+- Runtime details: [../epsych/epsych_Runtime.md](epsych_Runtime)
+- Hardware interfaces: [../hw/hw_Interface.md](hw_Interface)
+- Hardware modules: [../hw/hw_Module.md](hw_Module)
+- Hardware parameters: [../hw/hw_Parameter.md](hw_Parameter)
+- Psychophysics base class: [../psychophysics/psychophysics_Psych.md](psychophysics_Psych)
+- RunExpt walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
 
 

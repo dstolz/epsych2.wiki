@@ -1,5 +1,5 @@
-﻿> Imported from documentation/overviews/Toolbox_Overview.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/overviews/Toolbox_Overview.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Toolbox Overview
 
@@ -94,19 +94,19 @@ This is a shared utility layer. It includes small functions and support classes 
 
 If you are trying to get productive quickly, use this order:
 
-1. Read [Installation_Guide.md](Installation_Guide.md).
+1. Read [Installation_Guide.md](Installation_Guide).
 2. Run `epsych_startup` in MATLAB.
 3. Open `ep_ExperimentDesign` and inspect or create a protocol.
 4. Launch `epsych.RunExpt`.
 5. Add a subject, attach a protocol, and use trial preview before running hardware.
-6. Read [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md) once the GUI is open.
+6. Read [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview) once the GUI is open.
 
 ## Which document to read next
 
-- For setup and prerequisites: [Installation_Guide.md](Installation_Guide.md)
-- For running sessions: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
-- For runtime and analysis events: [../epsych/Event_Notifications.md](Event_Notifications.md)
-- For internals and code structure: [Architecture_Overview.md](Architecture_Overview.md)
+- For setup and prerequisites: [Installation_Guide.md](Installation_Guide)
+- For running sessions: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
+- For runtime and analysis events: [../epsych/Event_Notifications.md](Event_Notifications)
+- For internals and code structure: [Architecture_Overview.md](Architecture_Overview)
 
 ## Short version
 

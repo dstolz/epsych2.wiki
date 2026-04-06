@@ -1,5 +1,5 @@
-﻿> Imported from documentation/epsych/epsych_Runtime.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/epsych/epsych_Runtime.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # epsych.Runtime
 
@@ -192,12 +192,12 @@ r.updateTrialsFromParameters(params);
 
 ## Related Documentation
 
-- [../gui/Parameter_Control.md](Parameter_Control.md)
-- [../hw/hw_Interface.md](hw_Interface.md)
-- [../hw/hw_Parameter.md](hw_Parameter.md)
-- [../overviews/Architecture_Overview.md](Architecture_Overview.md)
-- [../overviews/Class_Map.md](Class_Map.md)
-- [EPsychInfo.md](EPsychInfo.md)
+- [../gui/Parameter_Control.md](Parameter_Control)
+- [../hw/hw_Interface.md](hw_Interface)
+- [../hw/hw_Parameter.md](hw_Parameter)
+- [../overviews/Architecture_Overview.md](Architecture_Overview)
+- [../overviews/Class_Map.md](Class_Map)
+- [EPsychInfo.md](EPsychInfo)
 
 ## Version History
 

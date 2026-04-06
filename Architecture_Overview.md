@@ -1,5 +1,5 @@
-﻿> Imported from documentation/overviews/Architecture_Overview.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/overviews/Architecture_Overview.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Architecture Overview
 
@@ -206,10 +206,10 @@ Look first at:
 
 ## Documentation map
 
-- User setup guide: [Installation_Guide.md](Installation_Guide.md)
-- Session walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
-- Runtime event reference: [../epsych/Event_Notifications.md](Event_Notifications.md)
-- Class and dependency maps: [Class_Map.md](Class_Map.md)
+- User setup guide: [Installation_Guide.md](Installation_Guide)
+- Session walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
+- Runtime event reference: [../epsych/Event_Notifications.md](Event_Notifications)
+- Class and dependency maps: [Class_Map.md](Class_Map)
 - General repository landing page: [../README.md](https://github.com/dstolz/epsych_v1.1/blob/master/README.md)
 
 

@@ -1,5 +1,5 @@
-﻿> Imported from documentation/gui/Parameter_Update.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/gui/Parameter_Update.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # `gui.Parameter_Update`
 
@@ -15,7 +15,7 @@ It solves a common GUI workflow:
 
 ## Where it fits
 
-In EPsych, parameter editing is typically done with [`gui.Parameter_Control`](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m), which binds a single [`hw.Parameter`](hw_Parameter.md) to a UI control and exposes a boolean `ValueUpdated` flag when the UI differs from the underlying parameter value.
+In EPsych, parameter editing is typically done with [`gui.Parameter_Control`](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m), which binds a single [`hw.Parameter`](hw_Parameter) to a UI control and exposes a boolean `ValueUpdated` flag when the UI differs from the underlying parameter value.
 
 `gui.Parameter_Update` watches one or more `gui.Parameter_Control` objects and:
 
@@ -107,7 +107,7 @@ If other code in your GUI also needs `WindowKeyPressFcn`/`WindowKeyReleaseFcn`, 
 
 - [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m): Implementation
 - [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m): Typical watched editor control
-- [../hw/hw_Parameter.md](hw_Parameter.md): `hw.Parameter` overview
+- [../hw/hw_Parameter.md](hw_Parameter): `hw.Parameter` overview
 - [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m): Creates `TRIALS.writeParamIdx`
 
 This documentation describes: [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m)

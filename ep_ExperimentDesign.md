@@ -1,5 +1,5 @@
-﻿> Imported from documentation/design/ep_ExperimentDesign.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/design/ep_ExperimentDesign.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # ep_ExperimentDesign
 
@@ -327,7 +327,7 @@ This representation is then consumed by [design/ep_CompileProtocol.m](https://gi
 - [design/ep_AddTrial.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_AddTrial.m): lower-level helper used by the compiler to combine parameters, buddy groups, and randomized ranges into trial definitions
 - [design/ep_SchedWAVgui.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_SchedWAVgui.m): GUI for attaching and ordering WAV buffers
 - [helpers/findincell.m](https://github.com/dstolz/epsych_v1.1/blob/master/helpers/findincell.m): used throughout for locating populated cells
-- [documentation/overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md): describes how saved protocols are consumed by the runtime session GUI
+- [documentation/overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview): describes how saved protocols are consumed by the runtime session GUI
 
 ## 12) Common gotchas
 

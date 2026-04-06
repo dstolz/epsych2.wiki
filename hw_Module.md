@@ -1,5 +1,5 @@
-﻿> Imported from documentation/hw/hw_Module.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/hw/hw_Module.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # `hw.Module`
 
@@ -121,7 +121,7 @@ Important behavior:
 - The new parameter is created with the module's parent interface as the
   `hw.Parameter` parent, then appended to `obj.Parameters`.
 
-For detailed parameter metadata behavior, see [hw_Parameter.md](hw_Parameter.md).
+For detailed parameter metadata behavior, see [hw_Parameter.md](hw_Parameter).
 
 ---
 
@@ -165,5 +165,5 @@ heterogeneous cell arrays do not round-trip reliably through JSON.
 - [obj/+hw/@Module/writeParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Module/writeParametersJSON.m): JSON write helper.
 - [obj/+hw/@Module/readParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Module/readParametersJSON.m): JSON read helper.
 - [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Parameter/Parameter.m): Parameter class used by modules.
-- [hw_Parameter.md](hw_Parameter.md): Detailed parameter reference.
+- [hw_Parameter.md](hw_Parameter): Detailed parameter reference.
 

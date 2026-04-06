@@ -1,5 +1,5 @@
-﻿> Imported from documentation/hw/hw_Interface_Tutorial.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/hw/hw_Interface_Tutorial.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # `hw.Interface` tutorial
 
@@ -462,10 +462,10 @@ mode changes and I/O.
 
 ## Related references
 
-- [hw_Interface.md](hw_Interface.md): Main API and behavior reference for
+- [hw_Interface.md](hw_Interface): Main API and behavior reference for
   `hw.Interface`.
-- [hw_Module.md](hw_Module.md): Module container details.
-- [hw_Parameter.md](hw_Parameter.md): Parameter metadata and delegation
+- [hw_Module.md](hw_Module): Module container details.
+- [hw_Parameter.md](hw_Parameter): Parameter metadata and delegation
   behavior.
 
 

@@ -1,5 +1,5 @@
-﻿> Imported from documentation/cl/cl_TrialSelection_Appetitive_StimDetect.md
-> Quick links: [Home](Home.md) | [Getting Started](Getting-Started.md) | [Developer Guide](Developer-Guide.md) | [Reference Index](Reference-Index.md)
+> Imported from documentation/cl/cl_TrialSelection_Appetitive_StimDetect.md
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # cl_TrialSelection_Appetitive_StimDetect
 
@@ -194,7 +194,7 @@ For this to work correctly, `TRIALS` must already contain:
 
 - [cl/cl_TrialSelection_Appetitive_StimDetect.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/cl_TrialSelection_Appetitive_StimDetect.m)
 - [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m)
-- [../overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview.md)
+- [../overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
 
 ## Change history
 
