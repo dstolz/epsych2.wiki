@@ -461,10 +461,10 @@ mode changes and I/O.
 
 ## Related references
 
-- [hw_Interface.md](hw_Interface): Main API and behavior reference for
+- [hw_Interface](hw_Interface): Main API and behavior reference for
   `hw.Interface`.
-- [hw_Module.md](hw_Module): Module container details.
-- [hw_Parameter.md](hw_Parameter): Parameter metadata and delegation
+- [hw_Module](hw_Module): Module container details.
+- [hw_Parameter](hw_Parameter): Parameter metadata and delegation
   behavior.
 
 

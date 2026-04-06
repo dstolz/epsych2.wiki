@@ -191,12 +191,12 @@ r.updateTrialsFromParameters(params);
 
 ## Related Documentation
 
-- [../gui/Parameter_Control.md](Parameter_Control)
-- [../hw/hw_Interface.md](hw_Interface)
-- [../hw/hw_Parameter.md](hw_Parameter)
-- [../overviews/Architecture_Overview.md](Architecture_Overview)
-- [../overviews/Class_Map.md](Class_Map)
-- [EPsychInfo.md](EPsychInfo)
+- [../gui/Parameter_Control](Parameter_Control)
+- [../hw/hw_Interface](hw_Interface)
+- [../hw/hw_Parameter](hw_Parameter)
+- [../overviews/Architecture_Overview](Architecture_Overview)
+- [../overviews/Class_Map](Class_Map)
+- [EPsychInfo](EPsychInfo)
 
 ## Version History
 

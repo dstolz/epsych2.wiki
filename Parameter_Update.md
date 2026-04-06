@@ -106,7 +106,7 @@ If other code in your GUI also needs `WindowKeyPressFcn`/`WindowKeyReleaseFcn`, 
 
 - [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m): Implementation
 - [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m): Typical watched editor control
-- [../hw/hw_Parameter.md](hw_Parameter): `hw.Parameter` overview
+- [../hw/hw_Parameter](hw_Parameter): `hw.Parameter` overview
 - [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m): Creates `TRIALS.writeParamIdx`
 
 This documentation describes: [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m)

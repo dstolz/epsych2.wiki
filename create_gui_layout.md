@@ -4,7 +4,7 @@
 
 This document summarizes the layout structure of the GUI created by `cl/@cl_AppetitiveDetection_GUI_B/create_gui.m` for the Appetitive Detection experiment. The summary includes a table mapping components to their grid positions, a description of the layout, and a diagram to illustrate the structure.
 
-Note: this file is retained as a compatibility alias. The canonical layout documentation is [documentation/layouts/cl_AppetitiveDetection_GUI_B_layout.md](cl_AppetitiveDetection_GUI_B_layout).
+Note: this file is retained as a compatibility alias. The canonical layout documentation is [documentation/layouts/cl_AppetitiveDetection_GUI_B_layout](cl_AppetitiveDetection_GUI_B_layout).
 
 ---
 

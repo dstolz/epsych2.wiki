@@ -4,11 +4,11 @@ This page is the fastest route from a fresh MATLAB session to a running EPsych e
 
 ## The short path
 
-1. Install the MATLAB and TDT components described in [Installation_Guide.md](Installation_Guide).
+1. Install the MATLAB and TDT components described in [Installation_Guide](Installation_Guide).
 2. Add the repository root to the MATLAB path and run `epsych_startup`.
-3. Open [ep_ExperimentDesign.md](ep_ExperimentDesign) if you need to create or edit a `*.prot` file.
-4. Open [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview) to configure subjects and run the session.
-5. Return to [Home.md](Home) or [Reference-Index.md](Reference-Index) when you need a deeper branch of the documentation.
+3. Open [ep_ExperimentDesign](ep_ExperimentDesign) if you need to create or edit a `*.prot` file.
+4. Open [RunExpt_GUI_Overview](RunExpt_GUI_Overview) to configure subjects and run the session.
+5. Return to [Home](Home) or [Reference-Index](Reference-Index) when you need a deeper branch of the documentation.
 
 ## First-run commands
 
@@ -42,11 +42,11 @@ epsych.RunExpt
 
 | Situation | Read next |
 | --- | --- |
-| You need the installation details | [Installation_Guide.md](Installation_Guide) |
-| You need the big picture | [Toolbox_Overview.md](Toolbox_Overview) |
-| You are designing protocols | [ep_ExperimentDesign.md](ep_ExperimentDesign) |
-| You are running sessions | [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview) |
-| You are debugging internals | [Developer-Guide.md](Developer-Guide) |
+| You need the installation details | [Installation_Guide](Installation_Guide) |
+| You need the big picture | [Toolbox_Overview](Toolbox_Overview) |
+| You are designing protocols | [ep_ExperimentDesign](ep_ExperimentDesign) |
+| You are running sessions | [RunExpt_GUI_Overview](RunExpt_GUI_Overview) |
+| You are debugging internals | [Developer-Guide](Developer-Guide) |
 
 ## Common early mistakes
 
@@ -57,8 +57,8 @@ epsych.RunExpt
 
 ## Minimal onboarding path for new lab members
 
-1. Read [Toolbox_Overview.md](Toolbox_Overview).
-2. Follow [Installation_Guide.md](Installation_Guide).
-3. Walk through [ep_ExperimentDesign.md](ep_ExperimentDesign).
-4. Run a dry session with [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview).
-5. Use [Reference-Index.md](Reference-Index) only after the basic workflow is familiar.
+1. Read [Toolbox_Overview](Toolbox_Overview).
+2. Follow [Installation_Guide](Installation_Guide).
+3. Walk through [ep_ExperimentDesign](ep_ExperimentDesign).
+4. Run a dry session with [RunExpt_GUI_Overview](RunExpt_GUI_Overview).
+5. Use [Reference-Index](Reference-Index) only after the basic workflow is familiar.

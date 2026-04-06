@@ -209,12 +209,12 @@ If you are tracing online plots or task summaries, start with the task GUI class
 
 ## Related documentation
 
-- Architecture overview: [Architecture_Overview.md](Architecture_Overview)
-- Runtime details: [../epsych/epsych_Runtime.md](epsych_Runtime)
-- Hardware interfaces: [../hw/hw_Interface.md](hw_Interface)
-- Hardware modules: [../hw/hw_Module.md](hw_Module)
-- Hardware parameters: [../hw/hw_Parameter.md](hw_Parameter)
-- Psychophysics base class: [../psychophysics/psychophysics_Psych.md](psychophysics_Psych)
-- RunExpt walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
+- Architecture overview: [Architecture_Overview](Architecture_Overview)
+- Runtime details: [../epsych/epsych_Runtime](epsych_Runtime)
+- Hardware interfaces: [../hw/hw_Interface](hw_Interface)
+- Hardware modules: [../hw/hw_Module](hw_Module)
+- Hardware parameters: [../hw/hw_Parameter](hw_Parameter)
+- Psychophysics base class: [../psychophysics/psychophysics_Psych](psychophysics_Psych)
+- RunExpt walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
 
 

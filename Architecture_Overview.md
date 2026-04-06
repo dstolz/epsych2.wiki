@@ -205,10 +205,10 @@ Look first at:
 
 ## Documentation map
 
-- User setup guide: [Installation_Guide.md](Installation_Guide)
-- Session walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
-- Runtime event reference: [../epsych/Event_Notifications.md](Event_Notifications)
-- Class and dependency maps: [Class_Map.md](Class_Map)
-- General repository landing page: [../README.md](https://github.com/dstolz/epsych_v1.1/blob/master/README.md)
+- User setup guide: [Installation_Guide](Installation_Guide)
+- Session walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- Runtime event reference: [../epsych/Event_Notifications](Event_Notifications)
+- Class and dependency maps: [Class_Map](Class_Map)
+- General repository landing page: [../README](https://github.com/dstolz/epsych_v1.1/blob/master/README.md)
 
 

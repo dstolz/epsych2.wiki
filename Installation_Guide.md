@@ -186,7 +186,7 @@ What to do:
 
 ## Next documents to read
 
-- Runtime walkthrough: [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
-- Architecture overview: [Architecture_Overview.md](Architecture_Overview)
+- Runtime walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- Architecture overview: [Architecture_Overview](Architecture_Overview)
 
 

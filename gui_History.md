@@ -105,9 +105,9 @@ H.update();
 
 ## Related Documentation
 
-- [../overviews/RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
-- [../epsych/EPsychInfo.md](EPsychInfo)
-- [../overviews/Architecture_Overview.md](Architecture_Overview)
+- [../overviews/RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- [../epsych/EPsychInfo](EPsychInfo)
+- [../overviews/Architecture_Overview](Architecture_Overview)
 
 ## Version History
 

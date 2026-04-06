@@ -17,7 +17,7 @@ In this repository, the main concrete subclasses are `hw.Software`,
 `hw.TDT_Synapse`, and `hw.TDT_RPcox`.
 
 For a step-by-step guide to authoring a new hardware backend, see
-[hw_Interface_Tutorial.md](hw_Interface_Tutorial).
+[hw_Interface_Tutorial](hw_Interface_Tutorial).
 
 ---
 
@@ -77,7 +77,7 @@ In practice, a concrete subclass is responsible for:
 - cleaning up device resources when the interface is closed
 
 For a worked example of how to implement those responsibilities, see
-[hw_Interface_Tutorial.md](hw_Interface_Tutorial).
+[hw_Interface_Tutorial](hw_Interface_Tutorial).
 
 ---
 
@@ -224,8 +224,8 @@ That means the common traversal pattern is:
 2. Enumerate or search its modules.
 3. Read, filter, or update the parameters exposed by those modules.
 
-For detailed module behavior, see [hw_Module.md](hw_Module). For detailed
-parameter behavior, see [hw_Parameter.md](hw_Parameter).
+For detailed module behavior, see [hw_Module](hw_Module). For detailed
+parameter behavior, see [hw_Parameter](hw_Parameter).
 
 ---
 
@@ -315,7 +315,7 @@ subclass implementation.
   Parameter abstraction exposed by modules.
 - [obj/+hw/@Software/Software.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Software/Software.m): Minimal
   software-backed implementation of the interface contract.
-- [hw_Interface_Tutorial.md](hw_Interface_Tutorial): Step-by-step guide to
+- [hw_Interface_Tutorial](hw_Interface_Tutorial): Step-by-step guide to
   authoring a custom `hw.Interface` subclass.
 
 These implementations are the main code references when building a new

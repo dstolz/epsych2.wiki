@@ -91,7 +91,7 @@ Buttons at the bottom:
 
 ## 4) Running, pausing, stopping, and saving data
 
-If you need the underlying event model for GUI updates or runtime hooks, see [../epsych/Event_Notifications.md](Event_Notifications).
+If you need the underlying event model for GUI updates or runtime hooks, see [../epsych/Event_Notifications](Event_Notifications).
 
 ### 4.1 What happens when you click Run / Preview
 
@@ -231,7 +231,7 @@ In the RunExpt figure:
 
 ## Related documentation
 
-- [../epsych/Event_Notifications.md](Event_Notifications)
-- [Architecture_Overview.md](Architecture_Overview)
+- [../epsych/Event_Notifications](Event_Notifications)
+- [Architecture_Overview](Architecture_Overview)
 
 

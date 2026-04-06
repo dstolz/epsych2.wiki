@@ -18,15 +18,15 @@ If you keep those layers separate while debugging, the codebase becomes much eas
 
 | If you are changing... | Start with |
 | --- | --- |
-| Session startup or runtime state | [epsych_Runtime.md](epsych_Runtime) |
-| Overall structure and code location | [Architecture_Overview.md](Architecture_Overview) |
-| Class relationships and dependencies | [Class_Map.md](Class_Map) |
-| Runtime event flow | [Event_Notifications.md](Event_Notifications) |
-| Hardware abstraction | [hw_Interface.md](hw_Interface) |
-| Hardware implementation details | [hw_Interface_Tutorial.md](hw_Interface_Tutorial) |
-| Parameter binding GUIs | [Parameter_Control.md](Parameter_Control) and [Parameter_Update.md](Parameter_Update) |
-| Protocol authoring behavior | [ep_ExperimentDesign.md](ep_ExperimentDesign) |
-| Closed-loop task logic | [cl_TrialSelection_Appetitive_StimDetect.md](cl_TrialSelection_Appetitive_StimDetect) |
+| Session startup or runtime state | [epsych_Runtime](epsych_Runtime) |
+| Overall structure and code location | [Architecture_Overview](Architecture_Overview) |
+| Class relationships and dependencies | [Class_Map](Class_Map) |
+| Runtime event flow | [Event_Notifications](Event_Notifications) |
+| Hardware abstraction | [hw_Interface](hw_Interface) |
+| Hardware implementation details | [hw_Interface_Tutorial](hw_Interface_Tutorial) |
+| Parameter binding GUIs | [Parameter_Control](Parameter_Control) and [Parameter_Update](Parameter_Update) |
+| Protocol authoring behavior | [ep_ExperimentDesign](ep_ExperimentDesign) |
+| Closed-loop task logic | [cl_TrialSelection_Appetitive_StimDetect](cl_TrialSelection_Appetitive_StimDetect) |
 
 ## Runtime map
 
@@ -48,40 +48,40 @@ flowchart TD
 
 ### Tracing a live experiment session
 
-1. [RunExpt_GUI_Overview.md](RunExpt_GUI_Overview)
-2. [epsych_Runtime.md](epsych_Runtime)
-3. [Event_Notifications.md](Event_Notifications)
-4. [hw_Interface.md](hw_Interface)
-5. [Class_Map.md](Class_Map)
+1. [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+2. [epsych_Runtime](epsych_Runtime)
+3. [Event_Notifications](Event_Notifications)
+4. [hw_Interface](hw_Interface)
+5. [Class_Map](Class_Map)
 
 ### Changing protocol behavior
 
-1. [ep_ExperimentDesign.md](ep_ExperimentDesign)
-2. [Toolbox_Overview.md](Toolbox_Overview)
-3. [Architecture_Overview.md](Architecture_Overview)
+1. [ep_ExperimentDesign](ep_ExperimentDesign)
+2. [Toolbox_Overview](Toolbox_Overview)
+3. [Architecture_Overview](Architecture_Overview)
 
 ### Changing live parameter control
 
-1. [Parameter_Control.md](Parameter_Control)
-2. [Parameter_Update.md](Parameter_Update)
-3. [hw_Parameter.md](hw_Parameter)
-4. [epsych_Runtime.md](epsych_Runtime)
+1. [Parameter_Control](Parameter_Control)
+2. [Parameter_Update](Parameter_Update)
+3. [hw_Parameter](hw_Parameter)
+4. [epsych_Runtime](epsych_Runtime)
 
 ### Changing psychophysics or training logic
 
-1. [psychophysics_Psych.md](psychophysics_Psych)
-2. [psychophysics_Staircase.md](psychophysics_Staircase)
-3. [StaircaseTraining.md](StaircaseTraining)
-4. [eval_staircase_training_mode.md](eval_staircase_training_mode)
+1. [psychophysics_Psych](psychophysics_Psych)
+2. [psychophysics_Staircase](psychophysics_Staircase)
+3. [StaircaseTraining](StaircaseTraining)
+4. [eval_staircase_training_mode](eval_staircase_training_mode)
 
 ## High-value reference pages
 
-- [Architecture_Overview.md](Architecture_Overview)
-- [Class_Map.md](Class_Map)
-- [epsych_Runtime.md](epsych_Runtime)
-- [Event_Notifications.md](Event_Notifications)
-- [hw_Interface.md](hw_Interface)
-- [Reference-Index.md](Reference-Index)
+- [Architecture_Overview](Architecture_Overview)
+- [Class_Map](Class_Map)
+- [epsych_Runtime](epsych_Runtime)
+- [Event_Notifications](Event_Notifications)
+- [hw_Interface](hw_Interface)
+- [Reference-Index](Reference-Index)
 
 ## Debugging stance that works well in EPsych
 
