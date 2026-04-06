@@ -1,4 +1,3 @@
-> Imported from documentation/cl/cl_TrialSelection_Appetitive_StimDetect.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # cl_TrialSelection_Appetitive_StimDetect

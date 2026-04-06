@@ -1,4 +1,3 @@
-> Imported from documentation/layouts/cl_AppetitiveDetection_GUI_B_layout.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # cl_AppetitiveDetection_GUI_B Layout Summary

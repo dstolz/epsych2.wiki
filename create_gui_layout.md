@@ -1,4 +1,3 @@
-> Imported from documentation/layouts/create_gui_layout.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # create_gui Layout Summary (Appetitive Detection GUI B)

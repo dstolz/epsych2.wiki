@@ -1,4 +1,3 @@
-> Imported from documentation/overviews/RunExpt_GUI_Overview.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # epsych.RunExpt GUI overview

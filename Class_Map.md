@@ -1,4 +1,3 @@
-> Imported from documentation/overviews/Class_Map.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Class Map

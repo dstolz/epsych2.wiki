@@ -1,4 +1,3 @@
-> Imported from documentation/gui/Parameter_Control.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # `gui.Parameter_Control`

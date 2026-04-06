@@ -1,4 +1,3 @@
-> Imported from documentation/overviews/Toolbox_Overview.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Toolbox Overview

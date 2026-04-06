@@ -1,4 +1,3 @@
-> Imported from documentation/gui/eval_staircase_training_mode.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # eval_staircase_training_mode

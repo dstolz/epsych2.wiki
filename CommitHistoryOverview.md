@@ -1,4 +1,3 @@
-> Imported from documentation/overviews/CommitHistoryOverview.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # Commit History Overview

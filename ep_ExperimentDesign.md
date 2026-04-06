@@ -1,4 +1,3 @@
-> Imported from documentation/design/ep_ExperimentDesign.md
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # ep_ExperimentDesign
