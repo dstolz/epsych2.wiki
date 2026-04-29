@@ -5,10 +5,12 @@ description: Audit and update this wiki against the current state of `https://gi
 
 Update this wiki so it accurately reflects the current state of the companion repository: https://github.com/dstolz/epsych2
 
-Treat this as a documentation audit plus targeted rewrite. Your goal is to make the wiki accurate, easy to navigate, and useful for two audiences:
+Treat this as a documentation audit plus targeted rewrite. Your goal is to make the wiki accurate, easy to navigate, and useful for four audiences:
 
-- users who want to install EPsych, configure hardware, and run experiments
+- users who want to get up and running by installing EPsych, configuring hardware, and running experiments
+- users who want to design experiments, customize GUIs, or extend the toolbox with new features
 - developers who want to understand the architecture, core abstractions, and contribution surface
+- researchers who want to understand the experimental capabilities and limitations
 
 Use this workflow:
 

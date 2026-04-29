@@ -4,8 +4,6 @@
 
 This document is a high-level map of the EPsych repository for developers and advanced users who need to understand where functionality lives and how the major pieces relate to each other.
 
-_Please note that I am actively working on improving the organizational structure and readability of the code._
-
 ## Design goals reflected in the codebase
 
 EPsych is not a greenfield framework with a single centralized abstraction. It is an evolved toolbox that combines:
@@ -20,6 +18,19 @@ EPsych is not a greenfield framework with a single centralized abstraction. It i
 
 That mixed structure is the key architectural fact to understand before making changes.
 
+## One architectural detail matters more than it first appears
+
+The modern session controller is not a monolith. `epsych.RunExpt` holds GUI state, selected subjects, and callback names, but the actual session lifecycle is delegated into callback functions and timer hooks.
+
+In the current codebase:
+
+- `RunExpt.CONFIG` stores per-subject protocol file paths and subject metadata.
+- `RunExpt.FUNCS` stores the configured save function, add-subject function, box GUI function, and timer callback names.
+- `RunExpt.ExptDispatch` loads protocol files, chooses the hardware backend, creates `epsych.Runtime`, and starts the timer.
+- `PsychTimerStart`, `PsychTimerRunTime`, `PsychTimerStop`, and `PsychTimerError` delegate into the configured `FUNCS.TIMERfcn.*` functions.
+
+That callback indirection is part of the architecture, not just a convenience feature. If a runtime behavior seems to come from `RunExpt` but is hard to find there, the next place to look is usually `runtime/timerfcns/` or `runtime/savefcns/`.
+
 ## Top-level layout
 
 ### `obj/+epsych/`
@@ -30,6 +41,7 @@ Important pieces include:
 
 - `epsych.RunExpt`: the main session GUI/controller used to configure and run experiments
 - `epsych.Runtime`: the central runtime state container used while a session is active
+- `epsych.Helper`: the event hub that declares `NewData`, `NewTrial`, and `ModeChange`
 - additional object-oriented utilities that are gradually replacing older procedural flows
 
 ### `obj/+hw/`
@@ -86,6 +98,10 @@ Examples:
 
 - `runtime/helpers/SetupDAexpt.m`
 - `runtime/helpers/SetupRPexpt.m`
+- `runtime/timerfcns/ep_TimerFcn_Start.m`
+- `runtime/timerfcns/ep_TimerFcn_RunTime.m`
+- `runtime/timerfcns/ep_TimerFcn_Stop.m`
+- `runtime/savefcns/ep_SaveDataFcn.m`
 - `runtime/savefcns/`
 - `runtime/timerfcns/`
 
@@ -121,7 +137,7 @@ This includes:
 - formatting and logging helpers such as `vprintf`
 - GUI helpers
 - utility functions used across many parts of the codebase
-- support classes such as recorder-related helpers
+- support classes such as `EPsychInfo`, `VlcRecorder`, and `VlcRecorderGroup`
 
 ### `calibration/`
 
@@ -160,13 +176,14 @@ Use this directory for:
 At a high level, a typical EPsych session looks like this:
 
 1. A protocol is created or edited using `ep_ExperimentDesign()` and saved as a `.prot` file.
-2. `epsych.RunExpt` loads session configuration and selected protocols.
-3. `epsych.Runtime` is created or reset to hold session state.
+2. `epsych.RunExpt` loads or builds a `*.config` session setup and resolves the configured callback names.
+3. `ExptDispatch` reloads each saved `.prot` file from disk, normalizes the trial-selection callback, and resets `epsych.Runtime`.
 4. EPsych decides which hardware path to use.
-5. Hardware is initialized through object-oriented wrappers and TDT utilities.
-6. A MATLAB timer is started to drive runtime callbacks.
-7. Runtime helpers update parameters, collect data, and respond to state changes.
-8. The session stops, cleanup runs, and data is saved.
+5. Hardware is initialized through `hw.TDT_Synapse` or `hw.TDT_RPcox`.
+6. `CreateTimer` builds the main `PsychTimer`.
+7. `PsychTimerStart` calls the configured start callback, initializes `RUNTIME.TRIALS`, and optionally launches the configured behavior GUI.
+8. The runtime callback loop updates parameters, collects data, broadcasts events, and selects the next trial.
+9. The session stops, cleanup runs, the stop callback sets hardware idle, and the configured save callback is invoked.
 
 That sequence describes the default session path. The repository also contains stand-alone stimulus, recording, and peripheral utilities that can be used without running a full subject session.
 
@@ -176,7 +193,7 @@ The codebase currently reflects multiple hardware execution paths.
 
 ### OpenEx or Synapse-style path
 
-In newer object-oriented runtime code, the session checks whether Synapse is running and may choose a Synapse-backed interface.
+In newer object-oriented runtime code, the session checks whether `Synapse.exe` is running and may choose a Synapse-backed interface.
 
 Relevant components:
 
@@ -191,10 +208,13 @@ Relevant components:
 
 - `hw.TDT_RPcox`
 - `TDTRP`
-- `TDT_SetupRP`
-- `runtime/helpers/SetupRPexpt.m`
+- protocol module metadata loaded from the saved `*.prot` file
 
 The practical implication is that protocol metadata and runtime assumptions must stay compatible with both higher-level experiment logic and the underlying hardware access path.
+
+### Legacy ephys path
+
+The repository also contains a legacy GUIDE controller under `runtime/ephys/ep_EPhys.m`. It is a separate branch with its own assumptions about tanks, protocols, and TDT connectivity. Treat it as parallel to the newer `RunExpt` path rather than as an implementation detail beneath it.
 
 ## Protocol model
 
@@ -217,9 +237,12 @@ Several parts of the codebase depend on protocol structures being stable, so cha
 Look first at:
 
 - `obj/+epsych/@RunExpt/`
-- `obj/+epsych/Runtime.m`
+- `obj/+epsych/@RunExpt/ExptDispatch.m`
+- `obj/+epsych/@RunExpt/PsychTimerStart.m`
+- `obj/+epsych/@Runtime/Runtime.m`
 - `runtime/helpers/`
 - `runtime/timerfcns/`
+- `runtime/savefcns/`
 
 ### If you are changing protocol loading or compilation
 
@@ -280,6 +303,7 @@ Look first at:
 ## Documentation map
 
 - User setup guide: [Installation Guide](Installation_Guide)
+- Core workflow guide: [Toolbox Overview](Toolbox_Overview)
 - Session walkthrough: [RunExpt GUI overview](RunExpt_GUI_Overview)
 - Stimulus and calibration overview: [Stimulus Generation](Stimulus_Generation)
 - Camera and peripheral overview: [Recording and Peripherals](Recording_and_Peripherals)

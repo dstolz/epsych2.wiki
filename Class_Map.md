@@ -1,3 +1,4 @@
+<!-- markdownlint-disable-file MD041 MD012 -->
 > Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 # EPsych Class Map
@@ -152,21 +153,27 @@ Protocol authoring
 |-- ep_ExperimentDesign
 |-- ep_CompileProtocol
 \-- ep_struct2protocol
-   â†“
+   ->
 Session control
 \-- epsych.RunExpt
-   â†“
+   ->
 Runtime state and events
 |-- epsych.Runtime
 \-- epsych.Helper
-   â†“
+   ->
+Timer and save callbacks
+|-- runtime/timerfcns/ep_TimerFcn_Start
+|-- runtime/timerfcns/ep_TimerFcn_RunTime
+|-- runtime/timerfcns/ep_TimerFcn_Stop
+\-- runtime/savefcns/ep_SaveDataFcn
+   ->
 Hardware layer
 |-- hw.Interface
 |   |-- hw.TDT_Synapse -> SynapseAPI
 |   |-- hw.TDT_RPcox -> TDTRP
 |   \-- hw.Software
 \-- hw.Module -> hw.Parameter
-   â†“
+   ->
 Analysis and visualization
 |-- psychophysics.Psych -> psychophysics.Staircase
 |-- psychophysics.Detect
@@ -174,7 +181,7 @@ Analysis and visualization
 |-- gui.Parameter_Control / gui.Parameter_Update / gui.Parameter_Monitor
 |-- gui.OnlinePlot / gui.OnlinePlotBM / gui.PsychPlot
 \-- gui.History / gui.Performance / gui.SlidingWindowPerformancePlot
-   â†“
+   ->
 Task and support branches
 |-- cl_AppetitiveDetection_GUI_B / cl_AversiveDetection_GUI
 |-- peripherals.PumpCom
@@ -189,6 +196,7 @@ Task and support branches
 | Pattern | Typical direction |
 | --- | --- |
 | Session lifecycle | `epsych.RunExpt -> epsych.Runtime` |
+| Callback dispatch | `epsych.RunExpt -> runtime/timerfcns/*` and `runtime/savefcns/*` |
 | Hardware control | `epsych.Runtime -> hw.Interface -> hw.Module -> hw.Parameter` |
 | Backend bridge | `hw.TDT_Synapse -> SynapseAPI`, `hw.TDT_RPcox -> TDTRP` |
 | Online analysis | `epsych.Helper events -> psychophysics.*` |
@@ -216,5 +224,12 @@ If you are tracing online plots or task summaries, start with the task GUI class
 - Hardware parameters: [hw.Parameter](hw_Parameter)
 - Psychophysics base class: [Psychophysics Base Analysis Class](psychophysics_Psych)
 - RunExpt walkthrough: [RunExpt GUI overview](RunExpt_GUI_Overview)
+
+
+
+
+
+
+
 
 

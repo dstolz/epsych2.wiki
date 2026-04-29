@@ -1,6 +1,6 @@
 # Reference Index
 
-This is the full topic index for the wiki. If you already know the area you care about, start here instead of browsing the source tree.
+This is the full topic index for the wiki. Use it when you already know the topic you care about, or when the sidebar and overview pages are not specific enough.
 
 ## Start here
 
@@ -10,7 +10,7 @@ This is the full topic index for the wiki. If you already know the area you care
 - [Toolbox Overview](Toolbox_Overview)
 - [RunExpt GUI overview](RunExpt_GUI_Overview)
 
-## Overviews and maps
+## Workflow overviews and maps
 
 - [Architecture Overview](Architecture_Overview)
 - [Class Map](Class_Map)
@@ -30,6 +30,15 @@ This is the full topic index for the wiki. If you already know the area you care
 - [Stimulus Generation](Stimulus_Generation)
 - [Toolbox Overview](Toolbox_Overview)
 - [ep_ExperimentDesign](ep_ExperimentDesign)
+
+## Reusable GUI, runtime, and developer surfaces
+
+- [Customized GUI Instructions](Customized_GUI_Instructions)
+- [epsych.Runtime](epsych_Runtime)
+- [Event Notifications](Event_Notifications)
+- [gui.Parameter_Control](Parameter_Control)
+- [gui.Parameter_Update](Parameter_Update)
+- [gui.History](gui_History)
 
 ## Runtime, events, and GUI state
 
@@ -67,6 +76,11 @@ This is the full topic index for the wiki. If you already know the area you care
 ## Notable source-only entry points
 
 - Legacy OpenEx/TDT electrophysiology GUI: [runtime/ephys/ep_EPhys.m](https://github.com/dstolz/epsych2/blob/master/runtime/ephys/ep_EPhys.m)
+- Default runtime start callback: [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m)
+- Default runtime loop callback: [runtime/timerfcns/ep_TimerFcn_RunTime.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m)
+- Default runtime stop callback: [runtime/timerfcns/ep_TimerFcn_Stop.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m)
+- Default save callback: [runtime/savefcns/ep_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/runtime/savefcns/ep_SaveDataFcn.m)
+- Reusable GUI package root: [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/+gui)
 - VLC single-camera example: [obj/exampleVlcWebcamRecorder.m](https://github.com/dstolz/epsych2/blob/master/obj/exampleVlcWebcamRecorder.m)
 - VLC multi-camera example: [obj/exampleVlcMultiWebcamRecorder.m](https://github.com/dstolz/epsych2/blob/master/obj/exampleVlcMultiWebcamRecorder.m)
 
@@ -76,6 +90,7 @@ This is the full topic index for the wiki. If you already know the area you care
 | --- | --- |
 | New user orientation | [Home](Home) |
 | Fresh install | [Getting Started](Getting-Started) |
+| First successful RunExpt session | [RunExpt GUI overview](RunExpt_GUI_Overview) |
 | Stand-alone stimulus and calibration work | [Stimulus Generation](Stimulus_Generation) |
 | Camera, VLC, or commutator setup | [Recording and Peripherals](Recording_and_Peripherals) |
 | Runtime internals | [Developer Guide](Developer-Guide) |
