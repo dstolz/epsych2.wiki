@@ -63,28 +63,6 @@ The repository also includes sizeable side branches for calibrated stimulus gene
 | Extend psychophysics or training behavior | [Psychophysics Base Analysis Class](psychophysics_Psych) | [Adaptive Staircase Analysis](psychophysics_Staircase) |
 | Browse everything by topic | [Reference Index](Reference-Index) | [Developer Guide](Developer-Guide) |
 
-## EPsych at a glance
-
-```mermaid
-flowchart LR
-    A[Install and path setup] --> B[Design protocol]
-    B --> C[Compile and inspect trials]
-    C --> D[Run session in RunExpt]
-    D --> E[Update parameters and GUIs]
-    E --> F[Save data and review performance]
-
-    A --> A1[Installation_Guide]
-    B --> B1[ep_ExperimentDesign]
-    C --> C1[Toolbox_Overview]
-    D --> D1[RunExpt_GUI_Overview]
-    E --> E1[Event_Notifications]
-    F --> F1[cl_SaveDataFcn]
-
-    A --> G[Stimulus_Generation]
-    D --> H[Recording_and_Peripherals]
-    D --> I[Architecture_Overview]
-```
-
 ## Current codebase highlights
 
 - `epsych_startup` is still the normal MATLAB entry point and rebuilds the EPsych path from the repository root while skipping dot-prefixed directories.
