@@ -9,9 +9,9 @@ It does not itself run the experiment loop. Instead, it gives the rest of the ru
 
 Source files:
 
-- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/Runtime.m)
-- [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m)
-- [obj/+epsych/@Runtime/readParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/readParametersJSON.m)
+- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/Runtime.m)
+- [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m)
+- [obj/+epsych/@Runtime/readParametersJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/readParametersJSON.m)
 
 ## What The Class Is Responsible For
 
@@ -66,7 +66,7 @@ Creates the runtime container. The constructor currently performs minimal initia
 
 Writes a snapshot of current parameters to JSON.
 
-Implementation: [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m)
+Implementation: [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m)
 
 Behavior details:
 
@@ -83,7 +83,7 @@ Behavior details:
 
 Loads a previously saved parameter JSON file and applies the values back to matching runtime interfaces.
 
-Implementation: [obj/+epsych/@Runtime/readParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/readParametersJSON.m)
+Implementation: [obj/+epsych/@Runtime/readParametersJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/readParametersJSON.m)
 
 Behavior details:
 
@@ -191,11 +191,11 @@ r.updateTrialsFromParameters(params);
 
 ## Related Documentation
 
-- [../gui/Parameter_Control](Parameter_Control)
-- [../hw/hw_Interface](hw_Interface)
-- [../hw/hw_Parameter](hw_Parameter)
-- [../overviews/Architecture_Overview](Architecture_Overview)
-- [../overviews/Class_Map](Class_Map)
+- [gui.Parameter_Control](Parameter_Control)
+- [hw.Interface](hw_Interface)
+- [hw.Parameter](hw_Parameter)
+- [Architecture Overview](Architecture_Overview)
+- [Class Map](Class_Map)
 - [EPsychInfo](EPsychInfo)
 
 ## Version History

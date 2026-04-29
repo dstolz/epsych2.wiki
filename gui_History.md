@@ -9,7 +9,7 @@ It listens for new data events from a linked psychophysics object and updates
 an on-screen table with relative time, decoded response labels, and selected
 trial parameters.
 
-Source file: [obj/+gui/@History/History.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/@History/History.m)
+Source file: [obj/+gui/@History/History.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/@History/History.m)
 
 ## What This Class Does
 
@@ -105,9 +105,9 @@ H.update();
 
 ## Related Documentation
 
-- [../overviews/RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- [RunExpt GUI overview](RunExpt_GUI_Overview)
 - [../epsych/EPsychInfo](EPsychInfo)
-- [../overviews/Architecture_Overview](Architecture_Overview)
+- [Architecture Overview](Architecture_Overview)
 
 ## Version History
 

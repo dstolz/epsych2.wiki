@@ -11,11 +11,11 @@ The helper declares three runtime events:
 - `NewTrial`
 - `ModeChange`
 
-Source: [obj/+epsych/@Helper/Helper.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Helper/Helper.m)
+Source: [obj/+epsych/@Helper/Helper.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Helper/Helper.m)
 
 Psychophysics analysis objects such as `psychophysics.Psych` also rebroadcast `NewData` on their own local `Helper` after recomputing derived results. That second layer is useful for GUIs that depend on processed behavioral metrics rather than raw runtime state.
 
-Source: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/Psych.m)
+Source: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m)
 
 ## Event Payloads
 
@@ -29,7 +29,7 @@ Properties:
 - `Subject`: subject identifier
 - `BoxID`: box identifier
 
-Source: [obj/+epsych/TrialsData.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/TrialsData.m)
+Source: [obj/+epsych/TrialsData.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/TrialsData.m)
 
 ### `epsych.ModeChangeEvent`
 
@@ -39,7 +39,7 @@ Properties:
 
 - `NewMode`: new runtime state, typically a `hw.DeviceState`
 
-Source: [obj/+epsych/ModeChangeEvent.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/ModeChangeEvent.m)
+Source: [obj/+epsych/ModeChangeEvent.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/ModeChangeEvent.m)
 
 ## Runtime Events
 
@@ -49,7 +49,7 @@ Source: [obj/+epsych/ModeChangeEvent.m](https://github.com/dstolz/epsych_v1.1/bl
 
 `NewData` indicates that a trial has completed and the runtime data structure has been updated. This event is emitted after parameter values are read from the interfaces, written into `RUNTIME.TRIALS(i).DATA`, and saved to disk.
 
-Primary emit site: [runtime/timerfcns/ep_TimerFcn_RunTime.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m)
+Primary emit site: [runtime/timerfcns/ep_TimerFcn_RunTime.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m)
 
 #### When to use it
 
@@ -76,9 +76,9 @@ end
 
 #### Real uses in this repository
 
-- Runtime-to-analysis subscription: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/Psych.m#L77)
-- Legacy detection subscription: [obj/+psychophysics/@Detect/Detect.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/@Detect/Detect.m#L140)
-- Training callback: [cl/@cl_AppetitiveDetection_GUI_B/eval_rwdelay_training_mode.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/eval_rwdelay_training_mode.m#L56)
+- Runtime-to-analysis subscription: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m#L77)
+- Legacy detection subscription: [obj/+psychophysics/@Detect/Detect.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/@Detect/Detect.m#L140)
+- Training callback: [cl/@cl_AppetitiveDetection_GUI_B/eval_rwdelay_training_mode.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/eval_rwdelay_training_mode.m#L56)
 
 ### Analysis-layer `NewData`
 
@@ -86,12 +86,12 @@ end
 
 Psychophysics objects listen to runtime `NewData`, recompute derived results, and then emit their own `NewData` event from a local helper. This separates raw runtime updates from processed analysis updates.
 
-Emit site: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/Psych.m#L241)
+Emit site: [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m#L241)
 
 The same pattern is also present in older analysis classes:
 
-- [obj/+psychophysics/@Detection/Detection.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/@Detection/Detection.m#L112)
-- [obj/+psychophysics/@Detect/Detect.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+psychophysics/@Detect/Detect.m#L160)
+- [obj/+psychophysics/@Detection/Detection.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/@Detection/Detection.m#L112)
+- [obj/+psychophysics/@Detect/Detect.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/@Detect/Detect.m#L160)
 
 #### When to use it
 
@@ -117,10 +117,10 @@ end
 
 #### Real uses in this repository
 
-- Performance table: [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/@Performance/Performance.m#L33)
-- History table: [obj/+gui/@History/History.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/@History/History.m#L78)
-- Appetitive GUI listener: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L561)
-- Aversive GUI listener: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L407)
+- Performance table: [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/@Performance/Performance.m#L33)
+- History table: [obj/+gui/@History/History.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/@History/History.m#L78)
+- Appetitive GUI listener: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L561)
+- Aversive GUI listener: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L407)
 
 ### `NewTrial`
 
@@ -128,11 +128,11 @@ end
 
 `NewTrial` indicates that the next trial has been selected, its parameter values have been written to hardware, and the system is ready for the next trial.
 
-Primary emit site: [runtime/timerfcns/ep_TimerFcn_RunTime.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m#L175)
+Primary emit site: [runtime/timerfcns/ep_TimerFcn_RunTime.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m#L175)
 
 It is also emitted once during startup:
 
-- [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m#L170)
+- [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m#L170)
 
 #### When to use it
 
@@ -162,13 +162,13 @@ end
 
 #### Real uses in this repository
 
-- Appetitive GUI listener: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L560)
-- Aversive GUI listener: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L406)
+- Appetitive GUI listener: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L560)
+- Aversive GUI listener: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L406)
 
 The corresponding GUI handlers assume `event.Data` is present:
 
-- [cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m#L205)
-- [cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m#L178)
+- [cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m#L205)
+- [cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m#L178)
 
 Usage note:
 The startup path in `ep_TimerFcn_Start` currently notifies `NewTrial` without an explicit `epsych.TrialsData` payload, while the normal runtime path does include one. New listeners should therefore handle an empty or minimal event defensively.
@@ -181,10 +181,10 @@ The startup path in `ep_TimerFcn_Start` currently notifies `NewTrial` without an
 
 Emit sites:
 
-- Record: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L91)
-- Pause: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L97)
-- Stop: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L103)
-- Idle: [runtime/timerfcns/ep_TimerFcn_Stop.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m#L13)
+- Record: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L91)
+- Pause: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L97)
+- Stop: [obj/+epsych/@RunExpt/ExptDispatch.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/ExptDispatch.m#L103)
+- Idle: [runtime/timerfcns/ep_TimerFcn_Stop.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m#L13)
 
 #### When to use it
 
@@ -218,10 +218,10 @@ end
 
 #### Real uses in this repository
 
-- Appetitive GUI registration: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L562)
-- Appetitive GUI handler: [cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m#L175)
-- Aversive GUI registration: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L408)
-- Aversive GUI handler: [cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m#L151)
+- Appetitive GUI registration: [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m#L562)
+- Appetitive GUI handler: [cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/cl_AppetitiveDetection_GUI_B.m#L175)
+- Aversive GUI registration: [cl/@cl_AversiveDetection_GUI/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AversiveDetection_GUI/create_gui.m#L408)
+- Aversive GUI handler: [cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AversiveDetection_GUI/cl_AversiveDetection_GUI.m#L151)
 
 ## Summary Table
 

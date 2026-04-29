@@ -136,6 +136,6 @@ When the input message is an `MException`, `vprintf` logs:
 
 ## Related files
 
-- [helpers/vprintf.m](https://github.com/dstolz/epsych_v1.1/blob/master/helpers/vprintf.m)
-- [epsych_path.m](https://github.com/dstolz/epsych_v1.1/blob/master/epsych_path.m)
+- [helpers/vprintf.m](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m)
+- [epsych_path.m](https://github.com/dstolz/epsych2/blob/master/epsych_path.m)
 

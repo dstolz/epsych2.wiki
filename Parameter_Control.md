@@ -176,7 +176,7 @@ u.watchedHandles = h;
 - Polling display: obj/+gui/Parameter_Monitor.m
 - GUI utility: obj/+gui/@Helper/Helper.m
 
-This documentation describes: [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m)
+This documentation describes: [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/Parameter_Control.m)
 
 ## Notes and gotchas
 

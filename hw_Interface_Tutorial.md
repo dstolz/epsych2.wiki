@@ -109,8 +109,8 @@ The sequence is:
 
 Relevant implementation:
 
-- [obj/+hw/@TDT_Synapse/TDT_Synapse.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@TDT_Synapse/TDT_Synapse.m)
-- [obj/+hw/@TDT_Synapse/setup_interface.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@TDT_Synapse/setup_interface.m)
+- [obj/+hw/@TDT_Synapse/TDT_Synapse.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@TDT_Synapse/TDT_Synapse.m)
+- [obj/+hw/@TDT_Synapse/setup_interface.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@TDT_Synapse/setup_interface.m)
 
 Representative setup flow:
 
@@ -152,8 +152,8 @@ The sequence is:
 
 Relevant implementation:
 
-- [obj/+hw/@TDT_RPcox/TDT_RPcox.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@TDT_RPcox/TDT_RPcox.m)
-- [obj/+hw/@TDT_RPcox/setup_interface.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@TDT_RPcox/setup_interface.m)
+- [obj/+hw/@TDT_RPcox/TDT_RPcox.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@TDT_RPcox/TDT_RPcox.m)
+- [obj/+hw/@TDT_RPcox/setup_interface.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@TDT_RPcox/setup_interface.m)
 
 Representative setup flow:
 
@@ -461,10 +461,10 @@ mode changes and I/O.
 
 ## Related references
 
-- [hw_Interface](hw_Interface): Main API and behavior reference for
+- [hw.Interface](hw_Interface): Main API and behavior reference for
   `hw.Interface`.
-- [hw_Module](hw_Module): Module container details.
-- [hw_Parameter](hw_Parameter): Parameter metadata and delegation
+- [hw.Module](hw_Module): Module container details.
+- [hw.Parameter](hw_Parameter): Parameter metadata and delegation
   behavior.
 
 

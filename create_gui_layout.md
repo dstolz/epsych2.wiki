@@ -4,7 +4,7 @@
 
 This document summarizes the layout structure of the GUI created by `cl/@cl_AppetitiveDetection_GUI_B/create_gui.m` for the Appetitive Detection experiment. The summary includes a table mapping components to their grid positions, a description of the layout, and a diagram to illustrate the structure.
 
-Note: this file is retained as a compatibility alias. The canonical layout documentation is [documentation/layouts/cl_AppetitiveDetection_GUI_B_layout](cl_AppetitiveDetection_GUI_B_layout).
+Note: this file is retained as a compatibility alias. The canonical layout documentation is [Appetitive Detection GUI B layout](cl_AppetitiveDetection_GUI_B_layout).
 
 ---
 
@@ -52,7 +52,7 @@ Notable features:
 ## Text Diagram of Main Layout
 
 ```
-Rows ↓ / Cols -> | 1      | 2      | 3      | 4      | 5      | 6      | 7
+Rows â†“ / Cols -> | 1      | 2      | 3      | 4      | 5      | 6      | 7
 ---------------|--------|--------|--------|--------|--------|--------|--------
 1              | Btns   | Btns   | Btns   | Btns   | Phase  | Next   | Perf
 2              | Trial  | Trial  |        |        |        | Next   | Perf
@@ -84,5 +84,5 @@ Legend:
 
 The GUI layout is highly modular, with clear separation of control, information, and visualization areas. The use of a large grid allows for flexible arrangement and future expansion. Some areas are intentionally left unoccupied or are reserved for features that are currently commented out in the code.
 
-For further details, see the code in [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m).
+For further details, see the code in [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m).
 

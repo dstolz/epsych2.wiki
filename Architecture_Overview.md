@@ -1,6 +1,6 @@
-> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
-
 # EPsych Architecture Overview
+
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 This document is a high-level map of the EPsych repository for developers and advanced users who need to understand where functionality lives and how the major pieces relate to each other.
 
@@ -14,6 +14,8 @@ EPsych is not a greenfield framework with a single centralized abstraction. It i
 - GUIDE-era GUIs
 - TDT ActiveX integration utilities
 - newer object-oriented runtime components
+- stand-alone stimulus and calibration utilities
+- stand-alone camera and peripheral helpers
 - experiment-specific helper functions and utilities
 
 That mixed structure is the key architectural fact to understand before making changes.
@@ -58,6 +60,16 @@ Examples:
 - `ep_CompileProtocol.m`
 - `ep_struct2protocol.m`
 
+### `obj/+gui/`
+
+Reusable GUI classes live here.
+
+Important pieces include:
+
+- parameter editors such as `gui.Parameter_Control` and `gui.Parameter_Update`
+- live displays such as `gui.History`, `gui.Performance`, and `gui.PsychPlot`
+- small but important support classes such as `gui.PhaseSelector` and `gui.StaircaseTraining`
+
 ### `runtime/`
 
 Runtime execution helpers, callbacks, timer support, save functions, and experiment services live here.
@@ -76,6 +88,17 @@ Examples:
 - `runtime/helpers/SetupRPexpt.m`
 - `runtime/savefcns/`
 - `runtime/timerfcns/`
+
+### `obj/+stimgen/`
+
+The newer stimulus-generation layer lives here.
+
+This area is responsible for:
+
+- signal objects such as `stimgen.Tone`, `stimgen.FMtone`, `stimgen.Noise`, and `stimgen.ClickTrain`
+- playlist scheduling through `stimgen.StimPlay`
+- hardware-backed playback GUIs such as `stimgen.StimGenInterface` and `stimgen.StimGenInterface_Simple`
+- calibration-aware signal construction through `stimgen.StimCalibration`
 
 ### `TDTfun/`
 
@@ -106,6 +129,22 @@ Calibration GUIs and calibration-related workflows live here.
 
 This area matters when protocols or stimulus generation depend on calibrated hardware or output levels.
 
+### `obj/+peripherals/`
+
+Stand-alone device helpers live here.
+
+Examples include:
+
+- `peripherals.WebcamRecorder` for MATLAB-native video capture
+- `peripherals.NanoMotorControl` and `peripherals.NanoMotorControlGUI` for commutator control
+- device-specific wrappers that are useful beside, not necessarily inside, the main experiment runtime
+
+### `runtime/ephys/`
+
+This is a legacy electrophysiology path centered on `ep_EPhys.m`.
+
+It still matters if your lab maintains an OpenEx-style workflow, but it sits beside the newer `epsych.RunExpt` and `epsych.Runtime` path rather than beneath it.
+
 ### `documentation/`
 
 Human-facing documentation lives here.
@@ -128,6 +167,8 @@ At a high level, a typical EPsych session looks like this:
 6. A MATLAB timer is started to drive runtime callbacks.
 7. Runtime helpers update parameters, collect data, and respond to state changes.
 8. The session stops, cleanup runs, and data is saved.
+
+That sequence describes the default session path. The repository also contains stand-alone stimulus, recording, and peripheral utilities that can be used without running a full subject session.
 
 ## Hardware path selection
 
@@ -196,6 +237,39 @@ Look first at:
 - `TDTfun/`
 - any runtime helper that prepares DA or RP interfaces
 
+### If you are changing reusable GUI components
+
+Look first at:
+
+- `obj/+gui/`
+- [Customized GUI Instructions](Customized_GUI_Instructions)
+- any task GUI that composes those shared controls
+
+### If you are changing stimulus generation or calibration
+
+Look first at:
+
+- `obj/+stimgen/`
+- `calibration/`
+- [Stimulus Generation](Stimulus_Generation)
+
+### If you are changing recording or peripheral utilities
+
+Look first at:
+
+- `obj/+peripherals/`
+- `helpers/@VlcRecorder/`
+- `helpers/@VlcRecorderGroup/`
+- [Recording and Peripherals](Recording_and_Peripherals)
+
+### If you are maintaining the legacy electrophysiology path
+
+Look first at:
+
+- [runtime/ephys/ep_EPhys.m](https://github.com/dstolz/epsych2/blob/master/runtime/ephys/ep_EPhys.m)
+- `runtime/ephys/hat/`
+- `TDTfun/`
+
 ### If you are changing session GUI behavior
 
 Look first at:
@@ -205,10 +279,10 @@ Look first at:
 
 ## Documentation map
 
-- User setup guide: [Installation_Guide](Installation_Guide)
-- Session walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
-- Runtime event reference: [../epsych/Event_Notifications](Event_Notifications)
-- Class and dependency maps: [Class_Map](Class_Map)
-- General repository landing page: [../README](https://github.com/dstolz/epsych_v1.1/blob/master/README.md)
-
-
+- User setup guide: [Installation Guide](Installation_Guide)
+- Session walkthrough: [RunExpt GUI overview](RunExpt_GUI_Overview)
+- Stimulus and calibration overview: [Stimulus Generation](Stimulus_Generation)
+- Camera and peripheral overview: [Recording and Peripherals](Recording_and_Peripherals)
+- Runtime event reference: [Event Notifications](Event_Notifications)
+- Class and dependency maps: [Class Map](Class_Map)
+- General repository landing page: [../README](https://github.com/dstolz/epsych2/blob/master/README.md)

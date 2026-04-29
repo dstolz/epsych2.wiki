@@ -15,7 +15,7 @@ The function chooses the next trial row by combining:
 - staircase updates to the stimulus `Depth`, and
 - probabilistic insertion of catch trials.
 
-The implementation lives in [cl/cl_TrialSelection_Appetitive_StimDetect.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/cl_TrialSelection_Appetitive_StimDetect.m).
+The implementation lives in [cl/cl_TrialSelection_Appetitive_StimDetect.m](https://github.com/dstolz/epsych2/blob/master/cl/cl_TrialSelection_Appetitive_StimDetect.m).
 
 In practice, this function is used as a trial-selection callback inside an epsych runtime session. It is not usually called directly by hand during an experiment.
 
@@ -97,7 +97,7 @@ These parameters are expected to be available from the appetitive detection GUI 
 - `MaxDepth`
 - `P_Catch`
 
-Related GUI definitions are in [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m).
+Related GUI definitions are in [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m).
 
 ### Parameter meaning
 
@@ -191,9 +191,9 @@ For this to work correctly, `TRIALS` must already contain:
 
 ## Related files
 
-- [cl/cl_TrialSelection_Appetitive_StimDetect.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/cl_TrialSelection_Appetitive_StimDetect.m)
-- [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych_v1.1/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m)
-- [../overviews/RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- [cl/cl_TrialSelection_Appetitive_StimDetect.m](https://github.com/dstolz/epsych2/blob/master/cl/cl_TrialSelection_Appetitive_StimDetect.m)
+- [cl/@cl_AppetitiveDetection_GUI_B/create_gui.m](https://github.com/dstolz/epsych2/blob/master/cl/@cl_AppetitiveDetection_GUI_B/create_gui.m)
+- [RunExpt GUI overview](RunExpt_GUI_Overview)
 
 ## Change history
 

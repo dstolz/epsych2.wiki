@@ -1,6 +1,6 @@
-> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
-
 # epsych.RunExpt GUI overview
+
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 This document is a practical overview of how to use the `epsych.RunExpt` session GUI to configure subjects, load/save session configurations, and run (or preview) behavioral/electrophysiology experiments.
 
@@ -91,7 +91,7 @@ Buttons at the bottom:
 
 ## 4) Running, pausing, stopping, and saving data
 
-If you need the underlying event model for GUI updates or runtime hooks, see [../epsych/Event_Notifications](Event_Notifications).
+If you need the underlying event model for GUI updates or runtime hooks, see [Event Notifications](Event_Notifications).
 
 ### 4.1 What happens when you click Run / Preview
 
@@ -145,6 +145,11 @@ RunExpt session configurations are stored in MAT-files with the extension `*.con
 
 - **Config -> Browse Configs...** opens a modal config browser that recursively lists `*.config` files under a chosen root folder.
 - **Customize -> Define Config Browser Root...** sets that root folder (stored in MATLAB preferences).
+
+### 5.3 Recent configs
+
+- **Config -> Recent configs ...** lists recently loaded configuration files and lets you reopen them without browsing for the file again.
+- The recent-config menu is built from the configs you have actually loaded through RunExpt, so it is a convenience layer on top of the normal load flow rather than a separate config store.
 
 ## 6) Customization (menus + callback function signatures)
 
@@ -227,11 +232,11 @@ In the RunExpt figure:
 - **Subject names must be unique** within a session; adding a duplicate name will be rejected.
 - **Data saving is intentionally "post-run"** by default: the Save Data button is enabled after Stop (and on Error).
 - **Synapse detection is process-based**: the GUI checks whether `Synapse.exe` appears in the Windows task list. If your Synapse setup differs, hardware selection may not match expectations.
+- **The View menu includes a Commutator GUI launcher**: this path opens `peripherals.NanoMotorControlGUI` using the configured COM-port preference rather than building a custom hardware interface inside RunExpt itself.
 - **Closing the GUI stops the session**: closing while running prompts first, then stops timers and cleans up.
 
 ## Related documentation
 
-- [../epsych/Event_Notifications](Event_Notifications)
-- [Architecture_Overview](Architecture_Overview)
-
-
+- [Event Notifications](Event_Notifications)
+- [Architecture Overview](Architecture_Overview)
+- [Recording and Peripherals](Recording_and_Peripherals)

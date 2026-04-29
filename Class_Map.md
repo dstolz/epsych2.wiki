@@ -152,21 +152,21 @@ Protocol authoring
 |-- ep_ExperimentDesign
 |-- ep_CompileProtocol
 \-- ep_struct2protocol
-   ↓
+   â†“
 Session control
 \-- epsych.RunExpt
-   ↓
+   â†“
 Runtime state and events
 |-- epsych.Runtime
 \-- epsych.Helper
-   ↓
+   â†“
 Hardware layer
 |-- hw.Interface
 |   |-- hw.TDT_Synapse -> SynapseAPI
 |   |-- hw.TDT_RPcox -> TDTRP
 |   \-- hw.Software
 \-- hw.Module -> hw.Parameter
-   ↓
+   â†“
 Analysis and visualization
 |-- psychophysics.Psych -> psychophysics.Staircase
 |-- psychophysics.Detect
@@ -174,7 +174,7 @@ Analysis and visualization
 |-- gui.Parameter_Control / gui.Parameter_Update / gui.Parameter_Monitor
 |-- gui.OnlinePlot / gui.OnlinePlotBM / gui.PsychPlot
 \-- gui.History / gui.Performance / gui.SlidingWindowPerformancePlot
-   ↓
+   â†“
 Task and support branches
 |-- cl_AppetitiveDetection_GUI_B / cl_AversiveDetection_GUI
 |-- peripherals.PumpCom
@@ -209,12 +209,12 @@ If you are tracing online plots or task summaries, start with the task GUI class
 
 ## Related documentation
 
-- Architecture overview: [Architecture_Overview](Architecture_Overview)
-- Runtime details: [../epsych/epsych_Runtime](epsych_Runtime)
-- Hardware interfaces: [../hw/hw_Interface](hw_Interface)
-- Hardware modules: [../hw/hw_Module](hw_Module)
-- Hardware parameters: [../hw/hw_Parameter](hw_Parameter)
-- Psychophysics base class: [../psychophysics/psychophysics_Psych](psychophysics_Psych)
-- RunExpt walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
+- Architecture overview: [Architecture Overview](Architecture_Overview)
+- Runtime details: [epsych.Runtime](epsych_Runtime)
+- Hardware interfaces: [hw.Interface](hw_Interface)
+- Hardware modules: [hw.Module](hw_Module)
+- Hardware parameters: [hw.Parameter](hw_Parameter)
+- Psychophysics base class: [Psychophysics Base Analysis Class](psychophysics_Psych)
+- RunExpt walkthrough: [RunExpt GUI overview](RunExpt_GUI_Overview)
 
 

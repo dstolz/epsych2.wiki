@@ -11,7 +11,7 @@ This document explains what `ep_ExperimentDesign` does, how to use it, and how i
 - how parameter values are combined into trials
 - presentation options such as repetitions, randomization, and inter-stimulus interval
 
-The GUI is implemented as a GUIDE-based MATLAB figure and is backed by a nested-function controller in [design/ep_ExperimentDesign.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_ExperimentDesign.m).
+The GUI is implemented as a GUIDE-based MATLAB figure and is backed by a nested-function controller in [design/ep_ExperimentDesign.m](https://github.com/dstolz/epsych2/blob/master/design/ep_ExperimentDesign.m).
 
 ## Table of contents
 
@@ -219,7 +219,7 @@ This option is only valid when the values field contains exactly two numeric val
 
 ### 6.6 WAV buffers
 
-When the WAV flag is enabled, the GUI launches [design/ep_SchedWAVgui.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_SchedWAVgui.m) to schedule files. The selected buffer structs are stored under the current module in `protocol.MODULES.(moduleName).buffers`.
+When the WAV flag is enabled, the GUI launches [design/ep_SchedWAVgui.m](https://github.com/dstolz/epsych2/blob/master/design/ep_SchedWAVgui.m) to schedule files. The selected buffer structs are stored under the current module in `protocol.MODULES.(moduleName).buffers`.
 
 The GUI also forces consistent table values for WAV-backed rows:
 
@@ -286,7 +286,7 @@ protocol.meta = E.meta;
 
 ### 8.3 Previewing compiled trials
 
-The preview command calls [design/ep_CompiledProtocolTrials.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_CompiledProtocolTrials.m), which first recompiles the protocol and then optionally opens a table containing the compiled write parameters and trials.
+The preview command calls [design/ep_CompiledProtocolTrials.m](https://github.com/dstolz/epsych2/blob/master/design/ep_CompiledProtocolTrials.m), which first recompiles the protocol and then optionally opens a table containing the compiled write parameters and trials.
 
 If the preview is truncated, only the first part of the trial list is shown, but compilation still runs against the full protocol.
 
@@ -317,16 +317,16 @@ protocol.MODULES.(moduleName).ModType
 protocol.MODULES.(moduleName).ModIDX
 ```
 
-This representation is then consumed by [design/ep_CompileProtocol.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_CompileProtocol.m).
+This representation is then consumed by [design/ep_CompileProtocol.m](https://github.com/dstolz/epsych2/blob/master/design/ep_CompileProtocol.m).
 
 ## 11) Related files
 
-- [design/ep_CompileProtocol.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_CompileProtocol.m): expands module parameters into compiled write/read parameter lists and trial tables
-- [design/ep_CompiledProtocolTrials.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_CompiledProtocolTrials.m): previews compiled trials in a separate figure or returns compiled data programmatically
-- [design/ep_AddTrial.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_AddTrial.m): lower-level helper used by the compiler to combine parameters, buddy groups, and randomized ranges into trial definitions
-- [design/ep_SchedWAVgui.m](https://github.com/dstolz/epsych_v1.1/blob/master/design/ep_SchedWAVgui.m): GUI for attaching and ordering WAV buffers
-- [helpers/findincell.m](https://github.com/dstolz/epsych_v1.1/blob/master/helpers/findincell.m): used throughout for locating populated cells
-- [documentation/overviews/RunExpt_GUI_Overview](RunExpt_GUI_Overview): describes how saved protocols are consumed by the runtime session GUI
+- [design/ep_CompileProtocol.m](https://github.com/dstolz/epsych2/blob/master/design/ep_CompileProtocol.m): expands module parameters into compiled write/read parameter lists and trial tables
+- [design/ep_CompiledProtocolTrials.m](https://github.com/dstolz/epsych2/blob/master/design/ep_CompiledProtocolTrials.m): previews compiled trials in a separate figure or returns compiled data programmatically
+- [design/ep_AddTrial.m](https://github.com/dstolz/epsych2/blob/master/design/ep_AddTrial.m): lower-level helper used by the compiler to combine parameters, buddy groups, and randomized ranges into trial definitions
+- [design/ep_SchedWAVgui.m](https://github.com/dstolz/epsych2/blob/master/design/ep_SchedWAVgui.m): GUI for attaching and ordering WAV buffers
+- [helpers/findincell.m](https://github.com/dstolz/epsych2/blob/master/helpers/findincell.m): used throughout for locating populated cells
+- [RunExpt GUI overview](RunExpt_GUI_Overview): describes how saved protocols are consumed by the runtime session GUI
 
 ## 12) Common gotchas
 

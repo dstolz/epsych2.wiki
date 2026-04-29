@@ -255,8 +255,8 @@ p.toJSON();
 
 ## Related files
 
-- [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Parameter/Parameter.m): Class definition
-- [obj/+hw/@Parameter/toStruct.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Parameter/toStruct.m): Serialization to struct
-- [obj/+hw/@Parameter/toJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+hw/@Parameter/toJSON.m): Serialization to JSON string
-- [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m): Writes all runtime parameters to a JSON file
+- [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@Parameter/Parameter.m): Class definition
+- [obj/+hw/@Parameter/toStruct.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@Parameter/toStruct.m): Serialization to struct
+- [obj/+hw/@Parameter/toJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@Parameter/toJSON.m): Serialization to JSON string
+- [obj/+epsych/@Runtime/writeParametersJSON.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/writeParametersJSON.m): Writes all runtime parameters to a JSON file
 

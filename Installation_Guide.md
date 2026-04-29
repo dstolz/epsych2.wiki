@@ -1,6 +1,6 @@
-> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
-
 # EPsych Installation Guide
+
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 This document covers practical setup for running EPsych on a Windows MATLAB workstation with optional TDT hardware and webcam support.
 
@@ -16,8 +16,8 @@ An EPsych installation has four layers:
 ## Supported baseline
 
 - MATLAB R2014b or newer
-- Recommended MATLAB release: R2018b or later
-- Historical development has been done on MATLAB 2024b
+- Recommended for current repository workflows: MATLAB R2021a or newer
+- Recent development and documentation updates have been maintained against MATLAB 2024b
 
 ## Choose your experiment mode
 
@@ -51,6 +51,14 @@ You still need a working MATLAB-to-TDT ActiveX path so EPsych can talk to RPco.x
 Typical use case:
 
 - direct control of RPvds-based modules without a Synapse or OpenEx runtime in front of them
+
+## Optional camera and device extras
+
+These are not required for the default EPsych session flow, but they are part of the current repository:
+
+- `peripherals.WebcamRecorder`: MATLAB-native camera preview and recording through Image Acquisition Toolbox-compatible devices.
+- `VlcRecorder` and `VlcRecorderGroup`: VLC-backed Windows webcam capture, recording, and HTTP streaming.
+- `peripherals.NanoMotorControlGUI`: stand-alone commutator control over a serial port.
 
 ## Install EPsych
 
@@ -132,15 +140,9 @@ This order matters because it separates MATLAB path problems from hardware or dr
 
 ## Legacy installation notes
 
-The repository still includes historical setup notes in `Notes_on_Installation.txt`.
+Legacy setup notes previously distributed with older EPsych copies focused on rebuilding MEX components, configuring Microsoft SDK 7.1, and maintaining older Windows MATLAB environments. Those notes are not part of the current repository.
 
-Those notes are mainly relevant if:
-
-- you are maintaining an older Windows MATLAB environment
-- you need to rebuild older MEX components
-- you are dealing with legacy dependencies such as Microsoft SDK 7.1
-
-In modern setups, start with the normal MATLAB path configuration first and only fall back to those notes if a specific component fails.
+If you are maintaining an older lab machine and hit a build or binary-compatibility problem, configure `mex -setup` and rebuild only the specific missing component instead of treating that legacy guidance as part of the normal EPsych install.
 
 ## Common setup issues
 
@@ -180,13 +182,12 @@ Likely cause:
 
 What to do:
 
-1. Review `Notes_on_Installation.txt`
-2. Configure `mex -setup`
-3. Build only the specific missing component rather than changing unrelated parts of the environment
+1. Configure `mex -setup`
+2. Build only the specific missing component rather than changing unrelated parts of the environment
 
 ## Next documents to read
 
-- Runtime walkthrough: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
-- Architecture overview: [Architecture_Overview](Architecture_Overview)
-
-
+- Runtime walkthrough: [RunExpt GUI overview](RunExpt_GUI_Overview)
+- Architecture overview: [Architecture Overview](Architecture_Overview)
+- Stimulus and calibration overview: [Stimulus Generation](Stimulus_Generation)
+- Camera and device utilities: [Recording and Peripherals](Recording_and_Peripherals)

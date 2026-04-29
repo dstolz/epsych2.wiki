@@ -2,7 +2,7 @@
 
 # RunExpt UI Layout Summary
 
-This document summarizes the layout structure of the `RunExpt` UI as defined in [obj/+epsych/@RunExpt/buildUI.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@RunExpt/buildUI.m).
+This document summarizes the layout structure of the `RunExpt` UI as defined in [obj/+epsych/@RunExpt/buildUI.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/buildUI.m).
 
 ## Layout Overview
 
@@ -77,5 +77,5 @@ The main UI is organized using a 2x2 `uigridlayout` within the main figure windo
 - Menu items are created for configuration, customization, view, and help, but are not part of the main grid layout.
 
 ## File Reference
-- [obj/+epsych/@RunExpt/buildUI.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+epsych/@RunExpt/buildUI.m)
+- [obj/+epsych/@RunExpt/buildUI.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/buildUI.m)
 

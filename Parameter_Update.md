@@ -14,7 +14,7 @@ It solves a common GUI workflow:
 
 ## Where it fits
 
-In EPsych, parameter editing is typically done with [`gui.Parameter_Control`](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m), which binds a single [`hw.Parameter`](hw_Parameter) to a UI control and exposes a boolean `ValueUpdated` flag when the UI differs from the underlying parameter value.
+In EPsych, parameter editing is typically done with [`gui.Parameter_Control`](https://github.com/dstolz/epsych2/blob/master/obj/+gui/Parameter_Control.m), which binds a single [`hw.Parameter`](hw_Parameter) to a UI control and exposes a boolean `ValueUpdated` flag when the UI differs from the underlying parameter value.
 
 `gui.Parameter_Update` watches one or more `gui.Parameter_Control` objects and:
 
@@ -89,7 +89,7 @@ This is intended for situations where you need the new setting applied right awa
 - `RUNTIME.TRIALS.trials`: a table-like cell array storing per-trial write-parameter values
 - `RUNTIME.TRIALS.writeParamIdx`: struct mapping parameter valid-names to column indices
 
-This mapping is created during runtime start-up (see [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m)).
+This mapping is created during runtime start-up (see [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m)).
 
 Current limitation: the implementation notes "CURRENTLY ONLY WORKS FOR SINGLE SUBJECT" and uses `RUNTIME.TRIALS` as a scalar struct. If your experiment runs multiple subjects simultaneously (where `RUNTIME.TRIALS(i)` is used), you'll need one updater per subject (or extend the class with a subject index).
 
@@ -104,11 +104,11 @@ If other code in your GUI also needs `WindowKeyPressFcn`/`WindowKeyReleaseFcn`, 
 
 ## Related files
 
-- [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m): Implementation
-- [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Control.m): Typical watched editor control
-- [../hw/hw_Parameter](hw_Parameter): `hw.Parameter` overview
-- [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych_v1.1/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m): Creates `TRIALS.writeParamIdx`
+- [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/Parameter_Update.m): Implementation
+- [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/Parameter_Control.m): Typical watched editor control
+- [hw.Parameter](hw_Parameter): `hw.Parameter` overview
+- [runtime/timerfcns/ep_TimerFcn_Start.m](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m): Creates `TRIALS.writeParamIdx`
 
-This documentation describes: [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych_v1.1/blob/master/obj/+gui/Parameter_Update.m)
+This documentation describes: [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/Parameter_Update.m)
 
 

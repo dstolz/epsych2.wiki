@@ -1,6 +1,6 @@
-> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
-
 # EPsych Toolbox Overview
+
+> Quick links: [Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
 
 This document is a concise orientation guide for users who are new to EPsych and want to know which tools matter first.
 
@@ -12,6 +12,9 @@ EPsych is a MATLAB toolbox for designing and running behavioral experiments, esp
 - a session runtime GUI
 - hardware integration layers
 - calibration utilities
+- stand-alone stimulus-generation tools
+- reusable GUI components
+- recording and peripheral-control utilities
 - closed-loop task support
 - general helper functions and support classes
 
@@ -49,6 +52,9 @@ epsych.RunExpt
 | Run an experiment | `epsych.RunExpt` | Configure subjects, associate protocol files, preview sessions, and run or record experiments. |
 | Add subject/session metadata | `ep_AddSubject` | Collect subject information for a RunExpt session. Usually launched from the runtime GUI. |
 | Calibrate outputs | `Calibrate`, `ep_CalibrationUtil`, `ep_PostCalibrationUtil` | Support hardware or stimulus calibration workflows before experiments are run. |
+| Generate or schedule stand-alone stimuli | `obj/+stimgen/`, `stimgen.StimGenInterface`, `stimgen.StimGenInterface_Simple` | Build calibration-aware stimuli and schedule playback outside the default subject-session workflow. |
+| Build reusable GUIs | `obj/+gui/` | Supply parameter editors, plots, history tables, phase selectors, and other shared UI classes used across EPsych. |
+| Record cameras or control extra devices | `peripherals.WebcamRecorder`, `VlcRecorder`, `VlcRecorderGroup`, `peripherals.NanoMotorControlGUI` | Provide stand-alone capture and device-control utilities that sit beside the main runtime. |
 | Work with hardware backends | `obj/+hw/`, `TDTfun/` | Provide TDT-facing interfaces and lower-level hardware utilities used by runtime code. |
 | Run closed-loop paradigms | `cl/` tools and GUIs | Task-specific closed-loop trial selection, GUIs, and saving behavior for specialized workflows. |
 | Use common utilities | `helpers/` | Shared functions for logging, GUI support, timing, randomization, analysis helpers, and small utilities used across the toolbox. |
@@ -73,13 +79,29 @@ This is the newer object-oriented EPsych runtime layer. The most important entry
 
 This folder contains the machinery used after a session starts, such as timer callbacks, save functions, helper routines, and runtime state updates. Most users do not start here, but this area matters when customizing behavior.
 
+### `obj/+stimgen/`
+
+This is the newer stand-alone stimulus layer. It includes calibrated stimulus classes, playback scheduling objects, and the `StimGenInterface` GUIs used to build and trigger playback lists against a live runtime.
+
+### `obj/+gui/`
+
+This area contains reusable GUI classes rather than full experiments. If you are building or maintaining a UI, this is where parameter editors, plots, history tables, performance summaries, and phase selectors now live.
+
 ### `obj/+hw/` and `TDTfun/`
 
 These folders handle hardware communication. If you need to understand how EPsych talks to TDT systems, or you are adapting EPsych to a specific hardware path, this is the relevant layer.
 
 ### `calibration/`
 
-Use these tools when stimulus levels, speakers, or other outputs need to be calibrated before running experiments.
+Use these tools when stimulus levels, speakers, or other outputs need to be calibrated before running experiments. In the current repository, these legacy GUIDE utilities coexist with the newer object-oriented `stimgen.StimCalibration` path.
+
+### `obj/+peripherals/`
+
+This folder contains stand-alone device helpers such as `peripherals.WebcamRecorder`, `peripherals.NanoMotorControl`, and `peripherals.NanoMotorControlGUI`. These tools are useful when a lab setup needs more than the default protocol and session-runtime path.
+
+### `runtime/ephys/`
+
+This is a legacy OpenEx-oriented electrophysiology path centered on `ep_EPhys.m`. It is still part of the repository, but it is not the main entry point for the newer object-oriented session workflow.
 
 ### `cl/`
 
@@ -93,19 +115,22 @@ This is a shared utility layer. It includes small functions and support classes 
 
 If you are trying to get productive quickly, use this order:
 
-1. Read [Installation_Guide](Installation_Guide).
+1. Read [Installation Guide](Installation_Guide).
 2. Run `epsych_startup` in MATLAB.
 3. Open `ep_ExperimentDesign` and inspect or create a protocol.
 4. Launch `epsych.RunExpt`.
 5. Add a subject, attach a protocol, and use trial preview before running hardware.
-6. Read [RunExpt_GUI_Overview](RunExpt_GUI_Overview) once the GUI is open.
+6. Read [RunExpt GUI overview](RunExpt_GUI_Overview) once the GUI is open.
+7. Branch to [Stimulus Generation](Stimulus_Generation) or [Recording and Peripherals](Recording_and_Peripherals) only if your workflow actually needs those specialized subsystems.
 
 ## Which document to read next
 
-- For setup and prerequisites: [Installation_Guide](Installation_Guide)
-- For running sessions: [RunExpt_GUI_Overview](RunExpt_GUI_Overview)
-- For runtime and analysis events: [../epsych/Event_Notifications](Event_Notifications)
-- For internals and code structure: [Architecture_Overview](Architecture_Overview)
+- For setup and prerequisites: [Installation Guide](Installation_Guide)
+- For running sessions: [RunExpt GUI overview](RunExpt_GUI_Overview)
+- For stimulus and calibration tooling: [Stimulus Generation](Stimulus_Generation)
+- For cameras and extra devices: [Recording and Peripherals](Recording_and_Peripherals)
+- For runtime and analysis events: [Event Notifications](Event_Notifications)
+- For internals and code structure: [Architecture Overview](Architecture_Overview)
 
 ## Short version
 
@@ -115,6 +140,4 @@ If you only remember one workflow, remember this:
 - `ep_ExperimentDesign` prepares the protocol
 - `epsych.RunExpt` runs the session
 
-Everything else in the repository mainly supports one of those three stages.
-
-
+Everything else in the repository mainly supports one of those three stages or one of the newer specialized branches for stimulus generation, calibration, and device utilities.
