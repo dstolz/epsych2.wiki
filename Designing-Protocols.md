@@ -25,7 +25,9 @@ The window has two working areas: the **Interfaces** tree on the left and the **
 
 ## Interfaces and modules
 
-Use the **Add Interface** panel (upper left): choose a type from **Interface Type**, click **Add Interface**, and fill in the creation dialog. Duplicate interface types are prevented. The available types are the `hw.Interface` backends — Software, TDT RPvds (RPco.x), TDT Synapse, Intan RHX, and others; see [[Hardware-Abstraction-Layer]].
+Use the **Add Interface** panel (upper left): choose a type from **Interface Type**, click **Add Interface**, and fill in the creation dialog. Duplicate interface types are prevented. The available types are the `hw.Interface` backends — Software, TDT RPvds (RPco.x), TDT Synapse, Intan RHX, Teensy, Bpod, and others; see [[Hardware-Abstraction-Layer]].
+
+> 🚧 The **Teensy**, **Bpod**, and **Intan RHX** interfaces are under development and may not be fully functional yet. You can add them to a protocol and they round-trip through save/load, but validate them against your own hardware before running subjects. `hw.TDT_RPcox` and `hw.Software` are the mature paths.
 
 Interfaces are held in an offline, serialized form while editing — the designer defines protocol structure, it does not start live hardware communication. Every new protocol also starts with one `hw.Software` interface as the default design-time parameter store, which is why a protocol can compile and run with no hardware at all.
 

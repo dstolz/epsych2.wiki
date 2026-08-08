@@ -4,6 +4,8 @@ A step-by-step guide to authoring a new `hw.Interface` subclass and — critical
 
 Primary reference: [hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md). Use `hw.TDT_Synapse` (dynamic discovery from a live API) and `hw.TDT_RPcox` (configured modules, then tag scan) as the two reference patterns; `hw.Software` and `hw.Teensy` are also good study material.
 
+> 🚧 `hw.Teensy`, `hw.Bpod`, and `hw.Intan_RHX` are themselves under development and may not be fully functional yet. They are cited throughout this page because their *structure* is the current best example of the patterns being taught — but do not assume every behavior they implement is finished or validated. Cross-check anything you copy against `hw.TDT_RPcox` and `hw.Software`, which are the stable references.
+
 ## 1. Class skeleton
 
 Create `obj/+hw/@YourBackend/YourBackend.m` (setup logic conventionally in a separate `setup_interface.m`):

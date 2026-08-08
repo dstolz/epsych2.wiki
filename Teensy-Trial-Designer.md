@@ -2,7 +2,7 @@
 
 How to build an operant conditioning paradigm as a state machine with `teensy.TrialDesigner`, test it against a simulated subject, and load it onto a Teensy that runs the contingency with sub-millisecond timing. For experimenters designing behavioral tasks; developers should see [[Teensy-Program-Model]] for the classes behind the GUI.
 
-**Note:** the `hw.Teensy` hardware backend is under active development. The designer, simulator, and compiler are usable today; treat board integration as evolving.
+> 🚧 **Under development.** The whole Teensy path — the `hw.Teensy` backend, the firmware in [`firmware/EPsychTeensy/`](https://github.com/dstolz/epsych2/tree/master/firmware/EPsychTeensy), and this designer — is still being built and validated, and **may not be fully functional yet**. The designer, simulator, and compiler are usable today and worth experimenting with; on-board behavior, upload, and live monitoring are evolving, and file formats and APIs may change without notice. Do not depend on this path for production data collection without validating it on your own rig first.
 
 ## Why a state machine on the board
 

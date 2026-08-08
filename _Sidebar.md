@@ -12,7 +12,7 @@
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
 - [[Building a Box GUI|Building-a-Box-GUI]]
-- [[Teensy Trial Designer|Teensy-Trial-Designer]]
+- [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]
 - [[Data and Save Functions|Data-and-Save-Functions]]
 - [[Troubleshooting]]
@@ -31,9 +31,11 @@
 - [[Trial Selectors|Trial-Selectors]]
 - [[Psychophysics Framework|Psychophysics-Framework]]
 - [[GUI Framework Internals|GUI-Framework-Internals]]
-- [[Teensy Program Model|Teensy-Program-Model]]
+- [[Teensy Program Model|Teensy-Program-Model]] 🚧
 - [[Contributing and Conventions|Contributing-and-Conventions]]
 
 ---
+
+🚧 = under development (Teensy, Bpod, Intan RHX)
 
 [Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)

@@ -28,7 +28,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
 | [[Building a Box GUI\|Building-a-Box-GUI]] | Make a custom GUI for your behavior box |
-| [[Teensy Trial Designer\|Teensy-Trial-Designer]] | Design operant paradigms as state machines for a Teensy board |
+| [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe pumps, motorized commutators |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
 | [[Troubleshooting]] | Self-Test diagnostics, logs, and common fixes |
@@ -49,8 +49,10 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Trial Selectors\|Trial-Selectors]] | Pluggable trial selection, including closed-loop paradigms |
 | [[Psychophysics Framework\|Psychophysics-Framework]] | Online/offline analysis classes: Detection, Staircase, BestPEST, MLP |
 | [[GUI Framework Internals\|GUI-Framework-Internals]] | `gui.BoxGUI` internals and the reusable component library |
-| [[Teensy Program Model\|Teensy-Program-Model]] | State-table model, compiler, simulator, and wire protocol |
+| [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
+
+> 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`) and software-only (`hw.Software`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status.
 
 ---
 
@@ -60,7 +62,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 flowchart LR
     PD["epsych.ProtocolDesigner<br/>(.eprot files)"] --> RE["epsych.RunExpt<br/>(session GUI, .ecfg)"]
     RE --> RT["epsych.Runtime<br/>(state, trials, events)"]
-    RT --> HW["hw.Interface backends<br/>(TDT, Teensy, Bpod, Software, ...)"]
+    RT --> HW["hw.Interface backends<br/>(TDT RPvds, Software - stable)<br/>(Teensy, Bpod, Intan RHX - in development)"]
     RT -- "NewTrial / NewData events" --> AN["GUIs & analysis<br/>(BoxGUI, psychophysics.*)"]
     SG["stimgen submodule<br/>(stimuli & calibration)"] -. "stimbridge" .-> RT
 ```

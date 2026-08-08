@@ -22,7 +22,9 @@ Decide which experiment mode you need *before* installing TDT components:
 | Electrophysiology with OpenEx | **TDT OpenEx** and **TDT OpenDeveloper Controls** |
 | Direct RPvds circuits without OpenEx or Synapse | A working MATLAB-to-TDT ActiveX path (so EPsych can talk to RPco.x devices and load RPvds circuits) |
 
-If you have no TDT hardware, you can skip this entirely — EPsych runs protocols against a software-only backend (`hw.Software`), and other backends (Intan RHX, Teensy, Bpod) have their own requirements. See [[Hardware-Abstraction-Layer]].
+If you have no TDT hardware, you can skip this entirely — EPsych runs protocols against a software-only backend (`hw.Software`), and other backends have their own requirements. See [[Hardware-Abstraction-Layer]].
+
+> 🚧 The **Intan RHX**, **Teensy**, and **Bpod** backends are still under development and may not be fully functional yet — treat setup instructions for them as provisional, and validate on your own rig before collecting data.
 
 ## Install EPsych
 

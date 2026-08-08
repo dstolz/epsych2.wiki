@@ -2,6 +2,8 @@
 
 Developer view of the Teensy trial-program feature: the `obj/+teensy/` data model, compiler, simulator, and wire protocol that turn an operant paradigm into a state table a Teensy 4.x executes on-device. For the GUI that end users drive, see [[Teensy-Trial-Designer]]; for the serial backend itself, see [[Hardware-Abstraction-Layer]].
 
+> 🚧 **Under development.** This feature is not finished. The MATLAB-side model, compiler, and simulator are the most complete parts; the `hw.Teensy` backend and the on-device interpreter it targets are still being written and validated, so the wire protocol, capacity limits, and firmware semantics described below **may not be fully implemented yet** and can change without notice. Treat this page as the design contract between MATLAB and firmware rather than a description of shipped, verified behavior — and check the simulator against real hardware before trusting either.
+
 ## Why a program model at all
 
 The base EPsychTeensy firmware runs a *fixed* trial phase sequence configured through registry parameters — good for go/no-go detection and little else; every new paradigm would otherwise mean new firmware. Uploading a state table moves the paradigm from firmware into data: the board keeps the millisecond-scale work (debounce, pulse timing, threshold detection, response latency), while *what counts as a response* becomes something a researcher edits in a GUI and saves in a portable, versionable `.etsm` file. The cost is a small on-board interpreter — state table, fixed-depth expression evaluator, per-tick scheduler — all bounded and allocation-free, which is what preserves the timing guarantees.

@@ -102,6 +102,15 @@ Causes: missing TDT software components, ActiveX registration or connectivity is
 3. Test the TDT side independently before debugging EPsych.
 4. Run the Self-Test's Hardware group; enabling the opt-in **Connect hardware interfaces** check is the only way to verify parameters on hardware that discovers them at connect (such as TDT RPvds — it loads circuits and reports sample rate and parameter count per module).
 
+### Teensy, Bpod, or Intan RHX hardware misbehaves 🚧
+
+These three backends (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`) are **under development and may not be fully functional yet**, so a failure here is as likely to be an unfinished feature as a misconfiguration. Before spending long on it:
+
+1. Confirm the same protocol runs against `hw.Software` — that separates a protocol/runtime problem from a backend problem.
+2. Check the backend's reference doc for what is actually implemented: [hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md), [hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md), [hw_Intan_RHX.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Intan_RHX.md).
+3. Raise the verbosity level (2 or higher) and re-read the log. These backends report failed commands with the reply they got back, plus short reads and timeouts on the serial/TCP link — usually enough to tell "the device never answered" from "the device answered something unexpected".
+4. If it looks like a genuine gap rather than a bug, say so in the issue; these integrations are actively being built and reports shape them.
+
 ### Session fails right after pressing Run
 
 Run the Self-Test. The Protocol group checks the exact things the runtime asserts at start — including that the `x_NewTrial_<BoxID>`, `x_ResetTrig_<BoxID>`, and `x_TrialComplete_<BoxID>` trigger parameters exist for every subject's box — and the Data saving group proves the data directories are writable. Every failure comes with a remedy line.

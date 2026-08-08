@@ -140,7 +140,7 @@ The Protocol Designer never hard-codes constructor dialogs. Each backend's stati
 | `hw.Bpod` | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |
 | `hw.VlcRecorder` | A VLC process for webcam preview/recording ([hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md), [[Video-and-Peripherals]]) | Stable |
 
-"Under development" backends are still being validated and their APIs may change without notice.
+> 🚧 **"Under development" means not finished.** `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.TDT_Synapse` are actively being built and have not been validated across rigs — **parts of them may not be fully functional yet**. Expect missing capabilities, incomplete parameter discovery, and API or serialization changes without notice. They are documented and shipped so they can be tried and improved; for production data collection prefer `hw.TDT_RPcox` or `hw.Software`, and validate any in-development backend end-to-end on your own hardware first (the Self-Test's Hardware group with **Connect hardware interfaces** enabled is the quickest check).
 
 ## Conventions worth knowing
 

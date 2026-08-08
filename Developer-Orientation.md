@@ -20,12 +20,12 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 |---|---|
 | [`obj/+epsych/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych) | Experiment framework: `RunExpt` (session GUI), `Runtime` (state container), `Protocol` / `ProtocolDesigner`, `Helper` (event broadcaster), `TrialSelector`, `BitMask`, `Subject` |
 | [`obj/PRGMSTATE.m`](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m) | Top-level session state enumeration (not in the `epsych` package) |
-| [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX`, `Teensy`, `Bpod`, `Software`, `VlcRecorder`) |
+| [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX` 🚧, `Teensy` 🚧, `Bpod` 🚧, `Software`, `VlcRecorder`) |
 | [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BoxGUI` base for custom experiment GUIs |
 | [`obj/stimgen/`](https://github.com/dstolz/epsych2/tree/master/obj/stimgen) | Stimulus generation — a **git submodule** ([dstolz/stimgen](https://github.com/dstolz/stimgen)) with no dependency on EPsych; commit changes there, not here |
 | [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter` |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
-| [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
+| [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
 | [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Syringe pump (`PumpCom`), motorized commutator (`NanoMotorControl`) |
 | [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base box GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
@@ -35,6 +35,8 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
 Class inheritance and runtime dependency diagrams live in [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md).
+
+> 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, and `hw.Intan_RHX` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
 
 ## Core runtime flow
 
@@ -69,7 +71,7 @@ flowchart LR
 | Online analysis / psychophysics | [`obj/+psychophysics/Psych.m`](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m), [`obj/+gui/@OnlinePlot/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui/@OnlinePlot) — see [[Psychophysics-Framework]] |
 | Session GUI behavior | `RunExpt` (`buildUI.m`, `UpdateGUIstate.m`), [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) — see [[GUI-Framework-Internals]] |
 | A new paradigm | Use [`cl/`](https://github.com/dstolz/epsych2/tree/master/cl) as the pattern: custom GUI + trial selector + save function that hook into events without touching core files — see [[Building-a-Box-GUI]], [[Trial-Selectors]], [[Data-and-Save-Functions]] |
-| Teensy state machines | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) — see [[Teensy-Program-Model]] and [[Teensy-Trial-Designer]] |
+| Teensy state machines 🚧 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) — see [[Teensy-Program-Model]] and [[Teensy-Trial-Designer]] |
 
 ## Conventions in five lines
 
@@ -90,7 +92,7 @@ Work through the developer pages in this order — each builds on the previous:
 5. [[Stimgen-Integration]] — the submodule boundary and the `stimbridge` seam.
 6. [[Trial-Selectors]] and [[Psychophysics-Framework]] — pluggable selection and online analysis.
 7. [[GUI-Framework-Internals]] and [[Building-a-Box-GUI]] — the GUI layer and custom experiment GUIs.
-8. [[Teensy-Program-Model]] — if your rig runs the Teensy state-machine path.
+8. [[Teensy-Program-Model]] 🚧 — if your rig runs the Teensy state-machine path (still under development).
 9. [[Contributing-and-Conventions]] — before you open a PR.
 
 Primary source documents: [Architecture_Overview.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Architecture_Overview.md), [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md), and the full [documentation index](https://github.com/dstolz/epsych2/blob/master/documentation/README.md).

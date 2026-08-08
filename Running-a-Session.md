@@ -93,7 +93,7 @@ After **Stop** (or on error), click **Save Data**. The default saving function, 
 
 ## Customization
 
-Everything lives in **Customize → Customize...** (`Ctrl+U`); values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Box GUI Function** (`ep_GenericGUI`; empty is fine — the session runs without a live performance GUI), **Add Subject Function** (`epsych.DefaultSubject.open`), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), and **Timer Period**.
+Everything lives in **Customize → Customize...** (`Ctrl+U`); values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Box GUI Function** (`ep_GenericGUI`; empty is fine — the session runs without a live performance GUI), **Add Subject Function** (`epsych.DefaultSubject.open`), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
 
 Video recording (the **Record video** checkbox) and the live webcam view are covered in [[Video-and-Peripherals]], along with **View → Webcam Recorder Setup...** and the commutator GUI.
 
