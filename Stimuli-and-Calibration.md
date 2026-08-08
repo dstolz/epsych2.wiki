@@ -1,0 +1,114 @@
+# Stimuli and Calibration
+
+This page covers designing auditory stimuli with the `stimgen` package, previewing and banking them with `stimgen.StimPlayer`, and calibrating your speakers so that requested dB SPL levels are accurate. It is written for experimenters; developer-level integration detail lives in [[Stimgen-Integration]].
+
+## What stimgen provides
+
+Stimulus generation in EPsych is handled by **stimgen**, a standalone toolbox that lives in its own repository ([dstolz/stimgen](https://github.com/dstolz/stimgen)) and is attached to EPsych as a git submodule at `obj/stimgen/`. If you cloned EPsych without `--recurse-submodules`, run `git submodule update --init --recursive` — `epsych_startup` warns you if the submodule is missing, and without it protocols containing stimulus parameters load with degraded placeholder values (see [[Installation-and-Setup]]).
+
+stimgen lets you:
+
+- Define waveforms as MATLAB objects — tones, noise, click trains, FM tones, AM noise, swept sines, sound files, and more. Every stimulus class inherits from `stimgen.StimType` and shares common properties (`SoundLevel`, `Duration`, `Fs`, `ApplyCalibration`, `ApplyWindow`).
+- Scale those waveforms with measured acoustic calibration data so a requested `SoundLevel` in dB SPL is what actually comes out of the speaker.
+- Present stimuli through MATLAB preview audio (your computer speakers) or through experiment hardware.
+
+A minimal example:
+
+```matlab
+tone = stimgen.Tone;
+tone.Frequency = 4000;      % Hz
+tone.SoundLevel = 60;       % dB SPL (meaningful once calibration is attached)
+tone.update_signal;
+tone.play                   % preview through the computer speakers
+```
+
+To present a family of related stimuli (e.g., a frequency × level grid), assign vector values to the relevant properties and use the variant-selection controls on `stimgen.StimType` (`VariantSelectionMode`, `VariantCombinationMode`).
+
+**Stimulus-type catalog:** the set of built-in classes evolves with the stimgen repository, so it is not duplicated here. See [stimgen_StimTypes.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_StimTypes.md) for the full property reference of each class, and the [stimgen documentation index](https://github.com/dstolz/stimgen/tree/main/documentation) for everything else. Within a protocol, stimuli appear as parameters of type `StimType` — see [[Designing-Protocols]].
+
+## StimPlayer: building and previewing stimulus banks
+
+`stimgen.StimPlayer` is the current stimulus-bank editor and player (it replaced the older `StimGenInterface` GUIs):
+
+```matlab
+stimgen.StimPlayer
+```
+
+Use it to:
+
+- Create and edit a bank of stimuli, each editable through an auto-generated property editor.
+- Preview any stimulus through the computer speakers, with or without hardware attached.
+- Save and reload stimulus banks as `.spl` files.
+- Inspect a single stimulus in detail — waveform, spectrum, spectrogram, THD and signal metrics — via the StimInspector window.
+
+`StimPlayer` optionally accepts a hardware host for playback through experiment hardware; omit it for speaker-preview-only operation. Hardware playback requires the loaded protocol to expose a specific set of RPvds circuit parameters — if they are missing, the GUI still opens but only speaker preview is available. See [stimgen_StimPlayer.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_StimPlayer.md) and [stimgen_TDT_RPvds.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_TDT_RPvds.md) for the exact contract; demo protocol/config/circuit assets are in [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen).
+
+## Why calibrate
+
+Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file** (legacy `.sgc` files can still be loaded); when a stimulus loads that file, requested dB SPL levels are converted to the correct drive voltages automatically.
+
+You need:
+
+- A **measurement microphone** positioned where sound level matters (at the animal's ear, or in the delivery tube).
+- An **acoustic calibrator** (pistonphone/sound level calibrator, e.g. 94 dB SPL at 1000 Hz) to measure microphone sensitivity.
+- The **speaker or earphone** driven through the same amplifier chain you use experimentally.
+- A protocol file (`.eprot`) that includes the calibration-capable hardware interface.
+
+## Running a calibration with epsych.calibrate
+
+`epsych.calibrate` is the EPsych entry point for speaker calibration. It opens `stimgen.calibration.CalibrationGui` already wired to EPsych hardware (via the `stimbridge` adapters), so you never assemble the pieces by hand:
+
+```matlab
+epsych.calibrate                        % opens with the host attached, no hardware yet
+epsych.calibrate('MyExperiment.eprot')  % loads the protocol, connects, sets Preview
+```
+
+The same window is reachable from RunExpt's **View > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
+
+The typical GUI workflow (see the [full walkthrough](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md) for every step and option):
+
+1. **Connect hardware** — load your `.eprot` via the File menu; the status bar reports when the adapter is attached and the calibration buttons enable.
+2. **Set parameters** — Reference Level (e.g. 94 dB) and Reference Frequency (e.g. 1000 Hz) to match your calibrator, plus Normative Level and Excitation Voltage.
+3. **Measure Reference** — with the calibrator seated on the microphone, click **Measure Reference**. Nothing is played; the software records the calibrator tone and computes microphone sensitivity (V/Pa).
+4. **Measure Background** (optional, recommended) — with the calibrator removed and the rig in its normal state, records the noise floor: broadband level (unweighted and A-weighted), band levels, tonal components (with mains-hum detection), and acquisition health.
+5. **Calibrate Tones** — sweeps a frequency vector (default: 50-point log sweep to Nyquist) and builds the SPL-to-voltage lookup table.
+6. **Test Tones** — the verification step: plays tones at the voltages the table asks for at interpolated frequencies and levels, measures them, and reports PASS/FAIL against a 3 dB tolerance. The result is stored in the saved file.
+7. Optional extras — **Calibrate Clicks**, **Calibrate Swept Sine** (broadband transfer function), **Design Filter** (equalization FIR), and **Test Filter**.
+8. **File > Save .esgc** — use a filename that identifies the rig and date, e.g. `Rig3_earphone_2026-08-08.esgc`.
+
+Calibration can also be scripted headlessly through `stimgen.calibration.Engine` — see the [programmatic workflow](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md#workflow-2-programmatic).
+
+## How stimuli use calibration files (SPL → voltage)
+
+Every `stimgen.StimType` carries:
+
+- a `Calibration` property (a `stimgen.StimCalibration` wrapper holding the loaded calibration data), and
+- an `ApplyCalibration` logical flag (default `true`).
+
+When a calibrated stimulus generates its signal, `apply_calibration` asks the calibration for the drive voltage that produces the requested `SoundLevel` — the same lookup you can make yourself:
+
+```matlab
+eng = stimgen.calibration.Engine.load('Rig3_earphone_2026-08-08.esgc');
+V = eng.compute_adjusted_voltage("tone", 4000, 70);   % volts for a 4 kHz tone at 70 dB SPL
+```
+
+Which lookup table answers depends on the stimulus class's `CalibrationType` (`"tone"`, `"noise"`, or `"click"`); if an equalization filter was designed, it is applied to the waveform before level scaling, without shifting the stimulus in time. You normally never call any of this manually — assign the `.esgc` file to the stimulus (in StimPlayer, the ProtocolDesigner's stimulus editor, or code) and the scaling happens on every signal update.
+
+Practical notes:
+
+- A calibration is specific to a rig: speaker, amplifier chain, microphone position, and hardware sample rate. Recalibrate when any of those change, and keep per-rig files.
+- Equalization filters are sample-rate bound. Running a filter at a different rate than it was designed for is refused (`stimgen:util:filterRateMismatch`) rather than silently mis-equalizing; the same measured calibration can be re-fitted for a new rate without re-measuring.
+- The saved `.esgc` records its own verification runs (`toneTest`, `filterTest`) and background capture, so the file documents how trustworthy it is.
+
+## Troubleshooting
+
+- **Calibration buttons stay disabled** — the loaded protocol does not meet the hardware requirements; see the [CalibrationGui reference](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_CalibrationGui.md) for the interface contract.
+- **`noReferenceTone` error at Measure Reference** — the calibrator is off, not seated, or the microphone is not reaching the acquisition input. The software refuses to store a sensitivity derived from noise.
+- **Logs** — stimgen logs to `fullfile(tempdir,'stimgen_error_logs')`, not to EPsych's `.error_logs/`. Check both when diagnosing StimPlayer or calibration failures; the RunExpt self-test (see [[Troubleshooting]]) reports the stimgen log path.
+
+## See also
+
+- [[Designing-Protocols]] — putting `StimType` parameters into a protocol
+- [[Running-a-Session]] — where calibration fits in the session workflow
+- [[Stimgen-Integration]] — how EPsych and stimgen connect (developer detail)
+- [stimgen overview](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_overview.md) and [documentation/stimgen.md](https://github.com/dstolz/epsych2/blob/master/documentation/stimgen.md) in the repositories

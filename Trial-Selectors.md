@@ -1,0 +1,143 @@
+# Trial Selectors
+
+How EPsych decides which trial to present next: the abstract `epsych.TrialSelector` contract, the built-in balancing selector, and a walkthrough of a full closed-loop implementation. This page is for backend programmers writing custom (typically adaptive) trial selection logic.
+
+## Where selection fits
+
+Trial selection is a pluggable strategy object, not a runtime callback you edit. The runtime instantiates one selector **per subject** at run start and stores it in `RUNTIME.TRIALS(i).selector`. From then on, the timer functions drive it:
+
+| Stage | Timer function | Selector calls |
+|---|---|---|
+| Run start | [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m) | `create(selectorConfig)` → `initialize(TRIALS)` → `setRuntime(RUNTIME, i)` → `selectNext(TRIALS)` for the first trial |
+| After each trial | [`ep_TimerFcn_RunTime`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m) | `onComplete(NextTrialID, data)` → `selectNext(TRIALS)` |
+| Operator recompile | `ep_TimerFcn_RunTime` | `onRecompile(TRIALS)` → `selectNext(TRIALS)` |
+
+`selectNext` returns a **row index into `TRIALS.trials`** (the compiled trials matrix). The runtime stores it in `TRIALS.NextTrialID` and dispatches that row's parameter values to hardware before the next trial. See [[Trial-Lifecycle]] for the full per-trial sequence.
+
+## Configuration: `Options.trialFunc`
+
+The protocol's `Options.trialFunc` field names the selector class. Set it in the ProtocolDesigner's Protocol Options dialog, or programmatically:
+
+```matlab
+P.setOption('trialFunc', 'MyRandomSelector');
+```
+
+At run start, `ep_TimerFcn_Start` builds `selectorConfig = struct('trialFunc', C.PROTOCOL.Options.trialFunc)` and calls the factory:
+
+```matlab
+sel = epsych.TrialSelector.create(selectorConfig);
+```
+
+Factory logic (verified in [`obj/+epsych/@TrialSelector/TrialSelector.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40TrialSelector/TrialSelector.m)):
+
+- Empty, whitespace, or `'< default >'` → returns an `epsych.DefaultTrialSelector`.
+- A class name string → `feval(className)`, then asserts the result `isa epsych.TrialSelector` (error `epsych:TrialSelector:InvalidClass` otherwise).
+- Anything unresolvable → error `epsych:TrialSelector:UnresolvableSelector`.
+
+See [[Designing-Protocols]] for where protocol options live in the designer, and [[Protocol-Internals]] for the compiled `TRIALS` structure.
+
+## The contract
+
+`epsych.TrialSelector` is an abstract handle class. A subclass **must** implement three methods:
+
+| Method | Called | Purpose |
+|---|---|---|
+| `initialize(obj, TRIALS)` | Once at run start | Allocate internal state (counts, model parameters) from the compiled TRIALS struct |
+| `nextTrialID = selectNext(obj, TRIALS)` | Before every trial, including the first | Return the row index of the next trial; update internal bookkeeping |
+| `onRecompile(obj, TRIALS)` | When the operator recompiles mid-run | Reconcile state with the (possibly resized) trials matrix |
+
+Two concrete methods can be overridden:
+
+- `onComplete(obj, trialID, data)` — called after every completed trial with the response data collected by the runtime. The base implementation is a no-op; override it to drive adaptive selection.
+- `setRuntime(obj, runtime, subjectIdx)` — called once after `initialize` with the live `epsych.Runtime` handle and the subject index. The base implementation stores them in the protected properties `runtime_` and `subjectIdx_`. Use those handles when a selector must write back into `RUNTIME.TRIALS` — e.g. pushing staircase-computed values into the trials table.
+
+### The TRIALS struct
+
+Every method receives the runtime `TRIALS` entry for its subject. Fields relevant to selection:
+
+| Field | Meaning |
+|---|---|
+| `trials` | Compiled trial matrix; rows are candidate trials, columns are write parameters |
+| `parameters` | Parameter definitions for the columns |
+| `writeparams` / `writeParamIdx` | Column-ordered valid names / name→column map |
+| `TrialIndex` | 1-based trial counter |
+| `NextTrialID` | Row chosen by the previous `selectNext` |
+| `DATA` | Per-trial response records accumulated so far (`DATA.RespCode`, parameter values, ...) |
+| `FORCE_TRIAL`, `RECOMPILE_REQUESTED` | Runtime control flags |
+| `Subject`, `BoxID` | Subject identity |
+
+## Minimal custom selector
+
+```matlab
+classdef MyRandomSelector < epsych.TrialSelector
+    properties (SetAccess = private)
+        nTrials (1,1) double = 0
+    end
+
+    methods
+        function initialize(obj, TRIALS)
+            obj.nTrials = size(TRIALS.trials, 1);
+        end
+
+        function nextTrialID = selectNext(obj, ~)
+            nextTrialID = randi(obj.nTrials);
+        end
+
+        function onRecompile(obj, TRIALS)
+            obj.nTrials = size(TRIALS.trials, 1);
+        end
+    end
+end
+```
+
+Put the class on the MATLAB path, set `Options.trialFunc` to `'MyRandomSelector'`, and the runtime does the rest. Override `onComplete` when the selection should depend on responses.
+
+## Built-in: `epsych.DefaultTrialSelector`
+
+Used whenever `trialFunc` is unset. Implementation ([`obj/+epsych/@DefaultTrialSelector/DefaultTrialSelector.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40DefaultTrialSelector/DefaultTrialSelector.m)) keeps two properties:
+
+- `TrialCount (:,1) double` — presentations per trial row
+- `activeTrials (:,1) logical` — eligibility mask (all `true` by default)
+
+`selectNext` finds the minimum count among active rows, collects every row tied at that minimum, and picks one uniformly at random — a balanced, pseudorandom sequence in which no condition can lag more than one presentation behind the others:
+
+```matlab
+activeCounts = obj.TrialCount(obj.activeTrials);
+activeIdx    = find(obj.activeTrials);
+m   = min(activeCounts);
+idx = activeIdx(activeCounts == m);
+nextTrialID = idx(randi(length(idx), 1));
+obj.TrialCount(nextTrialID) = obj.TrialCount(nextTrialID) + 1;
+```
+
+`onRecompile` resets counts and mask only when the number of trial rows actually changed.
+
+## Reference custom implementation: `cl_AppetitiveStimDetect`
+
+[`cl/@cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m`](https://github.com/dstolz/epsych2/blob/master/cl/%40cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m) is the working example of closed-loop selection: an appetitive stimulus-detection task with a response-driven staircase on `Depth`, probabilistic catch trials, and a reminder-trial override. Configure with `P.setOption('trialFunc', 'cl_AppetitiveStimDetect')`.
+
+The trials table categorizes rows with a `TrialType` write parameter: `0` = stimulus, `1` = catch, `2` = reminder. The selector always returns the *first* matching row for a category and instead varies the stimulus by editing the table.
+
+- **`initialize`** builds named lookups from `TRIALS.parameters`: `obj.P` (parameter handles) and `obj.T` (trial-table columns). Required protocol parameters: `TrialType`, `Depth`, `ReminderTrials`, `StepOnHit`, `StepOnMiss`, `P_Catch`, `RepeatDelayOnAbort`, `StimDelay` (optional: `StepDirectionOnHit`/`StepDirectionOnMiss` to invert staircase direction).
+- **`selectNext`** — the closed loop:
+  1. First trial → first stimulus row.
+  2. `ReminderTrials == 1` → reminder row.
+  3. Decode the response history with `epsych.BitMask.decode([TRIALS.DATA.RespCode])`.
+  4. On **Hit**: step `Depth` down by `StepOnHit` (weaker). On **Miss**: step up by `StepOnMiss` (stronger). On Abort / CorrectReject / FalseAlarm: hold the depth — a pending step therefore survives intervening catch trials.
+  5. Only on Hit/Miss: clamp to `Depth.Min`/`Depth.Max`, then write the new depth into every stimulus row of the **live** trials table through the `runtime_` handle stored by `setRuntime`, so the dispatcher sends the value to hardware on the next stimulus trial.
+  6. Schedule a catch row with probability `P_Catch` (suppressed after an abort or a catch trial; forced after ten consecutive stimulus trials); otherwise return the stimulus row.
+- **Abort handling**: with `RepeatDelayOnAbort` enabled, `StimDelay` randomization is temporarily suspended so the identical delay repeats; after three consecutive aborts it is restored (private helper `restore_stimdelay_randomization_`).
+- **`onRecompile`** is currently a no-op.
+
+Full task documentation: [documentation/cl/cl_AppetitiveStimDetect.md](https://github.com/dstolz/epsych2/blob/master/documentation/cl/cl_AppetitiveStimDetect.md).
+
+## Pairing with threshold-seeking procedures
+
+For model-based placement (rather than fixed-step staircases), a selector can own or query a `psychophysics.BestPEST` or `psychophysics.MLP` object and read `Results.NextLevel` in `selectNext` / `onComplete`. See [[Psychophysics-Framework]] for that integration pattern.
+
+## Further reading
+
+- [documentation/epsych/epsych_TrialSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialSelector.md) — exhaustive base-class reference
+- [[Trial-Lifecycle]] — where selector calls happen within a session
+- [[Designing-Protocols]] — setting protocol options in the designer
+- [[Runtime-and-Events]] — the event system selectors coexist with

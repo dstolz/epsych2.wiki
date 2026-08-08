@@ -1,1 +1,1 @@
-[Home](Home) | [Getting Started](Getting-Started) | [Developer Guide](Developer-Guide) | [Reference Index](Reference-Index)
+EPsych v2 — Daniel Stolzberg, PhD · [GitHub repository](https://github.com/dstolz/epsych2) · [In-repo reference documentation](https://github.com/dstolz/epsych2/tree/master/documentation) · GNU GPL v3.0

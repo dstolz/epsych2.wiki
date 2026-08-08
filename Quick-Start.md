@@ -1,0 +1,106 @@
+# Quick Start
+
+A condensed end-to-end first session: build a minimal protocol, load it into the session GUI, preview the trials, and run. This page is for new users who have already completed [[Installation and Setup|Installation-and-Setup]].
+
+The whole toolbox reduces to three stages:
+
+- `epsych_startup` prepares MATLAB
+- `epsych.ProtocolDesigner` prepares the protocol
+- `epsych.RunExpt` runs the session
+
+```matlab
+addpath('C:\path\to\epsych2')
+epsych_startup
+epsych.ProtocolDesigner
+epsych.RunExpt
+```
+
+You do not need hardware for any of this. Every new protocol starts with an `hw.Software` interface — an in-memory backend that stores parameter values MATLAB-side — so you can build, compile, and run a protocol on a laptop with nothing plugged in.
+
+## 1. Start MATLAB and EPsych
+
+```matlab
+addpath('C:\path\to\epsych2')
+epsych_startup
+```
+
+Run this once per MATLAB session. If `epsych_startup` warns about a missing stimgen submodule, fix that before continuing (see [[Installation-and-Setup]]).
+
+## 2. Create a simple protocol
+
+Open the designer:
+
+```matlab
+epsych.ProtocolDesigner
+```
+
+The window has two working areas: the **Interfaces** tree on the left and the **Protocol Parameters** table on the right. A minimal first protocol:
+
+1. **Add an interface.** In the **Add Interface** panel (upper left), choose an interface type and click **Add Interface**. For a hardware-free test, the Software interface is all you need; a new protocol already includes one as the default parameter store.
+2. **Add parameters.** Choose the target in **Add To Interface** / **Module** above the table, then click **Add Parameter**. Give each parameter a `Name`, a `Type` (float, integer, boolean, string, file, StimType, ...), and a `Value`. A parameter with *multiple* values becomes a trial-varying dimension when the protocol is compiled.
+3. **Check protocol options.** Click **Protocol Options** and confirm the trial function (leave empty for the default balanced-random selection) and other settings.
+4. **Compile and preview.** Click **Compile Protocol** or open **Compiled Preview...** to see the trial list the protocol generates — how many trials, and what value each parameter takes on each trial.
+5. **Save.** Use the **File** menu (or `Ctrl+S`) to save the protocol as an `.eprot` file.
+
+Watch the status bar at the bottom of the window — after every major action it reports what happened and usually what to do next.
+
+For the full designer workflow — pairing parameters, expressions, trial-level Values, validation — see [[Designing-Protocols]].
+
+## 3. Open the session GUI and add a subject
+
+```matlab
+epsych.RunExpt
+```
+
+1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
+2. Click **Add Subject**. Fill in the subject information (including BoxID), then choose the subject's protocol file (`*.eprot`) when prompted.
+3. The subject appears as a row in the table with its BoxID, name, and protocol.
+
+Subject names must be unique within a session. You can add multiple subjects, each with their own protocol and box.
+
+## 4. Preview the trials
+
+Select the subject's row and click **View Trials**. This shows the compiled trial list exactly as the runtime will use it — the same sanity check as the designer's Compiled Preview, but on the protocol the session actually loaded. Do this before every first run of a new or edited protocol.
+
+For a deeper pre-flight, run the Self-Test: **Help → Run Self-Test...** (`Ctrl+D`). It compiles the protocol, exercises the trial selector, probes data paths, and reports pass/fail per check with remedies. See [[Running-a-Session]].
+
+## 5. Run
+
+- **Preview** starts a dry run — the session executes normally but data are marked as a test.
+- **Run** starts the experiment in Record mode.
+
+When you click either, RunExpt validates and (if needed) compiles each subject's protocol, connects the hardware interfaces defined in the protocol, starts the trial timer, and launches the behavior GUI if one is configured. During the session, use **Pause** if needed, and **Stop** to end it.
+
+After **Stop**, click **Save Data** — the default saving function prompts once per subject for an output `.mat` file. Every trial was also appended to a crash-recovery file during the session, so a mid-session failure loses at most the in-progress trial.
+
+## 6. Save the session config
+
+**Config → Save Config...** writes an `.ecfg` file capturing the subject list, protocol associations, and callback settings, so tomorrow's session is one load away:
+
+```matlab
+epsych.RunExpt("C:\path\to\mySession.ecfg")
+```
+
+## Example assets
+
+The repository ships demo assets in [examples/](https://github.com/dstolz/epsych2/tree/master/examples):
+
+- [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols and session configs (`StimGen.prot` / `StimGen.ecfg`) plus the RPvds circuits for TDT-based stimulus playback and calibration
+- [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui) — a template box GUI (`ExampleBoxGUI.m`) and a `run_example.m` driver; see [[Building-a-Box-GUI]]
+
+## Where to go next
+
+**Experimenter path:**
+
+- [[Designing-Protocols]] — the full ProtocolDesigner workflow
+- [[Running-a-Session]] — RunExpt in depth, including the Self-Test
+- [[Stimuli-and-Calibration]] — stimulus generation and speaker calibration
+- [[Parameter-Files-and-Phases]] — switching parameter sets between training phases
+- [[Training-and-Online-Analysis]] — staircases, performance plots, online psychophysics
+- [[Data-and-Save-Functions]] — where your data goes and how to customize saving
+
+**Developer path:**
+
+- [[Developer-Orientation]] — repository layout and architecture
+- [[Runtime-and-Events]] and [[Trial-Lifecycle]] — how a session actually executes
+- [[Writing-a-Hardware-Backend]] — adding support for new hardware

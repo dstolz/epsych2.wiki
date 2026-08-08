@@ -1,0 +1,109 @@
+# Parameter Files and Phases
+
+This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named JSON parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Box-GUI]].
+
+## Parameters in a running session
+
+Every adjustable value in a session — timing, sound level, trigger flags — is an `hw.Parameter` owned by a hardware or software interface (see [[Hardware-Abstraction-Layer]] for the model). Task GUIs expose them through three cooperating widgets:
+
+| Widget | Role |
+|---|---|
+| `gui.Parameter_Control` | Edit one parameter (edit field, dropdown, checkbox, toggle, momentary button, or read-only label) |
+| `gui.Parameter_Update` | The **Update Parameters** button that commits staged edits |
+| `gui.Parameter_Monitor` | Read-only live display that polls parameters (table, text, or lamp/label/gauge dashboard) |
+
+## Editing values: staged vs. immediate
+
+Most editable controls in an EPsych task GUI use **staged commits** (`autoCommit=false`, the default). Typing a new value does not change anything yet:
+
+1. You edit the control. It highlights (green by default) to show a pending, uncommitted edit, and the **Update Parameters** button enables.
+2. Clicking **Update Parameters** writes the new values into the trial table (`RUNTIME.TRIALS.trials`), so they apply **from the next trial onward**. For hardware-backed parameters this deliberately does not poke the device mid-trial.
+3. If nothing is pending, the button disables and reads **"Nothing to Update"**.
+
+Two keyboard modifiers change what a click does:
+
+- **Ctrl + Shift + Alt + click** — *immediate* mode: additionally writes the value straight into the underlying `hw.Parameter` (and hence the hardware) right away, rather than waiting for the next trial boundary.
+- **Ctrl + click** — the button relabels to **"Reset Parameters"**: clicking discards all pending edits and restores each control from the value its parameter currently holds. Nothing is written anywhere. Once an edit is committed, there is no undo.
+
+Some controls are configured to commit immediately (`autoCommit=true`) — typically toggle buttons like "Deliver Trials" and momentary action buttons (which fire `Parameter.Trigger` rather than writing a value). These need no Update click.
+
+Controls also give feedback beyond the pending-edit highlight: a distinct color when the parameter changed *externally* (e.g., another component or a phase load wrote it), and a brief error flash when input fails validation. Controls disable automatically when the system state does not permit edits.
+
+Details: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md), [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md).
+
+## Watching values: Parameter_Monitor
+
+`gui.Parameter_Monitor` is the read-only counterpart: hand it parameters and a poll period and it renders them live. Three display types:
+
+- **table** (default) — sortable, rearrangeable table of Parameter/Value plus optional property columns
+- **graphical** — a dashboard of lamps (booleans such as `InTrial`), value labels that flash on change, and gauges
+- **text** — one `Name: Value` line per parameter
+
+Right-click any display to choose which parameters are shown and in what order; hidden parameters are skipped by the poll entirely. The visible set, order, and table sorting persist across MATLAB sessions via preferences, keyed to the hosting figure. See [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md) for styles, layout options, and the runtime API.
+
+## Phases: named parameter sets for training stages
+
+A **phase file** is a JSON snapshot of parameter values, saved under a name like `1_Shaping.json` or `3_Psychometric.json`. Phases let an operator move a subject between training stages — shaping → detection → psychometric testing — by loading a file, instead of editing the protocol or restarting the session. Because phases are plain JSON, they can be inspected and edited in any text editor.
+
+### What is in a phase file
+
+Files are written by `epsych.Runtime.writeParametersJSON` (which the phase selector's Save button calls). The format is:
+
+```json
+{
+  "Description": "Created on 08-Aug-2026 ...",
+  "Timestamp": "...",
+  "Parameters": [
+    {
+      "Name": "ITIDur",
+      "Value": 3,
+      "Min": 0, "Max": 100,
+      "isRandom": false,
+      "Type": "Float",
+      "ParentType": "TDT_RPcox",
+      "...": "further hw.Parameter fields"
+    }
+  ]
+}
+```
+
+Each entry carries the writable fields of one `hw.Parameter` (name, value, bounds, randomization flag, callbacks stored as strings, etc.) plus `ParentType`, which records which interface type owned it so loading can match it back to the right interface. Trigger and invisible parameters are excluded from saves. On load (`epsych.Runtime.readParametersJSON`), each entry is resolved to the live parameter by `ParentType` and `Name`; entries with no match are skipped, so a phase file survives protocol changes gracefully. `epsych.Runtime.createTemplateJSON` writes a starter file showing the expected fields.
+
+### Using the phase selector
+
+`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. All `*.json` files in the configured phase directory appear in the dropdown, named by filename.
+
+- **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
+- **Load** — apply the phase: values are written to the live parameters and synchronized into the trial table, so upcoming trials use them.
+- **Save** — snapshot the current parameter values to a new phase file (you are prompted for a name).
+
+Typical workflow:
+
+1. During setup, get each training stage's parameters right once, then **Save** a phase file per stage into the task's phase directory (e.g. `cl/@cl_AppetitiveDetection_GUI_B/Phases/`).
+2. In later sessions, pick the subject's stage from the dropdown, review the printed changes, then **Load**.
+
+Loads are logged on the runtime (`RUNTIME.Phase`) with a timestamp and source path, so the session record shows which phase was active.
+
+### Adding a phase selector to your GUI (builders)
+
+```matlab
+ps = gui.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.json phase files
+ps.createGUI(parentContainer);               % dropdown + Load/Save buttons
+```
+
+Individual controls (`addPhaseSelectDropdown`, `addLoadPhaseButton`, `addSavePhaseButton`, `addDescriptionLabel`) can be placed separately for custom layouts. In a `gui.BoxGUI` subclass, `obj.register(ps)` handles cleanup — see [[Building-a-Box-GUI]]. Full reference: [PhaseSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/PhaseSelector.md).
+
+## How the pieces fit together
+
+- **Per-trial tweaks** during a session: edit a control, click **Update Parameters**.
+- **Stage changes** between (or during) sessions: **Load** a phase — a bulk version of the same commit, with a printed preview.
+- **Automated stepping** driven by the subject's performance: staircase training adjusts one parameter for you — see [[Training-and-Online-Analysis]].
+
+All three paths converge on the same `hw.Parameter` objects and trial table, so they compose safely; a control whose parameter is changed by a phase load highlights the external change rather than fighting it.
+
+## See also
+
+- [[Running-a-Session]] — where parameter adjustment fits in a session
+- [[Building-a-Box-GUI]] — wiring these widgets into a custom GUI
+- [[Training-and-Online-Analysis]] — staircase training and performance displays
+- [[Protocol-Internals]] — how parameters and the trial table are compiled from a protocol

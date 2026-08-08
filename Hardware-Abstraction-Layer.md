@@ -1,0 +1,156 @@
+# Hardware Abstraction Layer
+
+How EPsych talks to hardware: the `hw.Interface` / `hw.Module` / `hw.Parameter` object model that lets protocol, runtime, and GUI code run unchanged against TDT racks, microcontrollers, or a pure-software shim. This page is for developers who consume or extend the `obj/+hw/` layer; to author a new backend, continue to [[Writing-a-Hardware-Backend]].
+
+## The three-tier model
+
+```mermaid
+graph LR
+    I["hw.Interface (abstract)<br/>connection + I/O"] -->|owns Module array| M["hw.Module<br/>parameter container"]
+    M -->|owns Parameters array| P["hw.Parameter<br/>value + metadata + callbacks"]
+```
+
+- **`hw.Interface`** manages the backend connection and translates parameter reads/writes into device calls.
+- **`hw.Module`** groups related parameters under a label, hardware name, and index (e.g., one RPvds circuit, one Synapse gizmo, one Teensy board).
+- **`hw.Parameter`** is the uniform read/write surface everything else in EPsych uses — GUIs, the trial dispatcher, expressions, save functions.
+
+Calling code never needs to know how a backend stores or communicates values; that is delegated to the concrete subclass. The same experiment code runs against `hw.TDT_RPcox` or `hw.Software`.
+
+## The `hw.Interface` contract
+
+Source: [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Interface/Interface.m), reference doc [hw_Interface.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface.md). Every concrete backend defines:
+
+| Member | Kind | Role |
+|---|---|---|
+| `Module` | property | Array of `hw.Module` owned by the interface |
+| `Type` | constant | Stable string identifier (`'TDT_RPcox'`, `'Teensy'`, ...) — also the serialization key |
+| `mode` | property | Current `hw.DeviceState` |
+| `IsConnected` | dependent logical | True when the backend connection is ready |
+| `connect()` | method | Establish/re-establish the backend connection |
+| `setup_interface()` | protected | Allocate/connect hardware resources, build modules and parameters |
+| `close_interface()` | protected | Release hardware resources |
+| `trigger(name)` | method | Fire a hardware event (pulse high then low) |
+| `set_parameter(name, value)` / `get_parameter(name)` | methods | Write/read one or more parameters; accept names or `hw.Parameter` handles |
+| `getCreationSpec()` | static | Return an `hw.InterfaceSpec` describing constructor options for the Protocol Designer |
+
+The base class also carries a `Runtime` property, set when the interface is registered on `epsych.Runtime.Interfaces`, giving backend code access to the owning session. It inherits `matlab.mixin.Heterogeneous` (mixed-backend arrays) and `matlab.mixin.SetGet`.
+
+### Discovery helpers (implemented once, inherited by all backends)
+
+```matlab
+P = I.find_parameter("Reward");                       % name or 'Module.Param'; array if ambiguous
+P = I.all_parameters(Access='Read', asStruct=true);   % struct keyed by validName
+P = I.filter_parameters('Name', "Stim", testFcn=@contains);
+P = I.add_parameter('PulseWidth', 5, Unit='ms', Min=0, Max=50);
+```
+
+`all_parameters` and `filter_parameters` exclude trigger and invisible parameters by default unless explicitly requested. `find_parameter` accepts char/string/cell input, preserves requested order, and returns empty (with a `vprintf` warning unless `silenceParameterNotFound=true`) when nothing matches.
+
+Two optional hooks decline by default and are overridden by capable backends:
+
+- `selfTest(Invasive=false)` — pre-flight diagnostics consumed by `epsych.SelfTest`. Overrides must never throw and must not disturb hardware state unless `Invasive=true`. Build results with the static `hw.Interface.selfTestResult(name, status, summary, ...)` (`status`: `pass|fail|warn|info|skip`).
+- `canReadHardwareParameters(module)` / `readHardwareParameters(module, Mode='merge'|'replace')` — enumerate parameters from the device, circuit file, or server; backs the Protocol Designer's **Read HW Params** button. `'merge'` (default) is idempotent and preserves user edits.
+
+## `hw.Module`
+
+Source: [obj/+hw/@Module/Module.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m), reference doc [hw_Module.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Module.md).
+
+```matlab
+M = hw.Module(HW, Label, Name, Index);   % parent interface, display label, hardware name, index
+M.Fs = 48828.125;                        % sample/update rate metadata (defaults to 1)
+M.Info.RPvdsFile = 'circuit.rcx';        % backend-specific metadata goes in Info
+P = M.add_parameter('Reward', 0, Unit='uL', Type='Float');
+```
+
+`add_parameter` creates the `hw.Parameter`, applies metadata options (`Description`, `Unit`, `Access`, `Type`, `Format`, `Visible`, callback enable flags, `isArray`, `isTrigger`, `isRandom`, `Min`, `Max`, ...), and appends it to `M.Parameters`. String-scalar values are converted to `char` and force `Type='String'`.
+
+Modules also own the JSON persistence entry points `writeParametersJSON(filepath)` / `readParametersJSON(filepath)`, which round-trip parameter state (with string sentinels for `Inf`/`NaN` bounds). `PostUpdateFcnArgs` is deliberately not serialized.
+
+## `hw.Parameter`
+
+Source: [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Parameter/Parameter.m), reference doc [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md).
+
+### Value delegation
+
+Reading `p.Value` returns the locally stored value for `hw.Software` parents and otherwise calls `Parent.get_parameter(...)`. Writing `p.Value = x` runs a fixed pipeline:
+
+1. Reject if `Access` is `'Read'` (write-only parameters read back as `NaN`)
+2. `PreUpdateFcn`
+3. Randomization when `isRandom` (requires finite `Min`/`Max`)
+4. **`Expression` evaluation** (if non-empty)
+5. `EvaluatorFcn`
+6. Clamp numeric values into `[Min, Max]` (per-side via `BoundsInclusive`)
+7. `Parent.set_parameter(p, value)` — skipped for `'StimType'` values
+8. `lastUpdated = now`, then `PostUpdateFcn`
+
+Each callback has a matching enable flag (`PreUpdateFcnEnabled`, `EvaluatorFcnEnabled`, `PostUpdateFcnEnabled`) and an args cell (`...FcnArgs`), so a callback can be disabled without clearing its handle.
+
+### Metadata
+
+- `Access`: `'Read' | 'Write' | 'Any'` (legacy `'Read / Write'` normalizes to `'Any'`).
+- `Type`: `'Float' | 'Integer' | 'Boolean' | 'Buffer' | 'Coefficient Buffer' | 'String' | 'File' | 'StimType' | 'Undefined'`. `'StimType'` holds a `stimgen.StimType` object, is only supported on `hw.Software` parents, and is not pushed to hardware — see [[Stimgen-Integration]].
+- `FullName` (dependent) is `'ModuleName.ParamName'`; `validName` is a MATLAB-safe identifier derived from `Name`.
+- `isTrigger` marks event parameters; `p.Trigger()` delegates to `Parent.trigger(p)` and defaults `UpdateEveryTrial` to false.
+
+### Per-trial dispatch
+
+- `Values` holds the design-time trial levels (one cell element per level), set via `epsych.Protocol.addParameter` or the Protocol Designer, and expanded into the trials matrix by `Protocol.compile()` — see [[Protocol-Internals]].
+- `UpdateEveryTrial` (default true for non-triggers): when true, the runtime trial dispatcher rewrites the parameter every trial; when false it is set once and left alone — the right choice for operator-adjusted settings that must hold mid-session. See [[Trial-Lifecycle]].
+
+### Expressions
+
+`p.Expression` is a single MATLAB expression (no assignments, no semicolons, no self-reference) evaluated on every write; its result becomes the effective value. The incoming value is available as `Value`, siblings in the same module by their `Name`, cross-module parameters as `ModuleName.ParamName`, and properties as `Param.Prop` / `ModuleName.Param.Prop` where `Prop` is `Min`, `Max`, `Values`, or `Value`:
+
+```matlab
+periodParam.Expression = "1000 / FrequencyHz";       % sibling reference
+attParam.Expression    = "SpeakerModule.Gain - 6";   % cross-module reference
+gainParam.Expression   = "Value * 0.5";              % transform the incoming value
+```
+
+A multi-level parameter's expression is treated as a level generator already expanded by `compile()` and is *not* re-evaluated at runtime. Design-time checking lives in the Protocol Designer (**Check Calculations**, **Plot Parameter Dependencies**) and programmatically in `epsych.Protocol.analyzeExpressions()`, `dryRunExpressions()`, and `dependencyGraph()`; both share the runtime evaluator core (`hw.Parameter.resolveExpressionContext` / `evalExpressionInContext`), so previews cannot drift from runtime behavior.
+
+Serialization: `toStruct` / `fromStruct` / `toJSON` round-trip everything including `Expression`; `Inf`/`NaN` bounds use string sentinels.
+
+## Creation specs: `hw.InterfaceSpec` / `hw.InterfaceSpecOption`
+
+The Protocol Designer never hard-codes constructor dialogs. Each backend's static `getCreationSpec()` returns an `hw.InterfaceSpec` ([obj/+hw/InterfaceSpec.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpec.m)) — `type`, `label`, `description`, a `createFcn` factory, and one `hw.InterfaceSpecOption` ([obj/+hw/InterfaceSpecOption.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpecOption.m)) per constructor input. Option fields include `name`, `label`, `defaultValue`, `required`, `inputType`, `choices`, `isList`, `scope` (`'interface'` or `'module'`), `controlType` (`text`, `textarea`, `numeric`, `dropdown`, `multiselect`, `checkbox` — inferred when omitted), and file-picker hints (`getFile`, `getFolder`, `fileFilter`, `fileDialogTitle`).
+
+## `hw.DeviceState`
+
+[obj/+hw/DeviceState.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/DeviceState.m) — an `int8` enumeration every backend maps its native state model onto:
+
+| Member | Value | | Member | Value |
+|---|---|---|---|---|
+| `Idle` | 0 | | `Stop` | 4 |
+| `Standby` | 1 | | `Pause` | 5 |
+| `Preview` | 2 | | `Error` | -1 |
+| `Record` | 3 | | | |
+
+`isIdle()` returns true for `Idle`, `Stop`, and `Error`. RunExpt treats `Idle` as "stop the session", so backends must never fabricate it on a transient read failure.
+
+## Concrete backends
+
+| Backend | Talks to | Status |
+|---|---|---|
+| `hw.Software` | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
+| `hw.TDT_RPcox` | RPvds-based TDT devices via the TDTRP / RPco.x layer | Stable |
+| `hw.TDT_Synapse` | TDT Synapse via the Synapse API | Under development |
+| `hw.Intan_RHX` | Intan RHX software over its TCP command server ([hw_Intan_RHX.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Intan_RHX.md)) | Under development |
+| `hw.Teensy` | Teensy 4.x over USB serial, ASCII line protocol; trial state machine runs on-device ([hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md), [[Teensy-Program-Model]]) | Under development |
+| `hw.Bpod` | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |
+| `hw.VlcRecorder` | A VLC process for webcam preview/recording ([hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md), [[Video-and-Peripherals]]) | Stable |
+
+"Under development" backends are still being validated and their APIs may change without notice.
+
+## Conventions worth knowing
+
+- Parameter name prefixes drive behavior in the shipped backends: `!` marks a trigger; `_`, `~`, `#`, `%` variously hide parameters (exact sets differ per backend — see the [tutorial](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md)).
+- Parameter lookup is name-based; duplicate names across modules return multiple handles — qualify with `Module.Param` when it matters.
+- Triggers that the runtime must find are published with `Access='Any'`, never `'Write'`, because runtime lookups filter on `'Read'` access.
+
+## See also
+
+- [[Writing-a-Hardware-Backend]] — step-by-step authoring guide, including the registration sites
+- [[Runtime-and-Events]], [[Trial-Lifecycle]] — how the runtime drives this layer per trial
+- [[Protocol-Internals]] — how interfaces and parameters serialize into `.eprot` files
+- Repo docs: [hw_Interface.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface.md), [hw_Module.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Module.md), [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md)

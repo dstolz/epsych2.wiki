@@ -1,0 +1,127 @@
+# Building a Box GUI
+
+This page shows a lab member how to build a custom behavior-box GUI for their task: subclass `gui.BoxGUI`, lay out your controls in one method, and let the base class handle everything else. Internals of the framework are in [[GUI-Framework-Internals]].
+
+## The idea
+
+Your experiment already has "knobs" (parameters — `hw.Parameter` objects for timing, levels, triggers) and "signals" (events — `NewTrial`, `NewData`, `ModeChange`). A box GUI is just a clean way to edit the knobs and display the signals. The base class `gui.BoxGUI` owns everything a paradigm GUI needs besides its layout:
+
+- single-instance enforcement (opening the GUI twice replaces the old window)
+- figure creation with saved window position
+- runtime event listeners with per-trial hooks
+- a teardown-guaranteed component registry (no leaked listeners or timers)
+- automatic wiring of the "Update Parameters" commit button
+
+A subclass implements one required method — `build(fig)` — and optionally overrides a handful of hooks.
+
+## Start from the example
+
+Copy [examples/customgui/ExampleBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBoxGUI.m) and rename it. You can launch it immediately, without any hardware, via [examples/customgui/run_example.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/run_example.m).
+
+A minimal working subclass:
+
+```matlab
+classdef MyTaskGUI < gui.BoxGUI
+    methods
+        function obj = MyTaskGUI(RUNTIME)
+            obj@gui.BoxGUI(RUNTIME, Name='My Task', DefaultPosition=[100 100 1100 650]);
+            if nargout == 0, clear obj; end
+        end
+    end
+
+    methods (Access = protected)
+        function build(obj, fig)
+            g = uigridlayout(fig, [2 2]);
+
+            % Trigger buttons across the top
+            row = uigridlayout(g, [1 4]);
+            row.Layout.Row = 1; row.Layout.Column = [1 2];
+            obj.addButton(row, 'DropPellet', Text='Pellet');
+            obj.addButton(row, '~TrialDelivery', Text='Deliver Trials');
+
+            % Editable parameters, one line each, plus a commit button
+            col = obj.controlColumn(g, Title='Trial Controls', Row=2, Column=1);
+            obj.addControl(col, 'ITIDur', Text='Intertrial Interval (s)');
+            obj.addControl(col, 'Depth',  Text='Modulation Depth (%)');
+            obj.addUpdateButton(col);
+
+            % Live read-only display
+            p = uipanel(g, 'Title', 'Monitor');
+            p.Layout.Row = 2; p.Layout.Column = 2;
+            obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5);
+        end
+
+        function onNewData(obj, src, event)
+            % runs after every completed trial
+        end
+    end
+end
+```
+
+No destructor, no close callback, no listener plumbing, no `isfield` guards. Parameter names that do not exist in the loaded protocol are skipped silently, so one build method can serve protocols with differing parameter sets.
+
+## Attaching the GUI to a session
+
+`epsych.RunExpt` launches the configured box GUI at session start as `feval(FUNCS.BoxFig, RUNTIME)` — one input, no outputs, opens a window. A `gui.BoxGUI` subclass satisfies this contract automatically as long as its constructor accepts the runtime and forwards it to the base.
+
+To point RunExpt at your class: open **Customize > Customize...** and set the **Box GUI Function** field to your class name (e.g. `MyTaskGUI`). The default is `ep_GenericGUI`, a small `gui.BoxGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). The choice is saved in preferences and offered in a recent-functions dropdown next time.
+
+The GUI is created *after* the runtime timer starts, so parameters already carry live values when `build` runs. It must nonetheless tolerate a runtime with no interfaces — the pre-flight self-test launches it that way — which the base guarantees: `addControl`/`addButton` silently skip parameter names that do not resolve.
+
+## Component helpers
+
+All helpers register what they create, guaranteeing teardown when the GUI closes.
+
+| Helper | What it creates |
+|---|---|
+| `addControl(parent, param, ...)` | A `gui.Parameter_Control` widget bound to a parameter (by handle or by name; `~`/`!` trigger prefixes tolerated). Options include `Type` (default `'auto'`), `Text`, `autoCommit`, `BoundProperty`, and validation hooks. Unresolved names return `[]` quietly. See [[Parameter-Files-and-Phases]]. |
+| `addButton(parent, param, ...)` | An auto-committing button. `~`-prefixed parameters become toggles, others momentary push buttons that fire `Parameter.Trigger`. |
+| `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. |
+| `addUpdateButton(parent)` | A `gui.Parameter_Update` commit button. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
+| `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
+| `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
+| `defer(fcn)` | Queues a closure until the first `NewTrial`, when trial data and late-bound parameters exist. |
+
+By default, edits made in `addControl` widgets are *staged* (highlighted, not applied) until the operator clicks the **Update Parameters** button; pass `autoCommit=true` for immediate writes.
+
+## Event hooks
+
+Override any of these protected methods (all optional except `build`):
+
+| Hook | When it runs |
+|---|---|
+| `build(obj, fig)` | **Required.** Once, after the figure exists. |
+| `createPsych(obj, RUNTIME)` | Before the figure. Return a psychophysics object (e.g. `psychophysics.Staircase(R, obj.P.Depth)`) or `[]`. When non-empty, `NewData` is listened on the psych object's `Helper`, so the analysis has already processed the trial when `onNewData` runs. See [[Training-and-Online-Analysis]]. |
+| `onNewTrial(obj, src, event)` | Every `NewTrial` event (a new trial begins). |
+| `onNewData(obj, src, event)` | Every `NewData` event (a trial completed). |
+| `onModeChange(obj, src, event)` | Every `ModeChange`; `event.NewMode` is an `hw.DeviceState`. The base stops registered monitors' polling on Stop before calling this hook. |
+| `onFirstTrial(obj, src, event)` | Exactly once, at the first `NewTrial`. |
+
+Hook errors are caught and logged, so a display bug never kills the runtime's event chain.
+
+Inside hooks, `obj.RUNTIME` is the live runtime and `obj.P` is a struct of all parameters cached at construction (`RUNTIME.all_parameters(asStruct=true, includeTriggers=true)`), so `obj.P.Depth` is the `hw.Parameter` handle for `Depth`.
+
+## What the base class does for you
+
+Constructor sequence: single-instance replacement → cache `obj.P` → `createPsych` → create the `uifigure` → `build(fig)` → wire the update button's watched controls from the registry → attach the three event listeners.
+
+- **Single instance**: constructing a second GUI with the same `PreferenceTag` (defaults to the class name) saves the old window's position and tears the old instance down first.
+- **Position persistence**: the window position is saved via MATLAB preferences on close and restored next launch; `DefaultPosition` applies only when nothing is saved.
+- **Teardown**: closing the figure routes through the base, which deletes the event listeners, every registered component in reverse order, the psych object, then the figure. Deleting a figure alone would only remove graphics — the registry is what prevents leaked listeners and timers. A subclass normally needs **no destructor at all**; if you own resources the registry cannot know about, add one and call `delete@gui.BoxGUI(obj)` at the end.
+
+Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, and `Visible` (set `false` to build hidden, useful in tests).
+
+## Common additions
+
+- **Trial history table**: `obj.register(gui.History(obj.Psych, panel))` — see [[Training-and-Online-Analysis]].
+- **Parameter scatter plot**: `obj.register(gui.ParameterScatter(obj.RUNTIME, panel, XParameter='Trial Number', YParameter='Depth'))`.
+- **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
+- **Psychometric plots**: give `createPsych` a real analysis object and hand its output to `gui.PsychPlot` / `gui.Performance`.
+
+## Going deeper
+
+- [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md) — full API reference for the base class
+- [documentation/design/Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md) — the concepts underneath (parameters, controls, monitors, events, layout strategy), including the pre-BoxGUI hand-rolled pattern used by `cl_AppetitiveDetection_GUI_B`
+- [[GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work internally
+- [[Runtime-and-Events]] — the event system your hooks subscribe to
+- [[Parameter-Files-and-Phases]] — the parameter widgets in operator terms

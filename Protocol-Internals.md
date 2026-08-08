@@ -1,0 +1,91 @@
+# Protocol Internals
+
+This page describes `epsych.Protocol` — the data model behind every `.eprot` file — for programmers who build protocols in code, extend the compiler or validator, or add hardware backends that must survive serialization. For the GUI workflow, see [[Designing-Protocols]].
+
+Sources: [`obj/+epsych/@Protocol/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Protocol), [epsych_Protocol.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Protocol.md), [ProtocolDesigner.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/ProtocolDesigner.md).
+
+## What a Protocol owns
+
+| Property | Contents |
+|---|---|
+| `Interfaces` | Ordered `hw.Interface` array. A new protocol **always starts with one `hw.Software` interface** (also held as `SoftwareModule`) that serves as the design-time parameter store; hardware backends are added alongside it. |
+| `Options` | Struct: `trialFunc` (name of an `epsych.TrialSelector` subclass; empty means `epsych.DefaultTrialSelector`), `compileAtRuntime`, `IncludeWAVBuffers`, `ConnectionType` (default `'GB'`). Mutate via `setOption(name, value)`. |
+| `Info` | Free-text description. |
+| `COMPILED` | Output of `compile()` — see below. |
+| `meta` | `formatVersion`, `epsychVersion`, `createdDate`, `lastModified`, and `protocolVersion` (`vN.YYMMDD`). |
+
+Interface lifecycle methods — `addInterface`, `removeInterface`, `replaceInterface`, `findInterface` — are the foundation `epsych.ProtocolDesigner` builds on. Parameters are added per interface with `addParameter(interfaceName, name, value, ...)` / `removeParameter`.
+
+```matlab
+P = epsych.Protocol(Name='MyProtocol', Info='Example protocol');
+P.addParameter('Software', 'ToneFreq', [1000 2000 4000], Type='Float', Unit='Hz', Access='Any');
+P.setOption('trialFunc', 'cl_AppetitiveStimDetect');
+P.compile();
+P.save('MyProtocol.eprot');
+```
+
+## Parameters and trial levels
+
+Design-time trial levels live on each parameter's `hw.Parameter.Values` (a set of levels), distinct from its live `Value`. `compile()` turns those levels into the trial table. Parameters also carry `Access` (`'Write'`/`'Read'`/`'Any'`), `Visible`, `UpdateEveryTrial`, and optional `Expression` strings that reference other parameters — the designer's expression tooling (`analyzeExpressions`, `dryRunExpressions`, `sweepExpressions`, `dependencyGraph`) statically checks these. See [[Hardware-Abstraction-Layer]] for parameter semantics.
+
+**Pairing:** a parameter's pair-group name is read from `UserData.Pair` (legacy `UserData.Buddy`) by `getParameterPairName_`. Parameters sharing a pair name advance **together** through their value lists instead of being cross-multiplied; all members of a group must have the same number of levels or compile fails with `epsych:Protocol:PairMismatch`.
+
+## Compilation
+
+`compile()` first runs `validate()`; any severity-2 issue blocks compilation (it logs the errors and returns without touching `COMPILED`). `compile_internal` then:
+
+1. Walks every interface → module → parameter, collecting parameters that are `Visible` and not `Access == 'Read'`. These become the trial-table columns, in encounter order.
+2. Seeds one column per parameter with its `Values`, and records each column's fully qualified name — bare `Name` on the Software interface, `Module.Param` elsewhere (`getCompiledParameterName_`).
+3. Calls `expand_cross_product`: unpaired columns are independent axes of an `ndgrid` cross-product; paired columns collapse into a single axis indexed together. The result is an M-by-N cell matrix, one row per unique condition.
+4. Asserts invariants — column count matches parameter count, no duplicate parameter names — and stamps the result.
+
+### The COMPILED structure and its stability contract
+
+```matlab
+COMPILED.parameters   % hw.Parameter handle array, one per column (NOT serialized)
+COMPILED.trials       % M-by-N cell matrix: rows = conditions, cols = parameter values
+COMPILED.writeparams  % cell array of column-ordered valid parameter names
+COMPILED.OPTIONS      % snapshot of Options at compile time
+COMPILED.ntrials      % M
+COMPILED.compiledAt   % datetime (NaT when empty/invalid)
+```
+
+Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `parameters`/`trials`/`writeparams` into `RUNTIME.TRIALS` and builds `writeParamIdx` from `writeparams` order; `Runtime.updateTrialsFromParameters`, `gui.Parameter_Update`, and paradigm training code all map names to columns through it; the operator recompile path in `ep_TimerFcn_RunTime` swaps `parameters`/`trials` mid-session. Treat changes to `COMPILED`'s fields or column ordering as breaking changes with repository-wide impact ([[Trial-Lifecycle]], [[Runtime-and-Events]]).
+
+`needsCompile()` reports whether a compile is required; `estimateDuration()` estimates total trial time; `Options.compileAtRuntime` defers compilation to run start.
+
+## Validation
+
+`validate()` (implemented in `validate_internal`) returns a report struct array with `field`, `message`, and `severity` (0 = info, 1 = warning, 2 = error). Checks include: at least one interface, at least one visible writable parameter, `Options.trialFunc` resolvable on the path (unresolvable name = error; anonymous/unresolved function handle = warning), per-parameter issues, pair-group consistency, and expression problems mapped in via `expressionIssues_`. Severity 2 blocks `compile()`.
+
+## Serialization
+
+- **`save(filename)`** — `.eprot` is a MAT file containing a single struct variable `protocol` produced by `toStruct()`; a `.json` extension delegates to `toJSON`. Saving updates `meta.lastModified` and, unless `IncrementVersion=false`, bumps `meta.protocolVersion` to `v(N+1).YYMMDD`. `epsych.RunExpt` compares this version against the file on disk to flag subjects running an out-of-date protocol.
+- **`toStruct()`** — emits meta fields, `Options`, `Info`, `COMPILED` **with the `parameters` handle array removed** (handles cannot be serialized), and `InterfaceData`: one struct per interface with `Type`, `ClassName`, backend-specific connection fields (`Server`, `ConnectionType`, `Host`, `Port`, `BaudRate`, `AutoDetect`, ...), and nested module/parameter structs.
+- **`epsych.Protocol.load(filename)`** (static) — accepts `.eprot`, legacy `.prot`, or `.json`. It handles three MAT layouts: the current `protocol` struct, an older `protocol_struct`, and legacy files that stored a live `epsych.Protocol` handle object directly.
+- **`fromStruct(struct_in)`** — restores options/info/meta, resets `COMPILED.parameters` to empty, then rebuilds interfaces (below). Parameter `Values` are restored in a **second pass** after every interface exists, because value assignment evaluates `Expression`s that may reference parameters on other interfaces; expression-bearing parameters are re-evaluated to a fixpoint (bounded passes, so cycles terminate). During this pass each interface's `Runtime` back-reference temporarily points at the Protocol itself (which also exposes `.Interfaces`) and is detached afterward, even on error.
+- Missing `COMPILED.parameters` after load are rebuilt by `resolveCompiledParameters_`, which resolves `COMPILED.writeparams` names against the restored interfaces' writable parameters.
+
+### The createInterfaceFromStruct_ registry
+
+[`createInterfaceFromStruct_`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Protocol/createInterfaceFromStruct_.m) reconstructs each interface from its serialized struct via an explicit `switch` on `ifaceStruct.Type`:
+
+```matlab
+switch ifaceType
+    case 'Software',    interface = hw.Software();
+    case 'TDT_Synapse', interface = hw.TDT_Synapse(server, Connect=false);
+    case 'TDT_RPcox',   interface = hw.TDT_RPcox({}, {}, {}, Interface=connectionType, Connect=false);
+    case 'Intan_RHX',   ...
+    case 'Teensy',      ...
+    case 'Bpod',        ...
+    otherwise,          interface = hw.Software();   % <-- silent fallback
+end
+```
+
+This is one of the **hardcoded backend registries**: there is no reflection. If you add a hardware backend and omit its `case` here, saved protocols containing it will *silently reload as `hw.Software` stubs* — no error, just a protocol whose hardware never connects. Machine-specific fields (serial ports for Teensy/Bpod) are restored as-authored and corrected at connect time. The full registry checklist is in [[Writing-a-Hardware-Backend]] and the [hw.Interface tutorial](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
+
+## How the pieces connect
+
+- `epsych.ProtocolDesigner` directly mutates a bound `Protocol` instance and drives interface creation through each backend's static `getCreationSpec()` ([[Designing-Protocols]]).
+- `epsych.Runtime` borrows `Interfaces` and consumes `COMPILED` at run start; it never re-reads the `.eprot` file mid-session except through the operator-recompile path ([[Runtime-and-Events]], [[Trial-Lifecycle]]).
+- `Options.trialFunc` is the hook for pluggable trial selection ([[Trial-Selectors]]).

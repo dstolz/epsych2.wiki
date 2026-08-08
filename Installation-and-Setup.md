@@ -1,0 +1,123 @@
+# Installation and Setup
+
+This page walks you through installing EPsych v2 on a Windows MATLAB workstation, from cloning the repository to validating that the main GUIs open. It is written for experimenters setting up a new rig or analysis machine.
+
+## Requirements
+
+### MATLAB
+
+- **Minimum**: MATLAB R2014b
+- **Recommended**: R2018b or later
+- **Current development** is done on MATLAB R2024b
+
+EPsych uses toolboxes where available (Signal Processing, Statistics and Machine Learning, DSP System, and others), but the core protocol-design and session workflow runs on base MATLAB.
+
+### TDT software (only if you use TDT hardware)
+
+Decide which experiment mode you need *before* installing TDT components:
+
+| Experiment mode | Install |
+| --- | --- |
+| Behavioral control with TDT hardware, no electrophysiology | **TDT ActiveX Controls** |
+| Electrophysiology with OpenEx | **TDT OpenEx** and **TDT OpenDeveloper Controls** |
+| Direct RPvds circuits without OpenEx or Synapse | A working MATLAB-to-TDT ActiveX path (so EPsych can talk to RPco.x devices and load RPvds circuits) |
+
+If you have no TDT hardware, you can skip this entirely — EPsych runs protocols against a software-only backend (`hw.Software`), and other backends (Intan RHX, Teensy, Bpod) have their own requirements. See [[Hardware-Abstraction-Layer]].
+
+## Install EPsych
+
+### 1. Clone with submodules
+
+EPsych's stimulus-generation package, [stimgen](https://github.com/dstolz/stimgen), lives in a separate repository attached as a git submodule at `obj/stimgen/`. **The clone must include it:**
+
+```bash
+git clone --recurse-submodules https://github.com/dstolz/epsych2.git
+```
+
+If you already cloned without `--recurse-submodules`, or copied the folder instead of cloning:
+
+```bash
+cd epsych2
+git submodule update --init --recursive
+```
+
+Do not skip this step. Without stimgen, protocols containing stimulus parameters load with **silently degraded values** instead of failing outright. `epsych_startup` checks for the submodule and prints an actionable warning if it is missing — heed it.
+
+Clone to a stable folder (for example `C:\src\epsych2`); moving the repository later means redoing the path setup.
+
+### 2. Set up the MATLAB path
+
+In MATLAB:
+
+```matlab
+addpath('C:\path\to\epsych2')
+epsych_startup
+```
+
+`epsych_startup` finds the repository root, rebuilds the EPsych path entries, adds visible subdirectories to the MATLAB path, and verifies the stimgen submodule is present. Run it once each time you open MATLAB (or add it to your `startup.m`).
+
+## First-run validation
+
+Validate the MATLAB side in this order — it separates path problems from hardware problems.
+
+### Step 1: startup runs cleanly
+
+```matlab
+epsych_startup
+```
+
+Expect no errors, and EPsych functions become discoverable (`which epsych_startup`, `which epsych.RunExpt`).
+
+### Step 2: the session GUI opens
+
+```matlab
+epsych.RunExpt
+```
+
+The main session window should open with menus and buttons rendering correctly. If this works, EPsych itself is available even with no hardware connected. See [[Running-a-Session]].
+
+### Step 3: the Protocol Designer opens
+
+```matlab
+epsych.ProtocolDesigner
+```
+
+You should be able to create or inspect a protocol (`.eprot`) file. See [[Designing-Protocols]].
+
+### Step 4 (optional): repository metadata
+
+```matlab
+E = EPsychInfo;
+disp(E.meta)
+```
+
+This confirms the toolbox can report its version and git commit — the same metadata that gets stamped into saved data.
+
+Once a session config is loaded in RunExpt, the built-in Self-Test (**Help → Run Self-Test...**) runs a much deeper validation, including an "Environment & installation" group that checks the path, the stimgen submodule, and logging. See [[Running-a-Session]].
+
+## Recommended sequence for a new lab machine
+
+1. Install MATLAB and confirm it launches cleanly.
+2. Install the TDT software your workflow needs (if any).
+3. Clone EPsych with `--recurse-submodules`.
+4. Run `epsych_startup`.
+5. Open `epsych.RunExpt`, then `epsych.ProtocolDesigner`.
+6. Only after the MATLAB-side flow is stable, connect and test hardware.
+
+## Common setup issues
+
+**MATLAB cannot find EPsych functions.** The repository root is not on the path, `epsych_startup` was not run, or the repo was moved after setup. Re-run `addpath(...)` and `epsych_startup`, then verify with `which epsych.RunExpt`.
+
+**GUIs open but hardware control does not work.** Usually missing TDT software, ActiveX registration issues, or a mismatch between your experiment mode and the installed TDT components. Confirm what your protocol expects (OpenEx vs. direct RPvds), and test the TDT side independently before debugging EPsych. See [[Troubleshooting]].
+
+**Protocols load with wrong or empty stimulus values.** Almost always a missing stimgen submodule — run `git submodule update --init --recursive` and restart MATLAB.
+
+**Older MATLAB needs MEX components.** Legacy setups may require `mex -setup`; build only the specific missing component. Legacy build notes are no longer shipped with the repository.
+
+## Where to go next
+
+- [[Quick-Start]] — a condensed first session, end to end
+- [[Designing-Protocols]] — building `.eprot` protocol files
+- [[Running-a-Session]] — the RunExpt session GUI in detail
+- [[Stimuli-and-Calibration]] — stimgen and speaker calibration
+- Full installation reference: [documentation/overviews/Installation_Guide.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Installation_Guide.md)

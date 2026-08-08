@@ -1,54 +1,39 @@
-<!-- markdownlint-disable-file MD041 -->
-[Home](Home)
-[Getting Started](Getting-Started)
-[Installation Guide](Installation_Guide)
-[Reference Index](Reference-Index)
+**[[Home]]**
 
-### Core Workflow
+---
 
-- [Toolbox Overview](Toolbox_Overview)
-- [RunExpt GUI Overview](RunExpt_GUI_Overview)
-- [Experiment Design](ep_ExperimentDesign)
-- [RunExpt Layout](RunExpt_layout)
-- [Create GUI Layout](create_gui_layout)
+**🧪 Using EPsych**
 
-### Specialized Workflows
+- [[Installation and Setup|Installation-and-Setup]]
+- [[Quick Start|Quick-Start]]
+- [[Designing Protocols|Designing-Protocols]]
+- [[Running a Session|Running-a-Session]]
+- [[Stimuli and Calibration|Stimuli-and-Calibration]]
+- [[Parameter Files and Phases|Parameter-Files-and-Phases]]
+- [[Training and Online Analysis|Training-and-Online-Analysis]]
+- [[Building a Box GUI|Building-a-Box-GUI]]
+- [[Teensy Trial Designer|Teensy-Trial-Designer]]
+- [[Video and Peripherals|Video-and-Peripherals]]
+- [[Data and Save Functions|Data-and-Save-Functions]]
+- [[Troubleshooting]]
 
-- [Stimulus Generation](Stimulus_Generation)
-- [Recording and Peripherals](Recording_and_Peripherals)
-- [Psychophysics Base](psychophysics_Psych)
-- [Staircase Training](StaircaseTraining)
+---
 
-### Architecture and Development
+**🔧 Developing EPsych**
 
-- [Developer Guide](Developer-Guide)
-- [Architecture Overview](Architecture_Overview)
-- [Class Map](Class_Map)
-- [epsych.Runtime](epsych_Runtime)
-- [Event Notifications](Event_Notifications)
-- [Customized GUI Instructions](Customized_GUI_Instructions)
+- [[Developer Orientation|Developer-Orientation]]
+- [[Runtime and Events|Runtime-and-Events]]
+- [[Trial Lifecycle|Trial-Lifecycle]]
+- [[Protocol Internals|Protocol-Internals]]
+- [[Hardware Abstraction Layer|Hardware-Abstraction-Layer]]
+- [[Writing a Hardware Backend|Writing-a-Hardware-Backend]]
+- [[Stimgen Integration|Stimgen-Integration]]
+- [[Trial Selectors|Trial-Selectors]]
+- [[Psychophysics Framework|Psychophysics-Framework]]
+- [[GUI Framework Internals|GUI-Framework-Internals]]
+- [[Teensy Program Model|Teensy-Program-Model]]
+- [[Contributing and Conventions|Contributing-and-Conventions]]
 
-### Hardware and Parameters
+---
 
-- [hw.Interface](hw_Interface)
-- [hw.Interface Tutorial](hw_Interface_Tutorial)
-- [hw.Module](hw_Module)
-- [hw.Parameter](hw_Parameter)
-- [Parameter Control](Parameter_Control)
-- [Parameter Update](Parameter_Update)
-
-### Task and Support Docs
-
-- [EPsychInfo](EPsychInfo)
-- [BitMask](epsych_BitMask)
-- [Psychophysics Base](psychophysics_Psych)
-- [Staircase](psychophysics_Staircase)
-- [eval_staircase_training_mode](eval_staircase_training_mode)
-- [History GUI](gui_History)
-- [Appetitive Detection GUI B Layout](cl_AppetitiveDetection_GUI_B_layout)
-- [Appetitive Trial Selection](cl_TrialSelection_Appetitive_StimDetect)
-- [Save Data Function](cl_SaveDataFcn)
-- [PumpCom](peripherals_PumpCom)
-- [NanoMotorControl](peripherals_NanoMotorControl)
-- [vprintf Helper](helpers_vprintf)
-- [Commit History Overview](CommitHistoryOverview)
+[Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)

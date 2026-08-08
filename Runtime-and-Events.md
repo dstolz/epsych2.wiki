@@ -1,0 +1,133 @@
+# Runtime and Events
+
+This page covers `epsych.Runtime` — the central state container of a running session — the `PRGMSTATE` program state machine, the timer callback chain, and the `epsych.Helper` event system. It is for programmers writing GUIs, analysis tools, or paradigm code that must interact with a live session.
+
+Sources: [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Runtime), [`obj/+epsych/@Helper/Helper.m`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Helper/Helper.m), [`obj/PRGMSTATE.m`](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m), [`runtime/timerfcns/`](https://github.com/dstolz/epsych2/tree/master/runtime/timerfcns), and the reference docs [epsych_Runtime.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Runtime.md) and [Event_Notifications.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/Event_Notifications.md).
+
+## epsych.Runtime: the state container
+
+`epsych.RunExpt` creates a fresh `epsych.Runtime` on each Run/Preview and hands it to every timer callback, GUI, and analysis object. It is a `handle & dynamicprops` class, so workflows can attach extra properties at runtime (e.g. `readParametersJSON` adds a `Phase` property logging which phase files were loaded).
+
+| Property | Meaning |
+|---|---|
+| `Interfaces` | `hw.Interface` array **borrowed** from the protocol. The setter connects any disconnected interface (asserting on failure) and sets each interface's `Runtime` back-reference. |
+| `TRIALS` | Per-subject struct array of trial state (see [[Trial-Lifecycle]]). The *first* assignment resolves `CORE` triggers, dispatches trial #1 for each subject, caches `P`, and records `StartTime`; later assignments (mid-run syncs) deliberately do not re-trigger hardware. |
+| `CORE` | Per-subject cached handles to the three required trigger parameters (`NewTrial`, `ResetTrig`, `TrialComplete`; see `Runtime.REQUIRED_TRIGGERS`). |
+| `P` | Cached struct of all parameters keyed by `validName`, populated when `TRIALS` is first set. GUI components read this instead of repeating lookups. |
+| `HELPER` | The `epsych.Helper` event broadcaster (below). |
+| `TIMER` | The MATLAB `PsychTimer` object. |
+| `NSubjects` | Read-only; derived from `length(TRIALS)`. |
+| `isTest` | True for Preview runs; recorded into every trial's data. |
+| `DataFile`, `TempDataDir`, `dfltDataPath`, `SessionDataFilename` | Crash-recovery file paths, default data directory, and per-subject filenames reserved before the run (so the save function and video recorder agree on one name). |
+| `StartTime` | Session start `datetime`. |
+
+**Ownership:** the Runtime borrows interfaces from `epsych.Protocol`; `Runtime.delete` tears down only the timer. On Stop the interfaces go to Idle but stay connected so the next run reuses the connection (TDT RPcoX/zBus cannot survive a delete/recreate mid-session). Hardware is released when the RunExpt window closes.
+
+## Program state machine (PRGMSTATE)
+
+Session state is the top-level `PRGMSTATE` enumeration (an `int32` subclass, *not* in the `epsych` package): `ERROR(-1)`, `NOCONFIG(0)`, `CONFIGLOADED(1)`, `STOP(2)`, `READY(3)`, `RUNNING(4)`, `POSTRUN(5)`. It provides `fromString`/`asString` converters and `isTerminal` (true for `ERROR`, `STOP`, `POSTRUN`).
+
+```mermaid
+stateDiagram-v2
+    [*] --> NOCONFIG
+    NOCONFIG --> CONFIGLOADED : config loaded
+    CONFIGLOADED --> READY : subjects + protocols valid
+    READY --> RUNNING : Run / Preview
+    RUNNING --> POSTRUN : trial loop ends
+    POSTRUN --> STOP : data saved
+    NOCONFIG --> ERROR
+    CONFIGLOADED --> ERROR
+    READY --> ERROR
+    RUNNING --> ERROR
+    POSTRUN --> ERROR
+```
+
+`ERROR` is reachable from any state. Note this is *session* state, distinct from the hardware/run mode (`hw.DeviceState`: Record, Preview, Pause, Stop, Idle) broadcast via `ModeChange`.
+
+## The timer callback chain
+
+`RunExpt.CreateTimer` builds a single MATLAB timer named `PsychTimer` (`ExecutionMode='fixedSpacing'`, `BusyMode='drop'`, default `Period` 0.01 s — configurable via `FUNCS.TimerPeriod`). Its Start/Timer/Error/Stop callbacks dispatch through `RunExpt.FUNCS.TIMERfcn`, so the actual functions are **configurable per session** via the RunExpt Customize dialog and persisted as MATLAB prefs (`ep_RunExpt_TIMER`). Defaults:
+
+| Slot | Default | Role |
+|---|---|---|
+| `TIMERfcn.Start` | [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m) | Called once with `(RUNTIME, CONFIG)`: builds `RUNTIME.TRIALS` from each subject's compiled protocol, creates the trial selector, creates the crash-recovery `.mat` file, selects trial #1. Assigning `TRIALS` then resolves `CORE` and dispatches the first trial. |
+| `TIMERfcn.RunTime` | [`ep_TimerFcn_RunTime`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m) | Called with `(RUNTIME)` every tick: polls `CORE(i).TrialComplete.Value`, collects data, appends to the recovery file, notifies the selector, fires `NewData`, selects the next trial, calls `dispatchNextTrial`. |
+| `TIMERfcn.Stop` | [`ep_TimerFcn_Stop`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m) | Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`. |
+| `TIMERfcn.Error` | [`ep_TimerFcn_Error`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Error.m) | Logs `RUNTIME.ERROR`, stops and deletes all timers, rethrows. |
+
+A paradigm can substitute any of these with its own function of the same signature; keep the `RUNTIME` in/out contract intact.
+
+## epsych.Helper: the event broadcaster
+
+[`epsych.Helper`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Helper/Helper.m) is a minimal `handle` class declaring three public events — the only public custom EPsych events in the codebase:
+
+| Event | Payload | Fired when | Emit site |
+|---|---|---|---|
+| `NewData` | `epsych.TrialsData` | A trial completed and `TRIALS(i).DATA` was updated and appended to disk | `ep_TimerFcn_RunTime` |
+| `NewTrial` | `epsych.TrialsData` | The next trial's parameters were written and the new-trial trigger fired | `Runtime.dispatchNextTrial` (once per subject at start, then after every completed trial) |
+| `ModeChange` | `epsych.eventModeChange` | Run mode changed (Record/Preview at start, Pause/Stop from the operator, Idle at teardown) | `RunExpt.PsychTimerStart`, `RunExpt.ExptDispatch`, `ep_TimerFcn_Stop` |
+
+Payload classes:
+
+- [`epsych.TrialsData`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/TrialsData.m) — properties `Data` (the full `TRIALS(i)` struct for that subject/box), `Subject`, `BoxID`.
+- [`epsych.eventModeChange`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/eventModeChange.m) — property `NewMode`, a `hw.DeviceState`.
+
+### Subscribing
+
+```matlab
+hl(1) = addlistener(RUNTIME.HELPER, 'NewData', @(src,evt) onNewData(src,evt));
+hl(2) = addlistener(RUNTIME.HELPER, 'ModeChange', @(src,evt) onModeChange(src,evt));
+
+function onNewData(~, evt)
+    T = evt.Data;   % full TRIALS struct: DATA, NextTrialID, TrialIndex, ...
+    fprintf('Box %d has %d completed trials\n', evt.BoxID, numel(T.DATA));
+end
+
+function onModeChange(~, evt)
+    if evt.NewMode == hw.DeviceState.Stop
+        % disable controls, tidy up
+    end
+end
+```
+
+Two rules for listeners:
+
+1. `RUNTIME.HELPER` is **deleted by `ep_TimerFcn_Stop`** — tolerate the source disappearing and clean listeners up in your GUI's destructor. `gui.BoxGUI` subclasses get this wiring for free ([[Building-a-Box-GUI]]).
+2. If you need *derived* behavioral metrics rather than raw trial storage, subscribe to a psychophysics object's own `Helper.NewData` instead: `psychophysics.Psych` subclasses listen to the runtime, recompute, then rebroadcast `NewData` on a local helper ([[Psychophysics-Framework]]).
+
+## Runtime helper APIs
+
+All verified in [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Runtime):
+
+```matlab
+% Every parameter across every interface; Access default is 'Read', pass 'All' for none
+P = RUNTIME.all_parameters(Access='All', asStruct=true);           % struct by validName
+d = RUNTIME.all_parameters(Access='Read', asStruct=true, valueOnly=true); % value snapshot
+
+% Resolve names ('Param' or 'Module.Param') to hw.Parameter handles, order-preserving
+p = RUNTIME.find_parameter('Depth');
+p = RUNTIME.find_parameter('x_TrialComplete_1', includeInvisible=true, ...
+        includeTriggers=true, silenceParameterNotFound=true);      % safe optional probe
+
+% Parameters whose property satisfies a test function
+P = RUNTIME.filter_parameters('Name', 'Stim', @contains);
+
+% Sync writable TRIALS.trials columns from live parameter values (GUI edits, phase loads)
+RUNTIME.updateTrialsFromParameters(RUNTIME.all_parameters(Access='All'));
+
+% Phase / parameter persistence
+RUNTIME.writeParametersJSON('phase_A.json');
+P = RUNTIME.readParametersJSON('phase_A.json');   % logs into dynamic RUNTIME.Phase
+epsych.Runtime.createTemplateJSON('template.json');
+```
+
+`resolveCoreParameters(subjectIdx)` locates the mandatory triggers by the naming pattern `x_<Trigger>_<BoxID>` (e.g. `x_TrialComplete_1`) and errors immediately if one is missing — every protocol run through the standard timer functions must define all three. `dispatchNextTrial(subjectIdx)` fires `ResetTrig`, writes the selected trial row's values in expression-dependency order (only parameters with `Access ~= 'Read'` and `UpdateEveryTrial = true`), fires `NewTrial` on hardware, then broadcasts the `NewTrial` event — full walkthrough in [[Trial-Lifecycle]].
+
+For interactive debugging, RunExpt's **Help → Assign RUNTIME to Command Window** puts the live object in the base workspace.
+
+## Related pages
+
+- [[Trial-Lifecycle]] — how the Runtime drives a session trial by trial
+- [[Protocol-Internals]] — where `Interfaces` and the compiled trial table come from
+- [[Hardware-Abstraction-Layer]] — the `hw.Interface` / `hw.Parameter` API underneath
+- [[Building-a-Box-GUI]] and [[Psychophysics-Framework]] — the main event consumers

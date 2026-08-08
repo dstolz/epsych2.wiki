@@ -1,0 +1,97 @@
+# Contributing and Conventions
+
+Coding standards, testing practice, and git workflow for EPsych v2 contributors. Authoritative sources are [.github/copilot-instructions.md](https://github.com/dstolz/epsych2/blob/master/.github/copilot-instructions.md) and [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md); this page distills them for humans. For where things live, start at [[Developer-Orientation]].
+
+## MATLAB syntax targets
+
+- Write for **MATLAB R2024b**; the toolbox baseline is **R2014b+**. Assume the lab toolboxes are available (Audio, Curve Fitting, DSP System, Global/Optimization, Image Acquisition/Processing, Parallel Computing, Signal Processing, Statistics and Machine Learning) and prefer built-in/toolbox functions over hand-rolled ones.
+- Use `arguments` blocks for functions with more than 2 input parameters, or whenever input validation is needed. Simple 1–2 parameter functions without validation use traditional parsing.
+- Do **not** use compiler directives (e.g. `%#ok<AGROW>`).
+
+## Naming
+
+| Convention | Applies to |
+|---|---|
+| `PascalCase` | Component names, interfaces, type aliases |
+| `camelCase` | Variables, functions, methods |
+| Trailing underscore (`resetCount_`, `runtime_`) | Private class members |
+| `ALL_CAPS` | Constants |
+
+## Messaging: vprintf, not fprintf
+
+All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m), which timestamps, filters against the global `GVerbosity`, and writes every message to a daily log at `.error_logs/error_log_ddmmmyyyy.txt` under the repository root.
+
+```matlab
+vprintf(verbose_level, msg, ...)        % normal
+vprintf(verbose_level, 1, msg, ...)     % second arg 1 = print to error stream
+vprintf(0, 1, ME)                       % log an MException (id, message, stack)
+```
+
+Levels: `-1` log only (no console), `0` critical/user-facing, `1` general info, `2` debug, `3` verbose (some files use `4` for trace). **Never end a message with `\n`** — `vprintf` appends the newline itself. It is not for partial-line output, and its stack inspection plus file I/O make high-frequency calls unsuitable for timing-critical paths. Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md).
+
+## Error handling
+
+- Use `try/catch` sparingly and only for **expected** errors with a real handling strategy; never as a blanket suppressor.
+- Log caught exceptions with the standard idiom:
+
+```matlab
+try
+    % code that may throw
+catch ME
+    vprintf(0,1,ME);
+end
+```
+
+- Do **not** guard property/field access with `isprop`/`isfield` — assume they exist unless there is a specific, documented reason to check. (Framework code that must tolerate absence provides its own affordances, e.g. `gui.BoxGUI.addControl` skipping unresolvable parameter names.)
+
+## Commenting
+
+- Explain *why*, not *what*; skip comments that restate the code. Note assumptions and limitations.
+- Functions/methods: call syntax first (unlabeled), then a brief description, parameters, and return values, immediately below the function line. Methods defined in separate files get a one-line comment next to their signature in the classdef.
+- Classes: purpose, properties, methods, relationships for complex classes, and minimal usage examples. Properties get concise inline comments.
+
+## File organization
+
+```text
+obj/+packagename/@ClassName/
+  ClassName.m     % classdef, constructor, main methods
+  methodName.m    % optional separate method files
+```
+
+One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocols (legacy `.prot` still loadable), `.ecfg` session configs (MAT files). See [[Developer-Orientation]] for the directory map.
+
+## Testing and validation
+
+There is **no formal automated test suite**. Validation is layered:
+
+- **Smoke tests in `tmp/`** — headless scripts run as `matlab -batch "run('tmp/smoke_test_boxgui.m')"`. The directory holds ~40 of them (`smoke_test_parameter_monitor.m`, `smoke_test_teensy.m`, `smoke_test_dispatch_order.m`, ...) plus mock hardware classes (`Bpod_Mock.m`, `Intan_RHX_Mock.m`, `FakeScatterRuntime.m`). When you add or change a subsystem, add or extend a smoke test alongside it — this is the project's regression net.
+- **`epsych.Protocol.validate()`** — structural checks on a protocol before it reaches the runtime ([[Protocol-Internals]]).
+- **"View Trials"** in the RunExpt GUI — previews compiled trials before running ([[Running-a-Session]]).
+- **`epsych.SelfTest`** — headless pre-flight diagnostics for a configured session (9 check groups), also available from RunExpt's Help menu.
+
+## Git practices
+
+- Commit messages reference the area changed (see [CommitHistoryOverview.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/CommitHistoryOverview.md) for the house style in action).
+- Use **feature branches** for significant changes; no force pushes to `main`/`master` without discussion.
+- **stimgen submodule**: `obj/stimgen` is a separate repository ([dstolz/stimgen](https://github.com/dstolz/stimgen)) pinned to an exact commit. Changes under `obj/stimgen/` are committed **in the stimgen repo**; bumping the submodule pointer in epsych2 is a separate, deliberate commit. Never add `epsych.*` or `hw.*` references inside stimgen — route hardware access through the `obj/+stimbridge/` seam ([[Stimgen-Integration]]). `epsych.SelfTest` check A3 verifies the pinned commit still satisfies the stimbridge contract.
+- Clone with `--recurse-submodules`, or run `git submodule update --init --recursive` on an existing checkout ([[Installation-and-Setup]]).
+
+## Extension recipes
+
+Short pointers; each target page has the full walkthrough.
+
+**A hardware backend** — subclass `hw.Interface` in `obj/+hw/@YourBackend/`; implement `setup_interface`, `close_interface`, `connect`, `get_parameter`, `set_parameter`, `trigger`, dependent `IsConnected`, and static `getCreationSpec()`. Note: three hardcoded registries outside the class folder must also be edited — omitting `Protocol.createInterfaceFromStruct_` fails *silently*, reloading saved protocols as `hw.Software` stubs. See [[Writing-a-Hardware-Backend]] and [documentation/hw/hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
+
+**A stimulus type** — subclass `stimgen.StimType` *in the stimgen repo* (`obj/stimgen/+stimgen/`); implement `update_signal()` plus the `IsMultiObj`/`CalibrationType`/`Normalization` properties; the base handles gating, normalization, and calibration. Test via `stimgen.StimPlayer`. See [[Stimgen-Integration]].
+
+**An online analysis tool** — subclass `psychophysics.Psych` in `obj/+psychophysics/`; declare a concrete `Results`, implement `recomputeResults_`; online mode subscribes to `RUNTIME.HELPER.NewData` automatically. Optionally add a GUI in `obj/+gui/`. See [[Psychophysics-Framework]].
+
+**A trial selector** — subclass `epsych.TrialSelector`; implement `initialize`, `selectNext`, `onRecompile`; set `Options.trialFunc` to the class name. See [[Trial-Selectors]].
+
+**A paradigm (experiment-specific behavior)** — use `cl/` as the pattern: a custom selector, a custom save function (see [[Data-and-Save-Functions]]), and a GUI subclassing `gui.BoxGUI` (copy `examples/customgui/ExampleBoxGUI.m`; only `build(fig)` and the event hooks are yours to write). See [[Building-a-Box-GUI]] and [[GUI-Framework-Internals]].
+
+## Ground rules recap
+
+- Trust the code over stale docs; never invent an API.
+- Prefer editing existing files to creating new ones; documentation additions belong in `documentation/` and are cross-linked, not duplicated (stimgen documents itself in its own repo).
+- Keep the runtime event contract intact: components communicate through `epsych.Helper` events (`NewData`, `NewTrial`, `ModeChange`), not polling ([[Runtime-and-Events]]).

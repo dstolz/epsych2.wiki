@@ -1,0 +1,98 @@
+# Training and Online Analysis
+
+This page tours the tools an experimenter uses to train subjects and watch performance during a session: staircase (progressive) training, the trial history table, and the live performance and scatter displays. It is user-level; the analysis classes underneath are covered in [[Psychophysics-Framework]].
+
+## How these tools stay live
+
+All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects (subclasses of `psychophysics.Psych`, such as `psychophysics.Detection` or `psychophysics.Staircase`) process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.
+
+## Staircase training: gui.StaircaseTraining
+
+`gui.StaircaseTraining` configures progressive-training step rules around a single `hw.Parameter`: if the subject is doing well, make the task harder; if it is struggling, make it easier.
+
+The window shows a 4×4 table above a value-history plot. The rows are **Step Up**, **Step Down**, **Minimum**, and **Maximum**; the columns are the parameter label, an editable lower limit (**≥**), an editable upper limit (**≤**), and the current **Value**. Edits apply immediately but are validated first — an edit that would violate the constraints (min > max, non-positive step size, value outside its limits) is rejected, the row reverts, and an error message appears in the status label.
+
+Step semantics:
+
+- `StepUp` and `StepDown` are positive magnitudes.
+- An "up" step increases `Parameter.Value` by `StepUp`; a "down" step decreases it by `StepDown`.
+- After stepping, the value is clamped to `[MinValue, MaxValue]`.
+
+Editing the table never changes the parameter itself; the value only moves when a step is applied — which, in a session, happens automatically via the training-mode toggle below. Each step is appended to the value-history plot under the table, so you can see the trajectory of the session at a glance.
+
+Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/StaircaseTraining.md).
+
+## The training-mode toggle
+
+Task GUIs typically expose staircase training as a state (toggle) button per trainable parameter, backed by `gui.eval_staircase_training_mode`. Switching the toggle **on**:
+
+1. Suspends the parameter's randomization (`isRandom` is saved and forced off — the staircase, not the trial schedule, now drives the value).
+2. Opens (or focuses) a `gui.StaircaseTraining` window for that parameter.
+3. Registers a `NewData` listener that applies one step after each trial, based on the decoded outcome.
+
+The outcome-to-step mapping is configurable: a `StepUpResponse` and a `StepDownResponse`, each one of `"Hit"`, `"Miss"`, `"CorrectReject"`, `"FalseAlarm"`, or `"Abort"`. For example, step down (harder) on Hit, step up (easier) on Miss. For hardware-backed parameters, each applied step is also written into the pending trial table so the trial record matches what was actually presented.
+
+Switching the toggle **off** restores the saved randomization state, closes the training window, and removes the listener.
+
+Reference: [eval_staircase_training_mode.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/eval_staircase_training_mode.md). Threshold-seeking alternatives to fixed steps (`psychophysics.BestPEST`, `psychophysics.MLP`) are covered in [[Psychophysics-Framework]].
+
+## Trial history: gui.History
+
+`gui.History` renders a trial-by-trial table that refreshes after every completed trial:
+
+- **Columns**: `Time` (relative to the first trial, `mm:ss`), `Response` (decoded outcome text), then any per-trial parameters you select (`ParametersOfInterest`).
+- **Rows** are colored by decoded response — by default green Hit, red Miss, blue CorrectReject, orange FalseAlarm, gray Abort — and shown newest-first. The order is chronological; note that `TrialID` is a schedule/condition identifier, *not* chronological order.
+- **Sorting and rearranging**: click a column header to sort (numeric columns sort numerically), drag headers to reorder columns.
+- **Right-click menu**: show/hide parameter columns, reset sort, reset column order.
+- **Persistence**: column selection, order, and sort survive across MATLAB sessions, keyed to the hosting GUI.
+
+```matlab
+H = gui.History(pObj, panel);                 % pObj = a psychophysics object
+H.ParametersOfInterest = {'SNR','TargetLevel','Block'};
+```
+
+Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md).
+
+## Performance and psychometric displays
+
+These live in `obj/+gui/` and attach to a psychophysics object the same way:
+
+- **`gui.Performance`** — a table of performance statistics (d', hit rate, trial counts) per value of your independent variable(s), updating automatically as data arrive.
+- **`gui.PsychPlot`** — an online psychometric summary plot; `PlotType` selects `'DPrime'`, `'Hit_Rate'`, `'FA_Rate'`, or `'Bias'` against the tracked parameter, with optional log X axis.
+- **`gui.OnlinePlot`** — real-time multi-trace plotting of hardware activity for one box: each watched parameter (or each bit of an RPvds bitmask bank) becomes a scrolling trace, with pause, time-window, and trial-locked plotting controls. This is the "what is the hardware doing right now" view rather than a trial-outcome view.
+- **`gui.ParameterScatter`** — a generic scatter plot comparing any two per-trial parameters, with an optional third mapped to marker color. X/Y/color dropdowns can be changed at any time; `Trial Number` (chronological) is always offered; categorical (text) parameters get labeled integer positions and discrete colors. Right-click the axes for marker style, size, opacity, colormap, log axes, and grid — all selections persist across sessions per GUI.
+
+```matlab
+% In a box GUI's build method:
+obj.register(gui.Performance(obj.Psych, panelPerf));
+obj.register(gui.PsychPlot(obj.Psych, uiaxes(panelPsych)));
+obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
+    XParameter='Trial Number', YParameter='Depth', ColorParameter='RespCode'));
+```
+
+`gui.ParameterScatter` also works offline: pass a saved `DATA` struct array instead of a runtime or psych object to explore a finished session. References: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md), and the class files under [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui).
+
+## The psychophysics object behind the displays
+
+`gui.History`, `gui.Performance`, and `gui.PsychPlot` all take a **psychophysics object** as their data source — an instance of a `psychophysics.Psych` subclass such as `psychophysics.Detection` (hit rate, false-alarm rate, d') or `psychophysics.Staircase` (reversal detection and threshold estimation). In user terms:
+
+- It subscribes to the runtime's `NewData` event and recomputes its results after every trial.
+- It re-broadcasts through its own `Helper`, which is what the display components listen to — so the displays always render *processed* results, never a half-updated state.
+- The same classes work offline: construct one from a saved `DATA` array to recompute the session's results after the fact.
+- `ExcludedTrials` lets you drop trials (by index or logical mask) from the analysis; changing it refreshes everything downstream.
+
+In a `gui.BoxGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Box-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
+
+## A typical training progression
+
+1. **Shaping**: load the shaping phase (see [[Parameter-Files-and-Phases]]), watch `gui.OnlinePlot` and the monitor lamps to confirm the subject is interacting with the hardware.
+2. **Progressive training**: enable the staircase toggle on the difficulty parameter; watch the value-history plot walk toward threshold and the `gui.History` table for outcome streaks.
+3. **Psychometric testing**: disable training mode (randomization resumes), load the testing phase, and watch `gui.Performance` / `gui.PsychPlot` build the psychometric picture across levels.
+
+## See also
+
+- [[Running-a-Session]] — session workflow around these tools
+- [[Parameter-Files-and-Phases]] — phases and manual parameter adjustment
+- [[Building-a-Box-GUI]] — embedding these components in your task GUI
+- [[Psychophysics-Framework]] — the analysis classes in depth
+- [[Data-and-Save-Functions]] — what ends up in the saved DATA array

@@ -1,140 +1,76 @@
-# EPsych Wiki
+# EPsych v2
 
-EPsych is a MATLAB toolbox for designing, running, and extending behavioral experiments, especially in TDT-centered lab workflows. The current `master` branch still centers on the familiar session path:
+**EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior-box GUIs, and new hardware backends all plug into a stable core.
 
-`epsych_startup` -> `ep_ExperimentDesign` -> `epsych.RunExpt`
+```matlab
+addpath('C:\path\to\epsych2')
+epsych_startup            % add the toolbox to the MATLAB path (run once per session)
 
-The repository also includes sizeable side branches for calibrated stimulus generation, reusable GUIs, psychophysics helpers, camera recording, and stand-alone peripheral control. This wiki is organized so new users can get running quickly while developers can still trace where behavior actually lives.
+epsych.ProtocolDesigner   % design the experiment
+epsych.RunExpt            % run the session
+```
 
-## Start here first
+This wiki has **two paths**. Pick the one that matches what you're here to do.
 
-1. Read [Installation Guide](Installation_Guide) to align MATLAB, path setup, and the right TDT or device dependencies for your workflow.
-2. Follow [Getting Started](Getting-Started) for a first successful launch of `epsych_startup`, `ep_ExperimentDesign`, and `epsych.RunExpt`.
-3. Skim [Toolbox Overview](Toolbox_Overview) for the three main branches of the repository: session runtime, stand-alone stimgen, and peripheral helpers.
-4. Use [RunExpt GUI overview](RunExpt_GUI_Overview) once you are ready to load a config, add subjects, preview trials, and run a session.
-5. If your work is outside the default session path, branch to [Stimulus Generation](Stimulus_Generation), [Recording and Peripherals](Recording_and_Peripherals), or the developer-facing pages below.
+---
 
-## Choose by audience
+## 🧪 I run experiments
 
-### Users getting EPsych running
+You use the GUIs: design protocols, run sessions, calibrate speakers, train animals — and maybe build a custom GUI for your behavior box.
 
-- [Getting Started](Getting-Started)
-- [Installation Guide](Installation_Guide)
-- [Toolbox Overview](Toolbox_Overview)
-- [Experiment Design](ep_ExperimentDesign)
-- [RunExpt GUI overview](RunExpt_GUI_Overview)
+| Start here | Then |
+|---|---|
+| [[Installation and Setup\|Installation-and-Setup]] | Get MATLAB, the toolbox, and (optionally) TDT software working |
+| [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
+| [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
+| [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop |
+| [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
+| [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
+| [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
+| [[Building a Box GUI\|Building-a-Box-GUI]] | Make a custom GUI for your behavior box |
+| [[Teensy Trial Designer\|Teensy-Trial-Designer]] | Design operant paradigms as state machines for a Teensy board |
+| [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe pumps, motorized commutators |
+| [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
+| [[Troubleshooting]] | Self-Test diagnostics, logs, and common fixes |
 
-### Users designing experiments or custom GUIs
+## 🔧 I extend the software
 
-- [Experiment Design](ep_ExperimentDesign)
-- [Customized GUI Instructions](Customized_GUI_Instructions)
-- [Create GUI layout](create_gui_layout)
-- [RunExpt UI layout](RunExpt_layout)
-- [Appetitive Detection GUI B layout](cl_AppetitiveDetection_GUI_B_layout)
+You write MATLAB code against the framework: new hardware backends, trial selectors, analysis classes, GUI components, or paradigm-specific behavior.
 
-### Developers tracing or extending the toolbox
+| Start here | Then |
+|---|---|
+| [[Developer Orientation\|Developer-Orientation]] | Repository map, architecture, and where to look when changing things |
+| [[Runtime and Events\|Runtime-and-Events]] | `epsych.Runtime`, the timer chain, and the `NewTrial`/`NewData`/`ModeChange` event system |
+| [[Trial Lifecycle\|Trial-Lifecycle]] | A trial from dispatch to data save, and where your code hooks in |
+| [[Protocol Internals\|Protocol-Internals]] | The `epsych.Protocol` data model, compile, and serialization |
+| [[Hardware Abstraction Layer\|Hardware-Abstraction-Layer]] | `hw.Interface`, `hw.Module`, `hw.Parameter`, and the backend roster |
+| [[Writing a Hardware Backend\|Writing-a-Hardware-Backend]] | Author a new backend — including the registration gotchas |
+| [[Stimgen Integration\|Stimgen-Integration]] | The `stimgen` submodule contract and the `stimbridge` seam |
+| [[Trial Selectors\|Trial-Selectors]] | Pluggable trial selection, including closed-loop paradigms |
+| [[Psychophysics Framework\|Psychophysics-Framework]] | Online/offline analysis classes: Detection, Staircase, BestPEST, MLP |
+| [[GUI Framework Internals\|GUI-Framework-Internals]] | `gui.BoxGUI` internals and the reusable component library |
+| [[Teensy Program Model\|Teensy-Program-Model]] | State-table model, compiler, simulator, and wire protocol |
+| [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 
-- [Developer Guide](Developer-Guide)
-- [Architecture Overview](Architecture_Overview)
-- [Class Map](Class_Map)
-- [epsych.Runtime](epsych_Runtime)
-- [Event Notifications](Event_Notifications)
+---
 
-### Researchers evaluating capabilities and constraints
+## How the pieces fit
 
-- [Toolbox Overview](Toolbox_Overview)
-- [Stimulus Generation](Stimulus_Generation)
-- [Recording and Peripherals](Recording_and_Peripherals)
-- [Psychophysics Base Analysis Class](psychophysics_Psych)
-- [Adaptive Staircase Analysis](psychophysics_Staircase)
+```mermaid
+flowchart LR
+    PD["epsych.ProtocolDesigner<br/>(.eprot files)"] --> RE["epsych.RunExpt<br/>(session GUI, .ecfg)"]
+    RE --> RT["epsych.Runtime<br/>(state, trials, events)"]
+    RT --> HW["hw.Interface backends<br/>(TDT, Teensy, Bpod, Software, ...)"]
+    RT -- "NewTrial / NewData events" --> AN["GUIs & analysis<br/>(BoxGUI, psychophysics.*)"]
+    SG["stimgen submodule<br/>(stimuli & calibration)"] -. "stimbridge" .-> RT
+```
 
-## Pick a path
+A protocol (designed once) declares the hardware, parameters, and trial structure. A session (run daily) loads that protocol, connects the hardware, and steps through trials on a MATLAB timer, broadcasting events that GUIs and analysis objects subscribe to.
 
-| If you are trying to... | Start here | Then read |
-| --- | --- | --- |
-| Install EPsych on a workstation | [Installation Guide](Installation_Guide) | [Getting Started](Getting-Started) |
-| Build or edit a protocol | [Experiment Design](ep_ExperimentDesign) | [RunExpt GUI overview](RunExpt_GUI_Overview) |
-| Run a session with subjects and saved configs | [RunExpt GUI overview](RunExpt_GUI_Overview) | [Event Notifications](Event_Notifications) |
-| Prototype or calibrate stimuli outside the main session flow | [Stimulus Generation](Stimulus_Generation) | [Toolbox Overview](Toolbox_Overview) |
-| Work with webcams, VLC capture, pumps, or a commutator | [Recording and Peripherals](Recording_and_Peripherals) | [NanoMotorControl](peripherals_NanoMotorControl) |
-| Understand repository structure | [Architecture Overview](Architecture_Overview) | [Class Map](Class_Map) |
-| Work on runtime internals | [Developer Guide](Developer-Guide) | [epsych.Runtime](epsych_Runtime) |
-| Adapt hardware interfaces | [hw.Interface](hw_Interface) | [hw.Interface tutorial](hw_Interface_Tutorial) |
-| Extend psychophysics or training behavior | [Psychophysics Base Analysis Class](psychophysics_Psych) | [Adaptive Staircase Analysis](psychophysics_Staircase) |
-| Browse everything by topic | [Reference Index](Reference-Index) | [Developer Guide](Developer-Guide) |
+## Facts at a glance
 
-## Current codebase highlights
-
-- `epsych_startup` is still the normal MATLAB entry point and rebuilds the EPsych path from the repository root while skipping dot-prefixed directories.
-- Protocol authoring on `master` is still struct-based and saved as `*.prot` files through `ep_ExperimentDesign`.
-- `epsych.RunExpt` is the current session controller, with `*.config` files storing subject assignments, callback names, and reproducibility metadata.
-- The runtime selects `hw.TDT_Synapse` when `Synapse.exe` is detected and otherwise builds an `hw.TDT_RPcox` interface from the configured protocol modules.
-- `obj/+stimgen/` is a real secondary workflow for calibration-aware stimulus objects, alternating trigger buffers, and playlist playback.
-- `obj/+gui/`, `obj/+psychophysics/`, and `cl/` carry much of the live parameter, analysis, and task-GUI behavior that advanced users and developers eventually need.
-- Stand-alone device tooling lives beside the core runtime in `obj/+peripherals/` and `helpers/@VlcRecorder*`.
-- The older OpenEx-oriented electrophysiology controller remains available under `runtime/ephys/ep_EPhys.m` for labs that still maintain that path.
-
-## Major guide areas
-
-### Getting up and running
-
-- [Getting Started](Getting-Started)
-- [Installation Guide](Installation_Guide)
-- [Toolbox Overview](Toolbox_Overview)
-- [RunExpt GUI overview](RunExpt_GUI_Overview)
-
-### Protocol design and layouts
-
-- [Experiment Design](ep_ExperimentDesign)
-- [Customized GUI Instructions](Customized_GUI_Instructions)
-- [Create GUI layout](create_gui_layout)
-- [RunExpt UI layout](RunExpt_layout)
-- [Appetitive Detection GUI B layout](cl_AppetitiveDetection_GUI_B_layout)
-
-### Runtime, architecture, and developer docs
-
-- [Developer Guide](Developer-Guide)
-- [Architecture Overview](Architecture_Overview)
-- [Class Map](Class_Map)
-- [epsych.Runtime](epsych_Runtime)
-- [Event Notifications](Event_Notifications)
-- [EPsychInfo](EPsychInfo)
-
-### Stimulus, hardware, and device workflows
-
-- [Stimulus Generation](Stimulus_Generation)
-- [Recording and Peripherals](Recording_and_Peripherals)
-- [hw.Interface](hw_Interface)
-- [hw.Interface tutorial](hw_Interface_Tutorial)
-- [hw.Module](hw_Module)
-- [hw.Parameter](hw_Parameter)
-- [Parameter Control](Parameter_Control)
-- [Parameter Update](Parameter_Update)
-- [PumpCom](peripherals_PumpCom)
-- [NanoMotorControl](peripherals_NanoMotorControl)
-
-### Task-specific analysis and support tools
-
-- [Psychophysics Base Analysis Class](psychophysics_Psych)
-- [Adaptive Staircase Analysis](psychophysics_Staircase)
-- [Staircase Training](StaircaseTraining)
-- [eval_staircase_training_mode](eval_staircase_training_mode)
-- [Appetitive trial selection](cl_TrialSelection_Appetitive_StimDetect)
-- [Save data function](cl_SaveDataFcn)
-- [vprintf helper](helpers_vprintf)
-
-## Recommended reading order
-
-1. [Getting Started](Getting-Started)
-2. [Installation Guide](Installation_Guide)
-3. [Toolbox Overview](Toolbox_Overview)
-4. [Experiment Design](ep_ExperimentDesign)
-5. [RunExpt GUI overview](RunExpt_GUI_Overview)
-6. [Stimulus Generation](Stimulus_Generation) if you need stand-alone stimulus or calibration tooling
-7. [Recording and Peripherals](Recording_and_Peripherals) if you need camera or device utilities
-8. [Architecture Overview](Architecture_Overview)
-9. [Reference Index](Reference-Index)
-
-## Notes on source references
-
-Where the wiki points directly to source files, links target the published GitHub repository on `master`. That keeps code references aligned with the branch this wiki is documenting.
+- **Language:** MATLAB R2024b (runs on R2014b+)
+- **License:** GNU GPL v3.0
+- **Stimulus engine:** [stimgen](https://github.com/dstolz/stimgen), a separate repository attached as a git submodule — clone with `--recurse-submodules`
+- **In-repo reference docs:** [documentation/](https://github.com/dstolz/epsych2/tree/master/documentation) (this wiki is the curated guide; the repo docs are the exhaustive reference)
+- **Author:** Daniel Stolzberg, PhD — daniel.stolzberg@gmail.com
