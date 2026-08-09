@@ -10,6 +10,10 @@ All of these components subscribe to session events rather than polling. When a 
 
 `gui.StaircaseTraining` configures progressive-training step rules around a single `hw.Parameter`: if the subject is doing well, make the task harder; if it is struggling, make it easier.
 
+![The staircase training window](images/StaircaseTraining.png)
+
+*Step rules for one parameter, with the value history below. The header shows the parameter and its current value; the **≥** and **≤** columns are the editable limits each row's **Value** is validated against.*
+
 The window shows a 4×4 table above a value-history plot. The rows are **Step Up**, **Step Down**, **Minimum**, and **Maximum**; the columns are the parameter label, an editable lower limit (**≥**), an editable upper limit (**≤**), and the current **Value**. Edits apply immediately but are validated first — an edit that would violate the constraints (min > max, non-positive step size, value outside its limits) is rejected, the row reverts, and an error message appears in the status label.
 
 Step semantics:
@@ -53,6 +57,10 @@ H.ParametersOfInterest = {'SNR','TargetLevel','Block'};
 
 Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md).
 
+![History, Performance, and PsychPlot side by side](images/OnlineAnalysis.png)
+
+*The three trial-outcome displays after 150 trials of the [detection example](https://github.com/dstolz/epsych2/tree/master/examples/detection_task), all fed from the same session. `gui.History` is newest-first and colored by decoded response; `gui.Performance` tabulates d′ and hit rate per level; `gui.PsychPlot` draws the psychometric function those numbers describe.*
+
 ## Performance and psychometric displays
 
 These live in `obj/+gui/` and attach to a psychophysics object the same way:
@@ -69,6 +77,10 @@ obj.register(gui.PsychPlot(obj.Psych, uiaxes(panelPsych)));
 obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
     XParameter='Trial Number', YParameter='Depth', ColorParameter='RespCode'));
 ```
+
+![gui.ParameterScatter](images/ParameterScatter.png)
+
+*Tone level against trial number for the same session, colored by `RespCode`. The three dropdowns can be changed at any time — the plot is a general "what happened across the session" view, not a fixed chart.*
 
 `gui.ParameterScatter` also works offline: pass a saved `DATA` struct array instead of a runtime or psych object to explore a finished session. References: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md), and the class files under [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui).
 

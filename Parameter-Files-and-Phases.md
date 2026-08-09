@@ -12,6 +12,10 @@ Every adjustable value in a session — timing, sound level, trigger flags — i
 | `gui.Parameter_Update` | The **Update Parameters** button that commits staged edits |
 | `gui.Parameter_Monitor` | Read-only live display that polls parameters (table, text, or lamp/label/gauge dashboard) |
 
+![The three parameter widgets and the phase selector](images/ParameterWidgets.png)
+
+*Left: three `gui.Parameter_Control` edit fields under one `gui.Parameter_Update` button, disabled here because nothing has been edited yet. Center: `gui.Parameter_Monitor` in `graphical` mode — the boolean `InTrial` renders as a lamp, numerics as value labels. Right: `gui.PhaseSelector`, with **Load** greyed until a phase is chosen from the dropdown.*
+
 ## Editing values: staged vs. immediate
 
 Most editable controls in an EPsych task GUI use **staged commits** (`autoCommit=false`, the default). Typing a new value does not change anything yet:

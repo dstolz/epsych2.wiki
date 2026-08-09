@@ -18,6 +18,10 @@ A subclass implements one required method — `build(fig)` — and optionally ov
 
 Copy [examples/customgui/ExampleBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBoxGUI.m) and rename it. You can launch it immediately, without any hardware, via [examples/customgui/run_example.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/run_example.m).
 
+![ExampleBoxGUI](images/ExampleBoxGUI.png)
+
+*`run_example` — the template running against a software-only runtime, before any trials. Trigger buttons across the top, a column of staged parameter controls with its **Update Parameters** button, a polled monitor table, a scatter plot, and a staircase plot. Every widget here comes from one of the helpers in the table below.*
+
 A minimal working subclass:
 
 ```matlab
@@ -110,6 +114,14 @@ Constructor sequence: single-instance replacement → cache `obj.P` → `createP
 - **Teardown**: closing the figure routes through the base, which deletes the event listeners, every registered component in reverse order, the psych object, then the figure. Deleting a figure alone would only remove graphics — the registry is what prevents leaked listeners and timers. A subclass normally needs **no destructor at all**; if you own resources the registry cannot know about, add one and call `delete@gui.BoxGUI(obj)` at the end.
 
 Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, and `Visible` (set `false` to build hidden, useful in tests).
+
+## A worked subclass
+
+[examples/detection_task/DetectionBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBoxGUI.m) is the same base class with every hook used:
+
+![DetectionBoxGUI at the end of a simulated session](images/DetectionBoxGUI.png)
+
+*After 150 simulated trials. `createPsych` returned a `psychophysics.Detection`, so the d′ plot and the per-level table update themselves; `onNewTrial` writes the header line, `onNewData` the running tally, `onModeChange` the red **Mode: Stop**. Run it yourself with `run_detection_session` — no hardware needed.*
 
 ## Common additions
 

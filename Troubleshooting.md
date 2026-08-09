@@ -8,6 +8,10 @@ Almost every way a session can fail is normally discovered only after the sessio
 
 Open it from the session GUI: **Help > Run Self-Test...** (Ctrl+D). The tree on the left lists the **nine check groups** (all ticked by default); **Run All** runs everything, **Run Selected** runs the ticked groups. Each check produces a row tinted by status, and selecting a row shows details plus a **What to do** remedy line for anything that failed or warned. **Copy Report** / **Save Report...** produce a plain-text report to send to whoever maintains the rig.
 
+![The Self-Test window](images/SelfTest.png)
+
+*Groups on the left, one row per check on the right, and the detail pane below showing why the selected row failed and what to do about it. This run caught a subject sitting in box 2 with a protocol that only defines box-1 triggers — a run that would have aborted seconds after Run.*
+
 The nine groups:
 
 | Group | What it verifies |

@@ -69,6 +69,14 @@ flowchart LR
 
 A protocol (designed once) declares the hardware, parameters, and trial structure. A session (run daily) loads that protocol, connects the hardware, and steps through trials on a MATLAB timer, broadcasting events that GUIs and analysis objects subscribe to.
 
+![The Protocol Designer](images/ProtocolDesigner.png)
+
+*`epsych.ProtocolDesigner` — interfaces on the left, the protocol's parameters on the right. Designed once per experiment.*
+
+![The RunExpt session window](images/RunExpt.png)
+
+*`epsych.RunExpt` — one row per subject, transport controls, and a status bar that says what to do next. Opened every session.*
+
 ## Facts at a glance
 
 - **Language:** MATLAB R2024b (runs on R2014b+)

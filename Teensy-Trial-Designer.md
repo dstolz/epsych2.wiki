@@ -25,6 +25,10 @@ teensy.TrialDesigner(Interface = iface)   % hw.Teensy: enables Upload / Insert I
 teensy.TrialDesigner(runtimeObj)          % epsych.Runtime: live monitor mode
 ```
 
+![The Channels tab](images/TeensyTrialDesigner.png)
+
+*The **Channels** tab of the Go/No-Go template: everything wired to the board, with pin, debounce, thresholds, and idle level per channel. The inspector on the right edits the selected channel; **Live I/O** at the bottom right drives outputs directly when a board is bound (here it isn't — note "No board bound" in the top corner).*
+
 In live monitor mode the designer follows a running session — highlighting the board's current state and locking editing while the session is in Preview or Record — which is exactly what you want when a paradigm is behaving oddly mid-experiment.
 
 ## The one rule that catches everybody
@@ -59,6 +63,10 @@ On the **Channels** tab, select a channel and use the inspector: rename it to wh
 
 ### 3. Read the diagram, wire the logic
 
+![The States tab and diagram](images/TeensyTrialDesigner_States.png)
+
+*The Go/No-Go template drawn out. `> ITI` is the start state; the five colored states are terminal, tinted the same green/red/yellow/blue/gray the trial history table uses. The `state timer AND @P_Catch ...` label on the branch out of `PreStim` is a probability transition reading a variable — that is how catch trials are randomized on the board.*
+
 The **States** tab lists states (`>` marks the start state, `*` marks terminal outcome states); the center pane draws the machine, with terminal states filled in the outcome colors the session history GUI uses. Arrows are labelled with their conditions in plain English. **View > Auto Layout Diagram** (Ctrl+L) reflows it.
 
 Building from scratch: channels first, then states (**Set as Start**, **Toggle End** for outcomes), then transitions (**+ Add** opens the condition builder), then actions (entry, exit, or on a transition). Give each terminal state its response bits via **Edit...** next to *Response* — a terminal state with no bits reports `Undefined`, which downstream analysis cannot use; validation warns about it.
@@ -72,6 +80,10 @@ Any numeric field (durations, thresholds, probabilities) can follow a variable i
 ### 5. Test it before an animal sees it
 
 The **Test Bench** tab is a virtual box: press **Start**, and each digital input becomes a button, each analog input a slider, each output a lamp. A timeline shows state occupancy over the input/output traces, and the **Outcome** panel decodes the response code when the trial ends.
+
+![The Test Bench tab](images/TeensyTestBench.png)
+
+*The virtual box before **Start**: `Poke` and `Lick` as press buttons, the analog `Piezo` as a slider, the three outputs as lamps. The **Monte Carlo** panel at the bottom left is where the simulated subjects live.*
 
 Then run **Monte Carlo** with a simulated subject — `guessing` responds half the time regardless of stimulus, `impulsive` responds too early, `sluggish` responds late — for a few hundred trials. This finds paradigms that are *valid but behaviorally broken*: a response window that closes before the animal could physically respond, an unreachable outcome state, a contingency where every trial aborts. A good sanity check: a `guessing` subject on a detection task should produce d′ near zero; if it scores well above zero, the paradigm is leaking the answer.
 

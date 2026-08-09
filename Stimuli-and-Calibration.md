@@ -34,6 +34,10 @@ To present a family of related stimuli (e.g., a frequency × level grid), assign
 stimgen.StimPlayer
 ```
 
+![stimgen.StimPlayer with a stimulus bank](images/StimPlayer.png)
+
+*The bank list is on the left; selecting an entry generates the property editor on the right from the stimulus class itself, and plots the current waveform above. The status bar reports whether hardware playback is available — here `HW: speaker preview only`, because no host was attached.*
+
 Use it to:
 
 - Create and edit a bank of stimuli, each editable through an auto-generated property editor.
@@ -64,6 +68,10 @@ epsych.calibrate('MyExperiment.eprot')  % loads the protocol, connects, sets Pre
 ```
 
 The same window is reachable from RunExpt's **View > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
+
+![The calibration GUI before hardware is attached](images/CalibrationGui.png)
+
+*Opened with `epsych.calibrate` and no protocol. Every measurement button is disabled and **Hardware Sample Rate** reads `No adapter` — this is what "calibration buttons stay disabled" looks like. Load an `.eprot` from the File menu and the buttons enable; results then fill the response, spectrum, and transfer-curve axes on the right.*
 
 The typical GUI workflow (see the [full walkthrough](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md) for every step and option):
 

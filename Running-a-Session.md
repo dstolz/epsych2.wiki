@@ -14,6 +14,10 @@ Only one RunExpt window exists at a time — calling it again brings the existin
 
 ## The main window
 
+![The RunExpt main window](images/RunExpt.png)
+
+*Two subjects, each in their own box, sharing a protocol. The lamp at bottom right reports hardware state (Idle → Standby → Preview/Record); the green status bar tells you what the program just did and what to do next.*
+
 - **Subject table** (left): one row per subject — **BoxID**, **Name** (unique within the session), and **Protocol**. Subjects whose loaded protocol is older than the file on disk are flagged. Right-click a row for protocol actions.
 - **Bottom control bar**: **Record video** checkbox, **Live View**, and the transport buttons **Run**, **Preview**, **Pause**, **Stop**.
 - **Right-side buttons**: **Add Subject**, **Remove Subject**, **Edit Protocol**, **View Trials**, **Save Data**.
@@ -48,6 +52,10 @@ A saved config captures the subject list and protocol associations, the configur
 ## The pre-flight Self-Test
 
 **Help → Run Self-Test...** (`Ctrl+D`) runs real checks against whatever is currently loaded, moving failure discovery to *before* you press Run: it compiles protocols (on an isolated copy), exercises the trial selector, writes and reads back probe data files, and probes hardware. Nine check groups cover environment and installation, callback functions, timer accuracy, config and subjects, protocol (including the required `x_NewTrial_<BoxID>`, `x_ResetTrig_<BoxID>`, `x_TrialComplete_<BoxID>` trigger parameters), trial selection, hardware, data saving, and GUI wiring.
+
+![The Self-Test window after a run](images/SelfTest.png)
+
+*A real pre-flight result. The two red rows are the point of the window: the selected one expands below into details and a **What to do** remedy — here, a subject was put in box 2 while the protocol only defines the box-1 trigger parameters, so the run would have aborted at start. The `[!]` groups are the invasive ones, opt-in via the toolbar checkboxes.*
 
 Each check reports `PASS` / `FAIL` / `WARN` / `SKIP` / `INFO`; every failure carries a **What to do** remedy. Three invasive groups (connect hardware, launch the Box GUI, cycle GUI state) are opt-in, marked `[!]`, and refused while a session is running. **Copy Report** / **Save Report...** produce a shareable plain-text report, and every run is fully logged under `.error_logs/`.
 

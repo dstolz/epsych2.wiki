@@ -34,6 +34,10 @@ Open the designer:
 epsych.ProtocolDesigner
 ```
 
+![Protocol Designer with a small detection protocol loaded](images/ProtocolDesigner.png)
+
+*The designer with a finished protocol: one Software interface holding thirteen parameters. `ToneLevel` has five values, so it becomes a trial-varying dimension; `RespWinDelay` is driven by an expression; `ITI` is randomized between 2000 and 4000 ms.*
+
 The window has two working areas: the **Interfaces** tree on the left and the **Protocol Parameters** table on the right. A minimal first protocol:
 
 1. **Add an interface.** In the **Add Interface** panel (upper left), choose an interface type and click **Add Interface**. For a hardware-free test, the Software interface is all you need; a new protocol already includes one as the default parameter store.
@@ -43,6 +47,10 @@ The window has two working areas: the **Interfaces** tree on the left and the **
 5. **Save.** Use the **File** menu (or `Ctrl+S`) to save the protocol as an `.eprot` file.
 
 Watch the status bar at the bottom of the window — after every major action it reports what happened and usually what to do next.
+
+![The compiled trial preview](images/CompiledPreview.png)
+
+*The **Compiled Preview...** dialog expands the protocol into the actual trial list — here six conditions: five tone levels plus a catch trial. One row per condition, one column per parameter, exportable to the workspace or a file.*
 
 For the full designer workflow — pairing parameters, expressions, trial-level Values, validation — see [[Designing-Protocols]].
 
@@ -55,6 +63,10 @@ epsych.RunExpt
 1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
 2. Click **Add Subject**. Fill in the subject information (including BoxID), then choose the subject's protocol file (`*.eprot`) when prompted.
 3. The subject appears as a row in the table with its BoxID, name, and protocol.
+
+![The RunExpt session window with two subjects](images/RunExpt.png)
+
+*Two subjects loaded from a saved `.ecfg`. **Run** and **Preview** are enabled because every subject has a valid protocol; **Save Data** stays disabled until the session stops.*
 
 Subject names must be unique within a session. You can add multiple subjects, each with their own protocol and box.
 

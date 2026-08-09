@@ -58,6 +58,10 @@ Full reference: [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsy
 - [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default BoxFig, a ~95-line `BoxGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its legacy position-pref statics are back-compatible shims onto the `BoxGUI` statics.
 - [`gui.BasicGUI`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) — a separate, *protocol-driven* prototyping GUI (not a `BoxGUI` subclass): one tab per `hw.Interface`, one panel per `hw.Module`, a `Parameter_Control` per visible writable parameter, a monitor table, and an update button when a `RUNTIME` is supplied. Useful for exercising a protocol before writing a real GUI.
 
+![DetectionBoxGUI, a BoxGUI subclass in use](images/DetectionBoxGUI.png)
+
+*What the sequence above produces. `createPsych` returned a `psychophysics.Detection`, so the d′ axes and the per-level table are driven by `Psych.Helper` rather than `RUNTIME.HELPER`; the "Nothing to Update" button is a `Parameter_Update` whose `watchedHandles` were filled by `wireUpdateButtons_` after `build` returned. Source: [examples/detection_task/DetectionBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBoxGUI.m).*
+
 ## How parameter widgets bind to hw.Parameter
 
 Three loose classes in `obj/+gui/` form the binding layer over the [[Hardware-Abstraction-Layer]]:

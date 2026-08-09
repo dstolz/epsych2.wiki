@@ -56,6 +56,10 @@ rec = hw.VlcRecorder();
 g = rec.setupGUI();     % or gui.VlcRecorderSetup(rec)
 ```
 
+![gui.VlcRecorderSetup](images/VlcRecorderSetup.png)
+
+*The setup window. Normally the left pane carries a live webcam feed with a draggable crop rectangle; this capture was taken with `EnablePreview=false`, so it reads "Preview disabled" — the same fallback you get without the USB Webcams support package. The numeric controls work either way.*
+
 The setup GUI shows a live MATLAB webcam preview with an interactive crop rectangle, kept in sync with four numeric crop fields, plus device, resolution, and frame-rate controls. Things to know:
 
 - **Nothing is committed until you click Apply or OK.** Closing the window discards unapplied edits (a status message warns when edits are pending).
@@ -128,6 +132,10 @@ motor.disconnect();
 
 gui = peripherals.NanoMotorControlGUI(Port="COM6");
 ```
+
+![peripherals.NanoMotorControlGUI](images/NanoMotorControlGUI.png)
+
+*The commutator panel with no controller found on any serial port — the lamp reads "Disconnected" and the jog controls do nothing until one is. **CCW**/**CW** are click-to-toggle jogs; **Move** sends an absolute command in the units chosen beside it.*
 
 Note that continuous commands operate in motor direction and motor RPM, while `moveDeg` / `positionDeg` work in output-shaft degrees derived from the configured gear ratio. `AutoDetect=true` scans available ports when the preferred port is unavailable.
 
