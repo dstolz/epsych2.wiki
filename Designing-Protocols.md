@@ -1,4 +1,4 @@
-# Designing Protocols
+# <img src="images/icons/protocol-design.svg" width="26" height="26" alt=""> Designing Protocols
 
 How to build, check, and save experiment protocols with the `epsych.ProtocolDesigner` GUI. This page is for experiment designers and operators; the internals of the protocol data model are covered in [[Protocol-Internals]].
 

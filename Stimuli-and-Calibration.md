@@ -1,4 +1,4 @@
-# Stimuli and Calibration
+# <img src="images/icons/calibration.svg" width="26" height="26" alt=""> Stimuli and Calibration
 
 This page covers designing auditory stimuli with the `stimgen` package, previewing and banking them with `stimgen.StimPlayer`, and calibrating your speakers so that requested dB SPL levels are accurate. It is written for experimenters; developer-level integration detail lives in [[Stimgen-Integration]].
 

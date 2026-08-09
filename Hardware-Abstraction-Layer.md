@@ -1,4 +1,4 @@
-# Hardware Abstraction Layer
+# <img src="images/icons/hardware.svg" width="26" height="26" alt=""> Hardware Abstraction Layer
 
 How EPsych talks to hardware: the `hw.Interface` / `hw.Module` / `hw.Parameter` object model that lets protocol, runtime, and GUI code run unchanged against TDT racks, microcontrollers, or a pure-software shim. This page is for developers who consume or extend the `obj/+hw/` layer; to author a new backend, continue to [[Writing-a-Hardware-Backend]].
 

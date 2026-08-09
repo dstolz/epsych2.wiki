@@ -1,4 +1,4 @@
-# Building a Box GUI
+# <img src="images/icons/box-gui.svg" width="26" height="26" alt=""> Building a Box GUI
 
 This page shows a lab member how to build a custom behavior-box GUI for their task: subclass `gui.BoxGUI`, lay out your controls in one method, and let the base class handle everything else. Internals of the framework are in [[GUI-Framework-Internals]].
 

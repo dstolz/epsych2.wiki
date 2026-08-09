@@ -1,4 +1,4 @@
-# Running a Session
+# <img src="images/icons/run-session.svg" width="26" height="26" alt=""> Running a Session
 
 How to use the `epsych.RunExpt` session GUI to configure subjects, attach protocols, preview trials, run and stop experiments, and save data. Written for experiment operators; the runtime internals are in [[Runtime-and-Events]] and [[Trial-Lifecycle]].
 

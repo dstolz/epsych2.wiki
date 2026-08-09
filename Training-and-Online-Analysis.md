@@ -1,4 +1,4 @@
-# Training and Online Analysis
+# <img src="images/icons/analysis.svg" width="26" height="26" alt=""> Training and Online Analysis
 
 This page tours the tools an experimenter uses to train subjects and watch performance during a session: staircase (progressive) training, the trial history table, and the live performance and scatter displays. It is user-level; the analysis classes underneath are covered in [[Psychophysics-Framework]].
 

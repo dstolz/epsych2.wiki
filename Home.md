@@ -1,4 +1,4 @@
-# EPsych v2
+![EPsych2 — design, run, and analyze behavioral experiments in MATLAB](images/banner.png)
 
 **EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior-box GUIs, and new hardware backends all plug into a stable core.
 
@@ -10,7 +10,11 @@ epsych.ProtocolDesigner   % design the experiment
 epsych.RunExpt            % run the session
 ```
 
-This wiki has **two paths**. Pick the one that matches what you're here to do.
+![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.png)
+
+*An experiment moves left to right: the protocol is designed once, the session is configured and run daily, and the saved data is decoded and analyzed.*
+
+This wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
 
 ---
 
@@ -58,16 +62,11 @@ You write MATLAB code against the framework: new hardware backends, trial select
 
 ## How the pieces fit
 
-```mermaid
-flowchart LR
-    PD["epsych.ProtocolDesigner<br/>(.eprot files)"] --> RE["epsych.RunExpt<br/>(session GUI, .ecfg)"]
-    RE --> RT["epsych.Runtime<br/>(state, trials, events)"]
-    RT --> HW["hw.Interface backends<br/>(TDT RPvds, Software - stable)<br/>(Teensy, Bpod, Intan RHX - in development)"]
-    RT -- "NewTrial / NewData events" --> AN["GUIs & analysis<br/>(BoxGUI, psychophysics.*)"]
-    SG["stimgen submodule<br/>(stimuli & calibration)"] -. "stimbridge" .-> RT
-```
+![The GUI layer sits on the EPsych core, stimgen, and psychophysics packages, which all reach hardware through the single hw.Interface contract](images/architecture-diagram.png)
 
-A protocol (designed once) declares the hardware, parameters, and trial structure. A session (run daily) loads that protocol, connects the hardware, and steps through trials on a MATLAB timer, broadcasting events that GUIs and analysis objects subscribe to.
+*The GUIs drive the core; the core reaches every rig through one backend contract. Stimulus generation lives in the separate [stimgen](https://github.com/dstolz/stimgen) submodule and is wired in through the `stimbridge` seam — see [[Stimgen-Integration]]. Backend maturity varies: TDT and the software shim are stable, Teensy / Bpod / Intan RHX are 🚧 under development.*
+
+A protocol (designed once) declares the hardware, parameters, and trial structure. A session (run daily) loads that protocol, connects the hardware, and steps through trials on a MATLAB timer, broadcasting `NewTrial` / `NewData` / `ModeChange` events that GUIs and analysis objects subscribe to rather than polling ([[Runtime-and-Events]]).
 
 ![The Protocol Designer](images/ProtocolDesigner.png)
 

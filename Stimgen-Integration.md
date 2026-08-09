@@ -1,4 +1,4 @@
-# Stimgen Integration
+# <img src="images/icons/stimulus-generation.svg" width="26" height="26" alt=""> Stimgen Integration
 
 How EPsych integrates the independent `stimgen` stimulus-generation package: the submodule boundary, the two abstract contracts EPsych implements in `obj/+stimbridge/`, and the release discipline that keeps the seam verifiable. This page is for developers working on either side of the boundary; for the user-facing view of stimuli and speaker calibration see [[Stimuli-and-Calibration]].
 

@@ -1,4 +1,4 @@
-# Installation and Setup
+# <img src="images/icons/install.svg" width="26" height="26" alt=""> Installation and Setup
 
 This page walks you through installing EPsych v2 on a Windows MATLAB workstation, from cloning the repository to validating that the main GUIs open. It is written for experimenters setting up a new rig or analysis machine.
 

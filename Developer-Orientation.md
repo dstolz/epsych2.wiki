@@ -2,6 +2,10 @@
 
 This page is the entry point for programmers who want to extend or modify EPsych — where functionality lives, how the major pieces relate, and what to read next. If you only want to *run* experiments, start with [[Quick-Start]] and [[Running-a-Session]] instead.
 
+![The GUI layer sits on the EPsych core, stimgen, and psychophysics packages, which all reach hardware through the single hw.Interface contract](images/architecture-diagram.png)
+
+*The layer map. Most extension work lands in exactly one band: a new backend in `hw.Interface` ([[Writing-a-Hardware-Backend]]), a new analysis class in `psychophysics` ([[Psychophysics-Framework]]), a new stimulus in the stimgen submodule ([[Stimgen-Integration]]), or a new GUI on top ([[GUI-Framework-Internals]]).*
+
 ## The key architectural fact
 
 EPsych is **not a greenfield framework** with one centralized abstraction. It is an evolved, actively used laboratory toolbox that combines:

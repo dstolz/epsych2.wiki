@@ -1,4 +1,4 @@
-# Data and Save Functions
+# <img src="images/icons/data-saving.svg" width="26" height="26" alt=""> Data and Save Functions
 
 What EPsych saves during and after a session, how to read the per-trial data structure, how to decode trial outcomes, and how to substitute your lab's own save function. Written for experimenters analyzing their data or customizing how it is stored.
 

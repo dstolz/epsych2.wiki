@@ -1,4 +1,4 @@
-# Trial Selectors
+# <img src="images/icons/trial-selection.svg" width="26" height="26" alt=""> Trial Selectors
 
 How EPsych decides which trial to present next: the abstract `epsych.TrialSelector` contract, the built-in balancing selector, and a walkthrough of a full closed-loop implementation. This page is for backend programmers writing custom (typically adaptive) trial selection logic.
 
