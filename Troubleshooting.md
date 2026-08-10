@@ -42,15 +42,19 @@ Full reference: [RunExpt_SelfTest.md](https://github.com/dstolz/epsych2/blob/mas
 
 ## Reading the logs
 
-All EPsych messages go through `vprintf`, which timestamps each message, filters console output by verbosity, and writes everything to a daily log file:
+All EPsych messages go through `vprintf` — now a thin façade over the `obj/+eplog/` package, which timestamps each message, filters console output by verbosity, and writes everything to a daily log file:
 
 ```text
-<epsych root>\.error_logs\error_log_ddmmmyyyy.txt
+<epsych root>\.error_logs\error_log_ddMMMyyyy.txt      % e.g. error_log_09Aug2026.txt
 ```
+
+That path is the default; the directory is configurable in **Customize → Customize... → Error Log Path** (it must be absolute).
+
+The quickest way to the file is **Help → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `eplog.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
 
 Each log entry includes the timestamp, the calling function, and the line number — so the log reconstructs what happened even when the console showed nothing. Caught exceptions are logged with identifier, message, and the full stack.
 
-**stimgen logs separately.** The stimulus-generation submodule writes its own logs to `fullfile(tempdir, 'stimgen_error_logs')`, not to `.error_logs\`. If a stimulus problem leaves nothing in the EPsych log, look there.
+**stimgen messages land in the same log.** `epsych_startup` installs `stimbridge.LogBridge`, so messages from the stimulus-generation submodule are routed into the EPsych session log, attributed to their own stimgen call sites. Only when stimgen runs standalone — without an EPsych host — does it fall back to `fullfile(tempdir, 'stimgen_error_logs')`. Self-Test check A4 round-trips a marker through `stimgen.util.vprintf` to prove the bridge works end to end; if it warns that no bridge is installed, that fallback directory is where the stimulus messages went.
 
 ### Verbosity levels
 
@@ -58,7 +62,7 @@ Console output is gated by the global `GVerbosity`:
 
 ```matlab
 global GVerbosity
-GVerbosity = 3;    % show everything
+GVerbosity = 4;    % show everything
 ```
 
 | Level | Meaning |
@@ -67,7 +71,10 @@ GVerbosity = 3;    % show everything
 | 0 | Critical, high-priority messages |
 | 1 | General information (the default) |
 | 2 | Detailed debugging |
-| 3 | Very verbose debugging |
+| 3 | Verbose — detailed process tracing |
+| 4 | Trace — per-trial detail |
+
+In the session window, `Ctrl+0` through `Ctrl+4` set the level directly.
 
 The Self-Test window has its own **Verbosity** dropdown that forces a level for the duration of a run (level 3 is its default) and restores yours afterwards. Self-test details are always logged regardless of verbosity.
 
@@ -139,7 +146,7 @@ File issues at [https://github.com/dstolz/epsych2/issues](https://github.com/dst
    disp(E.meta)
    ```
 
-2. **The daily log** from `.error_logs\` (and `tempdir\stimgen_error_logs` if stimulus-related). Set `GVerbosity = 3` and reproduce the problem first, so the log has detail.
+2. **The daily log** — grab it with **Help → Open Current Error Log**, which flushes the logger first. Stimgen messages are in the same file. Set `GVerbosity = 3` (or 4) and reproduce the problem before collecting it, so the log has detail.
 3. **A Self-Test report** — **Save Report...** writes it beside the daily log; **Copy Report** puts it on the clipboard.
 4. What you did, what you expected, and what happened instead.
 
@@ -148,4 +155,4 @@ File issues at [https://github.com/dstolz/epsych2/issues](https://github.com/dst
 - [[Installation-and-Setup]] — clean install and validation steps
 - [[Running-a-Session]] — the session GUI the Self-Test binds to
 - [[Writing-a-Hardware-Backend]] — the `hw.Interface.selfTest` hook backends implement
-- [vprintf reference](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md)
+- [vprintf reference](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md) and the [eplog logging package](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md) behind it

@@ -6,7 +6,7 @@ Sources: [epsych_TrialLifecycle.md](https://github.com/dstolz/epsych2/blob/maste
 
 ## The two structs that drive the loop
 
-**`RUNTIME.TRIALS(i)`** — per-subject state, built by `ep_TimerFcn_Start` from the compiled protocol ([[Protocol-Internals]]): `parameters` (`hw.Parameter` array, one per trial column), `trials` (cell matrix, rows = conditions), `writeparams`/`writeParamIdx` (writable-column mapping), `selector` (an `epsych.TrialSelector`), `TrialIndex` (completed-trial counter), `NextTrialID` (row to dispatch next), `DATA` (per-trial results), `FORCE_TRIAL` and `RECOMPILE_REQUESTED` (operator flags), plus `Subject`, `BoxID`, `DataFilename`.
+**`RUNTIME.TRIALS(i)`** — per-subject state, built by `ep_TimerFcn_Start` from the compiled protocol ([[Protocol-Internals]]): `parameters` (`hw.Parameter` array, one per trial column), `trials` (cell matrix, rows = conditions), `writeparams`/`writeParamIdx` (writable-column mapping), `selector` (an `epsych.TrialSelector`), `TrialIndex` (completed-trial counter), `NextTrialID` (row to dispatch next), `DATA` (per-trial results), `FORCE_TRIAL` and `RECOMPILE_REQUESTED` (operator flags), `protocol` (the `epsych.Protocol` handle the safe-boundary recompile operates on), plus `Subject`, `BoxID`, `DataFilename`.
 
 **`RUNTIME.CORE(i)`** — cached handles to the three mandatory trigger parameters, resolved once by `resolveCoreParameters` using the naming pattern `x_<Trigger>_<BoxID>`: `NewTrial` (start pulse), `ResetTrig` (reset pulse), `TrialComplete` (polled each tick). Missing triggers raise an error at startup.
 
@@ -85,7 +85,7 @@ When the trial is over:
 
 ## Session stop (`ep_TimerFcn_Stop`)
 
-Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, and deletes `RUNTIME.HELPER`. The recovery `.mat` stays on disk; consolidating and writing the final data file is the job of the configured save function (default `ep_SaveDataFcn`), invoked by RunExpt after the run — see [[Data-and-Save-Functions]].
+Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`, and flushes the logger so the run's log is on disk by the time the operator goes looking for it. The recovery `.mat` stays on disk; consolidating and writing the final data file is the job of the configured save function (default `ep_SaveDataFcn`), invoked by RunExpt after the run — see [[Data-and-Save-Functions]].
 
 ## Where paradigm code hooks in
 

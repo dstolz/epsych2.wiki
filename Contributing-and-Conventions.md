@@ -19,7 +19,7 @@ Coding standards, testing practice, and git workflow for EPsych v2 contributors.
 
 ## Messaging: vprintf, not fprintf
 
-All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m), which timestamps, filters against the global `GVerbosity`, and writes every message to a daily log at `.error_logs/error_log_ddmmmyyyy.txt` under the repository root.
+All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m). It is a thin façade: it checks the verbosity gate, parses the legacy calling convention, and hands one record to `eplog.Logger`, which timestamps it, attributes it to the calling function, and dispatches it to the console and to a daily log file. That log defaults to `.error_logs/error_log_ddMMMyyyy.txt` under the repository root, but the directory is configurable (**Customize → Customize... → Error Log Path**, or `eplog.setLogDir`), so never rebuild the path by hand — `eplog.Logger.instance().LogFile` names the current file.
 
 ```matlab
 vprintf(verbose_level, msg, ...)        % normal
@@ -27,7 +27,15 @@ vprintf(verbose_level, 1, msg, ...)     % second arg 1 = print to error stream
 vprintf(0, 1, ME)                       % log an MException (id, message, stack)
 ```
 
-Levels: `-1` log only (no console), `0` critical/user-facing, `1` general info, `2` debug, `3` verbose (some files use `4` for trace). **Never end a message with `\n`** — `vprintf` appends the newline itself. It is not for partial-line output, and its stack inspection plus file I/O make high-frequency calls unsuitable for timing-critical paths. Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md).
+Levels: `-1` log only (no console), `0` critical/user-facing, `1` general info, `2` debug, `3` verbose (detailed process tracing), `4` trace (per-trial detail).
+
+Three rules worth internalizing:
+
+- **Never end a message with `\n`.** Each record is its own line, and a trailing newline is stripped. `vprintf` is not for partial-line output.
+- **Format policy depends on arity.** With values, the message is a printf format string; with *no* values it is literal text. So pass runtime-built strings — `ME.message`, file paths, tool output — as the whole message, and `%` and backslashes survive intact.
+- **Don't pre-guard on cost.** The gate is the first thing `vprintf` does, which makes a suppressed message about a microsecond — cheap enough for the trial timer. Guard with [`visenabled(level)`](https://github.com/dstolz/epsych2/blob/master/helpers/visenabled.m) only when building the *arguments* is genuinely expensive.
+
+Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), and [eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md) for the package behind it (sinks, rotation, caller attribution).
 
 ## Error handling
 
@@ -80,7 +88,7 @@ There is **no formal automated test suite**. Validation is layered:
 
 Short pointers; each target page has the full walkthrough.
 
-**A hardware backend** — subclass `hw.Interface` in `obj/+hw/@YourBackend/`; implement `setup_interface`, `close_interface`, `connect`, `get_parameter`, `set_parameter`, `trigger`, dependent `IsConnected`, and static `getCreationSpec()`. Note: three hardcoded registries outside the class folder must also be edited — omitting `Protocol.createInterfaceFromStruct_` fails *silently*, reloading saved protocols as `hw.Software` stubs. See [[Writing-a-Hardware-Backend]] and [documentation/hw/hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
+**A hardware backend** — subclass `hw.Interface` in `obj/+hw/@YourBackend/`; implement `setup_interface`, `close_interface`, `connect`, `get_parameter`, `set_parameter`, `trigger`, dependent `IsConnected`, and static `getCreationSpec()`. Note: four hardcoded registries outside the class folder must also be edited — omitting `Protocol.createInterfaceFromStruct_` fails *silently*, reloading saved protocols as `hw.Software` stubs. See [[Writing-a-Hardware-Backend]] and [documentation/hw/hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
 
 **A stimulus type** — subclass `stimgen.StimType` *in the stimgen repo* (`obj/stimgen/+stimgen/`); implement `update_signal()` plus the `IsMultiObj`/`CalibrationType`/`Normalization` properties; the base handles gating, normalization, and calibration. Test via `stimgen.StimPlayer`. See [[Stimgen-Integration]].
 

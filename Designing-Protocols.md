@@ -43,7 +43,7 @@ Choose the destination with **Add To Interface** and **Module** above the table,
 | --- | --- |
 | `Name` | Parameter name |
 | `Type` | Float, Integer, Boolean, Buffer, Coefficient Buffer, String, File, StimType, or Undefined — see [Parameter types](#parameter-types) |
-| `Expression` | Optional formula for numeric/boolean types |
+| `Expression` | Optional formula. On numeric and boolean parameters it computes the value; on String and StimType parameters it instead picks *which item* in the list to use |
 | `Value` | The parameter's value(s) |
 | `Min` / `Max` | Numeric limits; out-of-range writes are clamped |
 | `Random` | Randomize values (requires finite Min and Max) |
@@ -74,12 +74,12 @@ Change a type from the `Type` dropdown, or from **Parameter → Change Selected 
 | `Boolean` | `true`/`false`; also the only type that can be a `Trigger` | Checkbox in the `Value` cell | ✅ | Min/Max forced to `[0, 1]` |
 | `Buffer` | Numeric array (a hardware data buffer) | Read from hardware; not hand-edited | ❌ | ❌ |
 | `Coefficient Buffer` | Numeric array (filter coefficients) | Dedicated editor — paste or import | ❌ | ❌ |
-| `String` | One string, or a list of strings | Dedicated editor, or the `Value` cell | ❌ | ❌ |
+| `String` | One string, or a list of strings | Dedicated editor, or the `Value` cell | ✅ (selects an index) | ❌ |
 | `File` | One or more file paths | File picker via **Edit Selected Value** | ❌ | ❌ |
-| `StimType` | `stimgen.StimType` stimulus objects | StimPlayer bank editor | ❌ | Random picks among levels |
+| `StimType` | `stimgen.StimType` stimulus objects | StimPlayer bank editor | ✅ (selects an index) | Random picks among levels |
 | `Undefined` | Placeholder; value resets to `0` | — | ❌ | ❌ |
 
-Two rules cut across the whole table. **Expressions** are accepted only on Float, Integer, and Boolean parameters that are not triggers — switching a parameter with an expression to any other type silently clears the expression and says so in the status line. **Min/Max clamping and `Random`** are numeric ideas: String, File, and StimType values skip the range check entirely, so leaving `Min`/`Max` at their defaults on those rows is harmless.
+Two rules cut across the whole table. **Expressions** are accepted on Float, Integer, Boolean, String, and StimType parameters that are not triggers — but they mean different things: on the numeric and boolean types the expression *computes the value*, while on String and StimType it returns a 1-based *index into the item list*. Switching a parameter to a type that supports no expression at all clears it and says so in the status line; switching between a value-computing type and an index-selecting type keeps the expression text and reports that its meaning changed. **Min/Max clamping and `Random`** are numeric ideas: String, File, and StimType values skip the range check entirely, so leaving `Min`/`Max` at their defaults on those rows is harmless.
 
 Changing type is a value-changing edit. Numeric conversions round or recast in place; a switch to String, File, Coefficient Buffer, or StimType opens that type's editor immediately, and cancelling the editor puts the old type and old values back. Values that cannot be carried into the new type are cleared rather than mangled — compile afterwards and check the preview.
 
@@ -90,6 +90,8 @@ Strings are the type to reach for when a trial needs a label rather than a numbe
 Use **Edit Selected Value** for the full editor. It takes **one value per line** — a single line stores a scalar string, several lines store a string array, and each line becomes one trial level. The `Value` cell also accepts direct edits, where semicolons separate the entries.
 
 Because a multi-line String parameter is a genuine multi-level parameter, it joins the cross-product like any numeric parameter would. Three strings crossed with four frequencies gives twelve conditions.
+
+That changes if you give the parameter an **Expression**. The list then becomes a lookup table rather than a set of trial levels — the expression picks which entry to use on each trial — so the parameter contributes a single placeholder column to the compile instead of multiplying it. The same three strings crossed with four frequencies then gives four trials, not twelve.
 
 ### File
 
@@ -113,13 +115,12 @@ A `StimType` parameter stores actual `stimgen.StimType` stimulus objects as its 
 
 Three constraints are worth knowing up front:
 
-- **`hw.Software` only.** StimType is not a hardware parameter. Assigning it to a parameter on a hardware-backed module raises `hw:Parameter:StimTypeRequiresSoftware`. Put StimType parameters on the default Software interface.
-- **Values are never written to hardware.** Where a Float parameter is pushed to the interface on every write, a StimType value is only stored. Your trial function, custom GUI, or save function reads the object out of the trial and does something with it — renders it, hands it to a `stimgen.StimPlayer`, or writes its waveform to a buffer.
+- **Any backend, not just `hw.Software`.** StimType parameters used to be restricted to the software interface; they are now supported on every backend, and are written like any other type — `set_parameter` receives the `stimgen.StimType` object itself. What the backend does with it varies: `hw.TDT_RPcox` writes the generated waveform to the parameter's RPvds tag at the module's sample rate, while the others log it and keep it host-side for your trial function, custom GUI, or save function to use.
 - **stimgen must be checked out.** `obj/stimgen` is a git submodule. Without it, MATLAB cannot resolve the class and substitutes a placeholder struct when loading a saved protocol — quietly, without an error. `epsych_startup` warns when the submodule is missing; heed it. See [[Stimgen-Integration]].
 
 To edit the levels, double-click the `Value` cell (or use **Edit Selected Value**). The designer opens a `stimgen.StimPlayer` window alongside a small companion dialog. Build the stimulus set in StimPlayer — add, configure, audition — or click **Load Saved Bank...** to pull in a saved `.spl` bank, then click **Apply Current Bank**. Every stimulus in the bank becomes one trial level of the parameter, in bank order. The companion dialog stays open while you work, and **Cancel** leaves the parameter untouched.
 
-The `Value` column then shows the stimuli's `DisplayName`s separated by semicolons. A StimType parameter with several levels expands the trial table exactly like any other multi-valued parameter, so `Random` on a StimType row means "pick uniformly among these stimuli" rather than "draw a number in `[Min, Max]`".
+The `Value` column then shows the stimuli's `DisplayName`s separated by semicolons. A StimType parameter with several levels expands the trial table exactly like any other multi-valued parameter, so `Random` on a StimType row means "pick uniformly among these stimuli" rather than "draw a number in `[Min, Max]`" — unless the parameter carries an **Expression**, in which case the bank is a lookup table the expression indexes into and the trial count is unaffected.
 
 ### Undefined
 
@@ -142,10 +143,12 @@ Use pairing whenever values belong together (e.g., a stimulus file and its level
 
 The **Expression** column lets a numeric or boolean parameter be calculated from others instead of entered manually — e.g. `amplitude * 2` or `baseISI + 50`. Expressions can reference sibling parameters by bare name, parameters elsewhere as `Module.Parameter`, and either form with a `.Min`, `.Max`, `.Value`, or `.Values` suffix. A failing expression highlights the row and reports the error in the message area.
 
+**On String and StimType parameters an expression selects rather than computes.** The result is a 1-based index into the parameter's item list, so `TrialType + 1` picks the second cue when `TrialType` is 1. Two constraints follow from that: the result must be a whole number, and it must land inside the list. Wrap a fractional result in `round()` or `fix()`, and clamp a possibly-out-of-range one with `min(max(expr,1),n)`; otherwise the parameter raises `hw:Parameter:IndexExpressionNotInteger` or `…OutOfRange`. `hw.Parameter.expressionSelectsIndex` is the single predicate that decides which of the two meanings applies.
+
 Two tools help you check derived values:
 
 - **Protocol → Plot Parameter Dependencies...** (`Ctrl+Shift+G`) draws a graph of which parameters are calculated from which, with each expression annotated on the arrows that feed it. Color coding flags problems: red stars for broken expressions, red arrows for circular references, orange arrows where an expression uses the *previous* trial's value.
-- **Check Calculations...** (`Ctrl+Shift+K`) gives the full per-parameter report, including parameters the graph omits.
+- **Check Calculations...** (`Ctrl+Shift+K`) gives the full per-parameter report, including parameters the graph omits. Its **Inputs** panel is an editable `Variable | Values | Note` table: set a variable's **Values** cell to a scalar or a vector (`500`, `[0.5 1 2]`, `100:100:1000`) and every combination is simulated, so you can see what a formula does across the range it will actually meet at runtime rather than at one point.
 
 ## Protocol options
 

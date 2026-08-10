@@ -78,9 +78,11 @@ obj.Module(end+1) = M;
 
 For hand-authored shims, `M.add_parameter(name, value, ...)` creates and appends in one step.
 
-Conventions to honor so the shipped GUIs behave consistently: `!` prefix marks a trigger (`P.isTrigger = P.Name(1) == '!'`); `_`/`~` (Synapse) or `_~#%` (RPcox) mark hidden parameters. Map backend types onto the `hw.Parameter` `Type` vocabulary (`Float`, `Integer`, `Boolean`, `Buffer`, `Coefficient Buffer`, `String`, `Undefined`) once, in `setup_interface`. Runtime-critical triggers must use `Access='Any'`, not `'Write'` — runtime lookups filter on `'Read'` access and would never find them.
+Conventions to honor so the shipped GUIs behave consistently: `!` prefix marks a trigger (`P.isTrigger = P.Name(1) == '!'`); `_`/`~` (Synapse) or `_~#%` (RPcox) mark hidden parameters. Map backend types onto the `hw.Parameter` `Type` vocabulary (`Float`, `Integer`, `Boolean`, `Buffer`, `Coefficient Buffer`, `String`, `File`, `StimType`, `Undefined`) once, in `setup_interface`. Runtime-critical triggers must use `Access='Any'`, not `'Write'` — runtime lookups filter on `'Read'` access and would never find them.
 
 Also implement `mode` translation to/from `hw.DeviceState` (a `set.mode`/`get.mode` pair), keep `trigger()` as an explicit pulse (write 1, `pause(0.001)`, write 0) separate from ordinary writes, and make `close_interface()` idle the hardware then release the backend handle. `set_parameter`/`get_parameter` must accept either names or `hw.Parameter` handles, and `get_parameter` must preserve requested name order.
+
+**Handle stimulus values.** Since StimType parameters became available on every backend, `set_parameter` can be handed a `stimgen.StimType` object — and it will be, from inside the trial dispatch loop, where `double(stim)` and `string(stim)` both throw. Test for it first with `hw.Interface.isStimulusValue(v)`, then either render it with `hw.Interface.stimulusPayload(v, P(i).Module.Fs)` (which reconciles the sample rate for you) or log it and return `true` if your hardware has nothing to do with a waveform.
 
 Optionally override `canReadHardwareParameters`/`readHardwareParameters` (enables the designer's **Read HW Params** button without connecting) and `selfTest` (pre-flight diagnostics). Route setup-time discovery and the on-demand read through one shared populate helper, as both TDT backends and `hw.Teensy` (`populateModuleParametersFromDescriptor`) do.
 
@@ -144,6 +146,7 @@ That final `class(...)` check is the regression test for the registration table 
 - `Type`, `Access`, `Min`, `Max`, `Visible`, `isArray` populated where the backend exposes them
 - `mode` round-trips through `hw.DeviceState`; never fabricate `Idle` on a flaky read
 - `trigger`/`set_parameter`/`get_parameter` accept names or handles; `get_parameter` preserves order
+- `set_parameter` tests `hw.Interface.isStimulusValue` before coercing, so a StimType write cannot throw inside the trial loop
 - `close_interface()` idles hardware and releases handles
 - `getCreationSpec()` returns a complete `hw.InterfaceSpec`
 - **All four registry sites edited; save/load round trip verified**

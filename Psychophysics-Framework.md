@@ -113,4 +113,4 @@ Offline mode accepts a string field name for `Parameter`, and tolerates fields s
 - `gui.History` and `gui.ParameterScatter` take a psychophysics object and subscribe to its `Helper.NewData`.
 - `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
 - `gui.StaircaseTraining` builds on `psychophysics.Staircase` for the operator-facing training workflow ([[Training-and-Online-Analysis]]).
-- All `Psych` properties are `SetObservable`, so widgets can also react to `PostSet` events (e.g. on `Results`).
+- The base class's `Parameter`, `StimulusTrialType`, `CatchTrialType`, `Bits`, and `BitColors` are `SetObservable`, so widgets can react to their `PostSet` events. `Results` is *not* among them — it is declared `SetAccess = protected` and emits no `PostSet`, so listen for the data-update notification instead.

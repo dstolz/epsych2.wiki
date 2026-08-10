@@ -89,7 +89,7 @@ Verified against the package directory:
 | `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
 | `@Parameter_Monitor` | Timer-driven polling display (table/graphical/text) |
 | `@Performance` | Session performance table |
-| `@PhaseSelector` | Phase/parameter-file selection widget ([[Parameter-Files-and-Phases]]) |
+| `@PhaseSelector` | Phase selection widget — a phase is a protocol file (`.eprot`); legacy JSON parameter snapshots load but are no longer written ([[Parameter-Files-and-Phases]]) |
 | `@PsychPlot` | Psychometric plot fed by `psychophysics.Detection` |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |
 | `@SlidingWindowPerformancePlot` | Windowed performance-over-time plot |

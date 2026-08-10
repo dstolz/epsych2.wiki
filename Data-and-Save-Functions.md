@@ -110,6 +110,7 @@ Copy it as a starting point for your own lab conventions (directory layout, file
 
 ## See also
 
+- [documentation/examples/Detection_Task_5_Data.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_5_Data.md) — a runnable worked example of everything on this page: [`explore_saved_data.m`](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/explore_saved_data.m) loads a session `.mat`, decodes `RespCode` through `epsych.BitMask`, and computes hit rate, false-alarm rate, and d′ per level
 - [[Trial-Lifecycle]] — when in the trial loop data is collected and appended
 - [[Psychophysics-Framework]] — offline analysis with the Detection/Staircase classes
 - [[Running-a-Session]] — the session GUI where saving is triggered

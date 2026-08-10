@@ -65,7 +65,7 @@ epsych.RunExpt
 ```
 
 1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
-2. Click **Add Subject**. Fill in the subject information (including BoxID), then choose the subject's protocol file (`*.eprot`) when prompted.
+2. Click **Add Subject** on the toolbar (the person with a green plus). Fill in the subject information (including BoxID), then choose the subject's protocol file (`*.eprot`) when prompted.
 3. The subject appears as a row in the table with its BoxID, name, and protocol.
 
 ![The RunExpt session window with two subjects](images/RunExpt.png)
@@ -76,7 +76,7 @@ Subject names must be unique within a session. You can add multiple subjects, ea
 
 ## 4. Preview the trials
 
-Select the subject's row and click **View Trials**. This shows the compiled trial list exactly as the runtime will use it — the same sanity check as the designer's Compiled Preview, but on the protocol the session actually loaded. Do this before every first run of a new or edited protocol.
+Right-click the subject's row and choose **View Trials**. This shows the compiled trial list exactly as the runtime will use it — the same sanity check as the designer's Compiled Preview, but on the protocol the session actually loaded. Do this before every first run of a new or edited protocol.
 
 For a deeper pre-flight, run the Self-Test: **Help → Run Self-Test...** (`Ctrl+D`). It compiles the protocol, exercises the trial selector, probes data paths, and reports pass/fail per check with remedies. See [[Running-a-Session]].
 
@@ -87,7 +87,7 @@ For a deeper pre-flight, run the Self-Test: **Help → Run Self-Test...** (`Ctrl
 
 When you click either, RunExpt validates and (if needed) compiles each subject's protocol, connects the hardware interfaces defined in the protocol, starts the trial timer, and launches the behavior GUI if one is configured. During the session, use **Pause** if needed, and **Stop** to end it.
 
-After **Stop**, click **Save Data** — the default saving function prompts once per subject for an output `.mat` file. Every trial was also appended to a crash-recovery file during the session, so a mid-session failure loses at most the in-progress trial.
+After **Stop**, click **Save Data** on the toolbar — the default saving function prompts once per subject for an output `.mat` file. Every trial was also appended to a crash-recovery file during the session, so a mid-session failure loses at most the in-progress trial.
 
 ## 6. Save the session config
 
@@ -101,7 +101,8 @@ epsych.RunExpt("C:\path\to\mySession.ecfg")
 
 The repository ships demo assets in [examples/](https://github.com/dstolz/epsych2/tree/master/examples):
 
-- [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols and session configs (`StimGen.prot` / `StimGen.ecfg`) plus the RPvds circuits for TDT-based stimulus playback and calibration
+- [examples/detection_task/](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — a complete simulated Go/No-Go tone detection task that runs with **no hardware**: it builds its protocol in code (`create_detection_protocol.m`), supplies a custom trial selector and box GUI, runs a session (`run_detection_session.m`), and decodes the saved data (`explore_saved_data.m`). Walked through end to end in [Detection_Task_Walkthrough.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md) — the best next step after this page.
+- [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols and session configs (`StimGen.prot` / `StimGen.ecfg`, plus the newer `StimGen_TDTCalibration.eprot`) and the RPvds circuits for TDT-based stimulus playback and calibration
 - [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui) — a template box GUI (`ExampleBoxGUI.m`) and a `run_example.m` driver; see [[Building-a-Box-GUI]]
 
 ## Where to go next

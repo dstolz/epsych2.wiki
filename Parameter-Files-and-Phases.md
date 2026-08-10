@@ -1,6 +1,6 @@
 # Parameter Files and Phases
 
-This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named JSON parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Box-GUI]].
+This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Box-GUI]].
 
 ## Parameters in a running session
 
@@ -47,39 +47,27 @@ Right-click any display to choose which parameters are shown and in what order; 
 
 ## Phases: named parameter sets for training stages
 
-A **phase file** is a JSON snapshot of parameter values, saved under a name like `1_Shaping.json` or `3_Psychometric.json`. Phases let an operator move a subject between training stages — shaping → detection → psychometric testing — by loading a file, instead of editing the protocol or restarting the session. Because phases are plain JSON, they can be inspected and edited in any text editor.
+A **phase file** is a saved parameter set under a name like `1_Shaping.eprot` or `3_Psychometric.eprot`. Phases let an operator move a subject between training stages — shaping → detection → psychometric testing — by loading a file, instead of editing the protocol or restarting the session.
+
+A phase file *is* a protocol file. Saving a phase serializes the whole session protocol, so the file carries not just current values but design-time `Values` lists, `Expression`s, and trial options — which means a phase can change the trial structure, not only the numbers. It opens in `epsych.ProtocolDesigner` like any other `.eprot`.
+
+> **Legacy JSON.** Earlier versions wrote phases as JSON snapshots of parameter values. Those files are still discovered and loaded, but new saves are always `.eprot`.
 
 ### What is in a phase file
 
-Files are written by `epsych.Runtime.writeParametersJSON` (which the phase selector's Save button calls). The format is:
+The phase selector's **Save** button calls `epsych.Runtime.writeParametersProtocol`, which writes `RUNTIME.Protocol.toStruct()` into a MAT file with the `.eprot` extension.
 
-```json
-{
-  "Description": "Created on 08-Aug-2026 ...",
-  "Timestamp": "...",
-  "Parameters": [
-    {
-      "Name": "ITIDur",
-      "Value": 3,
-      "Min": 0, "Max": 100,
-      "isRandom": false,
-      "Type": "Float",
-      "ParentType": "TDT_RPcox",
-      "...": "further hw.Parameter fields"
-    }
-  ]
-}
-```
+On load, `epsych.Runtime.readParameters` normalizes either format and resolves each entry to the live parameter by `ParentType` (which interface type owned it) and `Name`. Entries with no match are skipped, so a phase file survives protocol changes gracefully.
 
-Each entry carries the writable fields of one `hw.Parameter` (name, value, bounds, randomization flag, callbacks stored as strings, etc.) plus `ParentType`, which records which interface type owned it so loading can match it back to the right interface. Trigger and invisible parameters are excluded from saves. On load (`epsych.Runtime.readParametersJSON`), each entry is resolved to the live parameter by `ParentType` and `Name`; entries with no match are skipped, so a phase file survives protocol changes gracefully. `epsych.Runtime.createTemplateJSON` writes a starter file showing the expected fields.
+The legacy JSON format stored one object per parameter — name, value, bounds, randomization flag, callbacks as strings, plus `ParentType` — and excluded trigger and invisible parameters. A protocol phase save has no such exclusion; it captures everything. `epsych.Runtime.createTemplateJSON` still writes a starter file in the old format if you need to hand-author one.
 
 ### Using the phase selector
 
-`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. All `*.json` files in the configured phase directory appear in the dropdown, named by filename.
+`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot`, `*.prot`, and legacy `*.json` files, each listed by filename.
 
 - **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
-- **Load** — apply the phase: values are written to the live parameters and synchronized into the trial table, so upcoming trials use them.
-- **Save** — snapshot the current parameter values to a new phase file (you are prompted for a name).
+- **Load** — apply the phase. Values are written to the live parameters and synchronized into the trial table so trials already dispatched use them, and a recompile is requested for the next safe trial boundary so the phase's *trial structure* takes effect too.
+- **Save** — write the current session protocol to a new phase file (you are prompted for a name).
 
 Typical workflow:
 
@@ -91,7 +79,7 @@ Loads are logged on the runtime (`RUNTIME.Phase`) with a timestamp and source pa
 ### Adding a phase selector to your GUI (builders)
 
 ```matlab
-ps = gui.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.json phase files
+ps = gui.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.eprot phase files
 ps.createGUI(parentContainer);               % dropdown + Load/Save buttons
 ```
 

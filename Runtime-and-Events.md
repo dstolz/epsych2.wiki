@@ -6,7 +6,7 @@ Sources: [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master
 
 ## epsych.Runtime: the state container
 
-`epsych.RunExpt` creates a fresh `epsych.Runtime` on each Run/Preview and hands it to every timer callback, GUI, and analysis object. It is a `handle & dynamicprops` class, so workflows can attach extra properties at runtime (e.g. `readParametersJSON` adds a `Phase` property logging which phase files were loaded).
+`epsych.RunExpt` creates a fresh `epsych.Runtime` on each Run/Preview and hands it to every timer callback, GUI, and analysis object. It is a `handle & dynamicprops` class, so workflows can attach extra properties at runtime (e.g. `readParameters` adds a `Phase` property logging which phase files were loaded).
 
 | Property | Meaning |
 |---|---|
@@ -52,8 +52,8 @@ stateDiagram-v2
 |---|---|---|
 | `TIMERfcn.Start` | [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m) | Called once with `(RUNTIME, CONFIG)`: builds `RUNTIME.TRIALS` from each subject's compiled protocol, creates the trial selector, creates the crash-recovery `.mat` file, selects trial #1. Assigning `TRIALS` then resolves `CORE` and dispatches the first trial. |
 | `TIMERfcn.RunTime` | [`ep_TimerFcn_RunTime`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m) | Called with `(RUNTIME)` every tick: polls `CORE(i).TrialComplete.Value`, collects data, appends to the recovery file, notifies the selector, fires `NewData`, selects the next trial, calls `dispatchNextTrial`. |
-| `TIMERfcn.Stop` | [`ep_TimerFcn_Stop`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m) | Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`. |
-| `TIMERfcn.Error` | [`ep_TimerFcn_Error`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Error.m) | Logs `RUNTIME.ERROR`, stops and deletes all timers, rethrows. |
+| `TIMERfcn.Stop` | [`ep_TimerFcn_Stop`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m) | Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`, flushes the logger. |
+| `TIMERfcn.Error` | [`ep_TimerFcn_Error`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Error.m) | Logs `RUNTIME.ERROR`, stops and deletes all timers, flushes the logger, rethrows. |
 
 A paradigm can substitute any of these with its own function of the same signature; keep the `RUNTIME` in/out contract intact.
 
@@ -115,9 +115,12 @@ P = RUNTIME.filter_parameters('Name', 'Stim', @contains);
 % Sync writable TRIALS.trials columns from live parameter values (GUI edits, phase loads)
 RUNTIME.updateTrialsFromParameters(RUNTIME.all_parameters(Access='All'));
 
-% Phase / parameter persistence
-RUNTIME.writeParametersJSON('phase_A.json');
-P = RUNTIME.readParametersJSON('phase_A.json');   % logs into dynamic RUNTIME.Phase
+% Phase / parameter persistence — a phase file is a protocol file
+RUNTIME.writeParametersProtocol('phase_A.eprot');
+P = RUNTIME.readParameters('phase_A.eprot');   % logs into dynamic RUNTIME.Phase
+
+% Legacy JSON phases still load; writeParametersJSON/readParametersJSON remain
+% for back-compat (readParametersJSON just forwards to readParameters)
 epsych.Runtime.createTemplateJSON('template.json');
 ```
 

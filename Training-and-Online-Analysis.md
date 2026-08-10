@@ -4,7 +4,7 @@ This page tours the tools an experimenter uses to train subjects and watch perfo
 
 ## How these tools stay live
 
-All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects (subclasses of `psychophysics.Psych`, such as `psychophysics.Detection` or `psychophysics.Staircase`) process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.
+All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects — `psychophysics.Psych` subclasses such as `psychophysics.Staircase`, plus `psychophysics.Detection`, which implements the same `Helper` contract without inheriting from `Psych` — process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.
 
 ## Staircase training: gui.StaircaseTraining
 
@@ -45,7 +45,7 @@ Reference: [eval_staircase_training_mode.md](https://github.com/dstolz/epsych2/b
 `gui.History` renders a trial-by-trial table that refreshes after every completed trial:
 
 - **Columns**: `Time` (relative to the first trial, `mm:ss`), `Response` (decoded outcome text), then any per-trial parameters you select (`ParametersOfInterest`).
-- **Rows** are colored by decoded response — by default green Hit, red Miss, blue CorrectReject, orange FalseAlarm, gray Abort — and shown newest-first. The order is chronological; note that `TrialID` is a schedule/condition identifier, *not* chronological order.
+- **Rows** are colored by decoded response and shown newest-first. The palette comes from the psychophysics object's `BitColors`: `psychophysics.Psych` subclasses default to saturated colors (green Hit, red Miss, blue CorrectReject, orange FalseAlarm, gray Abort), while `psychophysics.Detection` overrides them with a pastel set — which is what the screenshot below shows. The order is chronological; note that `TrialID` is a schedule/condition identifier, *not* chronological order.
 - **Sorting and rearranging**: click a column header to sort (numeric columns sort numerically), drag headers to reorder columns.
 - **Right-click menu**: show/hide parameter columns, reset sort, reset column order.
 - **Persistence**: column selection, order, and sort survive across MATLAB sessions, keyed to the hosting GUI.
@@ -59,7 +59,7 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 
 ![History, Performance, and PsychPlot side by side](images/OnlineAnalysis.png)
 
-*The three trial-outcome displays after 150 trials of the [detection example](https://github.com/dstolz/epsych2/tree/master/examples/detection_task), all fed from the same session. `gui.History` is newest-first and colored by decoded response; `gui.Performance` tabulates d′ and hit rate per level; `gui.PsychPlot` draws the psychometric function those numbers describe.*
+*The three trial-outcome displays after 150 trials of the [detection example](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — walked through step by step in [Detection_Task_3_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_3_BoxGUI.md) — all fed from the same session. `gui.History` is newest-first and colored by decoded response; `gui.Performance` tabulates d′ and hit rate per level; `gui.PsychPlot` draws the psychometric function those numbers describe.*
 
 ## Performance and psychometric displays
 
@@ -86,12 +86,12 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 ## The psychophysics object behind the displays
 
-`gui.History`, `gui.Performance`, and `gui.PsychPlot` all take a **psychophysics object** as their data source — an instance of a `psychophysics.Psych` subclass such as `psychophysics.Detection` (hit rate, false-alarm rate, d') or `psychophysics.Staircase` (reversal detection and threshold estimation). In user terms:
+`gui.History`, `gui.Performance`, and `gui.PsychPlot` all take a **psychophysics object** as their data source — `psychophysics.Detection` (hit rate, false-alarm rate, d') or a `psychophysics.Psych` subclass such as `psychophysics.Staircase` (reversal detection and threshold estimation). Detection is deliberately not a `Psych` subclass; it owns its own `Helper` and broadcasts `NewData` itself, which is all the displays actually require. In user terms:
 
 - It subscribes to the runtime's `NewData` event and recomputes its results after every trial.
 - It re-broadcasts through its own `Helper`, which is what the display components listen to — so the displays always render *processed* results, never a half-updated state.
 - The same classes work offline: construct one from a saved `DATA` array to recompute the session's results after the fact.
-- `ExcludedTrials` lets you drop trials (by index or logical mask) from the analysis; changing it refreshes everything downstream.
+- On `psychophysics.Psych` subclasses, `ExcludedTrials` lets you drop trials (by index or logical mask) from the analysis; changing it refreshes everything downstream. `Detection` has no such property.
 
 In a `gui.BoxGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Box-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
 

@@ -10,7 +10,9 @@ Trial selection is a pluggable strategy object, not a runtime callback you edit.
 |---|---|---|
 | Run start | [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m) | `create(selectorConfig)` → `initialize(TRIALS)` → `setRuntime(RUNTIME, i)` → `selectNext(TRIALS)` for the first trial |
 | After each trial | [`ep_TimerFcn_RunTime`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m) | `onComplete(NextTrialID, data)` → `selectNext(TRIALS)` |
-| Operator recompile | `ep_TimerFcn_RunTime` | `onRecompile(TRIALS)` → `selectNext(TRIALS)` |
+| Recompile at a safe boundary | `ep_TimerFcn_RunTime` | `onRecompile(TRIALS)` → `selectNext(TRIALS)` |
+
+A recompile is requested by the operator, and also by loading a phase — a phase file is a protocol, so applying one can change the trial structure ([[Parameter-Files-and-Phases]]). Either way it lands at the next safe trial boundary, so `onRecompile` must expect to reconcile against a table it did not ask to have changed.
 
 `selectNext` returns a **row index into `TRIALS.trials`** (the compiled trials matrix). The runtime stores it in `TRIALS.NextTrialID` and dispatches that row's parameter values to hardware before the next trial. See [[Trial-Lifecycle]] for the full per-trial sequence.
 

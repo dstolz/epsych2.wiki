@@ -132,6 +132,7 @@ Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, 
 
 ## Going deeper
 
+- [documentation/examples/Detection_Task_3_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_3_BoxGUI.md) — a prose walkthrough of the worked subclass above, part of the end-to-end [Detection Task Walkthrough](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
 - [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md) — full API reference for the base class
 - [documentation/design/Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md) — the concepts underneath (parameters, controls, monitors, events, layout strategy), including the pre-BoxGUI hand-rolled pattern used by `cl_AppetitiveDetection_GUI_B`
 - [[GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work internally

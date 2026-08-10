@@ -34,6 +34,8 @@ To present a family of related stimuli (e.g., a frequency × level grid), assign
 stimgen.StimPlayer
 ```
 
+From a session window, **Utilities → Stimulus Player...** opens the same tool (and **Utilities → Stimulus Inspector...** opens `stimgen.StimInspector`). Launched that way it still opens *offline*, unattached to the session's hardware — it plays through the sound card, not the rig.
+
 ![stimgen.StimPlayer with a stimulus bank](images/StimPlayer.png)
 
 *The bank list is on the left; selecting an entry generates the property editor on the right from the stimulus class itself, and plots the current waveform above. The status bar reports whether hardware playback is available — here `HW: speaker preview only`, because no host was attached.*
@@ -49,7 +51,7 @@ Use it to:
 
 ## Why calibrate
 
-Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file** (legacy `.sgc` files can still be loaded); when a stimulus loads that file, requested dB SPL levels are converted to the correct drive voltages automatically.
+Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file**. Legacy `.sgc` files are *not* loadable — the engine rejects them with `stimgen:calibration:Engine:wrongFormat` and you must recalibrate. When a stimulus loads a `.esgc` file, requested dB SPL levels are converted to the correct drive voltages automatically.
 
 You need:
 
@@ -67,7 +69,7 @@ epsych.calibrate                        % opens with the host attached, no hardw
 epsych.calibrate('MyExperiment.eprot')  % loads the protocol, connects, sets Preview
 ```
 
-The same window is reachable from RunExpt's **View > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
+The same window is reachable from RunExpt's **Utilities > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
 
 ![The calibration GUI before hardware is attached](images/CalibrationGui.png)
 
@@ -112,7 +114,7 @@ Practical notes:
 
 - **Calibration buttons stay disabled** — the loaded protocol does not meet the hardware requirements; see the [CalibrationGui reference](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_CalibrationGui.md) for the interface contract.
 - **`noReferenceTone` error at Measure Reference** — the calibrator is off, not seated, or the microphone is not reaching the acquisition input. The software refuses to store a sensitivity derived from noise.
-- **Logs** — stimgen logs to `fullfile(tempdir,'stimgen_error_logs')`, not to EPsych's `.error_logs/`. Check both when diagnosing StimPlayer or calibration failures; the RunExpt self-test (see [[Troubleshooting]]) reports the stimgen log path.
+- **Logs** — stimgen's messages go into EPsych's own daily `.error_logs/` file, routed there by the log bridge `epsych_startup` installs, so a StimPlayer or calibration failure is diagnosed from the same log as everything else (**Help → Open Current Error Log**). Only standalone stimgen, with no EPsych host, falls back to `fullfile(tempdir,'stimgen_error_logs')` — and the RunExpt self-test says which of the two is in effect. See [[Troubleshooting]].
 
 ## See also
 

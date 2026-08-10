@@ -44,7 +44,7 @@ P = I.filter_parameters('Name', "Stim", testFcn=@contains);
 P = I.add_parameter('PulseWidth', 5, Unit='ms', Min=0, Max=50);
 ```
 
-`all_parameters` and `filter_parameters` exclude trigger and invisible parameters by default unless explicitly requested. `find_parameter` accepts char/string/cell input, preserves requested order, and returns empty (with a `vprintf` warning unless `silenceParameterNotFound=true`) when nothing matches.
+`all_parameters` excludes invisible parameters by default but *includes* triggers; `filter_parameters` excludes both unless explicitly requested. `find_parameter` accepts char/string/cell input, preserves requested order, and returns empty (with a `vprintf` warning unless `silenceParameterNotFound=true`) when nothing matches.
 
 Two optional hooks decline by default and are overridden by capable backends:
 
@@ -72,15 +72,15 @@ Source: [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/
 
 ### Value delegation
 
-Reading `p.Value` returns the locally stored value for `hw.Software` parents and otherwise calls `Parent.get_parameter(...)`. Writing `p.Value = x` runs a fixed pipeline:
+Reading `p.Value` returns the locally stored value when the parent is `hw.Software`, when the parent is not connected, or when the `Type` is `'StimType'`; otherwise it calls `Parent.get_parameter(...)`. Writing `p.Value = x` runs a fixed pipeline:
 
-1. Reject if `Access` is `'Read'` (write-only parameters read back as `NaN`)
+1. Throw `hw:Parameter:WriteAccessViolation` if `Access` is `'Read'` (write-only parameters read back as `NaN`)
 2. `PreUpdateFcn`
 3. Randomization when `isRandom` (requires finite `Min`/`Max`)
-4. **`Expression` evaluation** (if non-empty)
+4. **`Expression` evaluation** (if non-empty) — on `String` and `StimType` parameters the result is a 1-based index into `Values` rather than the value itself
 5. `EvaluatorFcn`
 6. Clamp numeric values into `[Min, Max]` (per-side via `BoundsInclusive`)
-7. `Parent.set_parameter(p, value)` — skipped for `'StimType'` values
+7. `Parent.set_parameter(p, value)` — for every type, `'StimType'` included; the backend receives the `stimgen.StimType` object
 8. `lastUpdated = now`, then `PostUpdateFcn`
 
 Each callback has a matching enable flag (`PreUpdateFcnEnabled`, `EvaluatorFcnEnabled`, `PostUpdateFcnEnabled`) and an args cell (`...FcnArgs`), so a callback can be disabled without clearing its handle.
@@ -88,7 +88,7 @@ Each callback has a matching enable flag (`PreUpdateFcnEnabled`, `EvaluatorFcnEn
 ### Metadata
 
 - `Access`: `'Read' | 'Write' | 'Any'` (legacy `'Read / Write'` normalizes to `'Any'`).
-- `Type`: `'Float' | 'Integer' | 'Boolean' | 'Buffer' | 'Coefficient Buffer' | 'String' | 'File' | 'StimType' | 'Undefined'`. `'StimType'` holds a `stimgen.StimType` object, is only supported on `hw.Software` parents, and is not pushed to hardware — see [[Stimgen-Integration]].
+- `Type`: `'Float' | 'Integer' | 'Boolean' | 'Buffer' | 'Coefficient Buffer' | 'String' | 'File' | 'StimType' | 'Undefined'`. `'StimType'` holds a `stimgen.StimType` object and is supported on every backend — the object itself is handed to `set_parameter`, and backends recognize it via `hw.Interface.isStimulusValue` / `hw.Interface.stimulusPayload`. See [[Stimgen-Integration]].
 - `FullName` (dependent) is `'ModuleName.ParamName'`; `validName` is a MATLAB-safe identifier derived from `Name`.
 - `isTrigger` marks event parameters; `p.Trigger()` delegates to `Parent.trigger(p)` and defaults `UpdateEveryTrial` to false.
 
@@ -107,7 +107,9 @@ attParam.Expression    = "SpeakerModule.Gain - 6";   % cross-module reference
 gainParam.Expression   = "Value * 0.5";              % transform the incoming value
 ```
 
-A multi-level parameter's expression is treated as a level generator already expanded by `compile()` and is *not* re-evaluated at runtime. Design-time checking lives in the Protocol Designer (**Check Calculations**, **Plot Parameter Dependencies**) and programmatically in `epsych.Protocol.analyzeExpressions()`, `dryRunExpressions()`, and `dependencyGraph()`; both share the runtime evaluator core (`hw.Parameter.resolveExpressionContext` / `evalExpressionInContext`), so previews cannot drift from runtime behavior.
+On `String` and `StimType` parameters the expression *selects* instead of computing: its result is a 1-based index into `Values`, which must be a whole number inside the list. `hw.Parameter.expressionSelectsIndex` is the predicate that decides which meaning applies, and `selectValueByIndex` raises `hw:Parameter:IndexExpressionNotInteger` / `…OutOfRange` when it does not.
+
+A multi-level parameter's expression is treated as a level generator already expanded by `compile()` and is *not* re-evaluated at runtime. `String` and `StimType` are exempt: their `Values` is an item list rather than a set of trial levels, so their expression stays live no matter how many items it holds. Design-time checking lives in the Protocol Designer (**Check Calculations**, **Plot Parameter Dependencies**) and programmatically in `epsych.Protocol.analyzeExpressions()`, `dryRunExpressions()`, and `dependencyGraph()`; both share the runtime evaluator core (`hw.Parameter.resolveExpressionContext` / `evalExpressionInContext`), so previews cannot drift from runtime behavior.
 
 Serialization: `toStruct` / `fromStruct` / `toJSON` round-trip everything including `Expression`; `Inf`/`NaN` bounds use string sentinels.
 

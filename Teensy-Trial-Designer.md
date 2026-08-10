@@ -18,6 +18,8 @@ The pieces you work with:
 
 ## Opening the designer
 
+From a running session, open it with **Utilities → Teensy Trial Designer...**. From the command line:
+
 ```matlab
 teensy.TrialDesigner
 teensy.TrialDesigner(teensy.Templates.get("GoNoGoDetection"))

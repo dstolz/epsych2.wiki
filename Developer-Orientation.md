@@ -27,13 +27,14 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 | [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX` 🚧, `Teensy` 🚧, `Bpod` 🚧, `Software`, `VlcRecorder`) |
 | [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BoxGUI` base for custom experiment GUIs |
 | [`obj/stimgen/`](https://github.com/dstolz/epsych2/tree/master/obj/stimgen) | Stimulus generation — a **git submodule** ([dstolz/stimgen](https://github.com/dstolz/stimgen)) with no dependency on EPsych; commit changes there, not here |
-| [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter` |
+| [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter`, `LogBridge` |
+| [`obj/+eplog/`](https://github.com/dstolz/epsych2/tree/master/obj/+eplog) | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf` |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
 | [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Syringe pump (`PumpCom`), motorized commutator (`NanoMotorControl`) |
 | [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base box GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
-| [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (verbosity-gated logging), `EPsychInfo`, trial-sequence generators, figure helpers |
+| [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
 | [`cl/`](https://github.com/dstolz/epsych2/tree/master/cl) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
 | [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Legacy protocol-authoring support (design now lives in `epsych.ProtocolDesigner`) |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
@@ -79,11 +80,11 @@ flowchart LR
 
 ## Conventions in five lines
 
-- Use `vprintf(level, msg, ...)` instead of `fprintf`; it auto-appends the newline and logs to `.error_logs/`.
+- Use `vprintf(level, msg, ...)` instead of `fprintf`; never end a message with `\n` (each record is its own line, and a trailing newline is stripped). It logs to `.error_logs/` through the `obj/+eplog/` package.
 - PascalCase classes, camelCase functions/variables, trailing underscore on private class members (`compile_internal` predates this; new code follows it, e.g. `resolveCompiledParameters_`).
 - One class per `@ClassName/` folder; methods may live in separate files.
 - Don't guard property access with `isprop`/`isfield`; use `try/catch` sparingly and log with `vprintf(0,1,ME)`.
-- Full list: [[Contributing-and-Conventions]] and [.github/copilot-instructions.md](https://github.com/dstolz/epsych2/blob/master/.github/copilot-instructions.md).
+- Full list: [[Contributing-and-Conventions]] and [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md) at the repository root.
 
 ## Guided reading order
 

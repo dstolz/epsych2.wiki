@@ -35,7 +35,7 @@ Design-time trial levels live on each parameter's `hw.Parameter.Values` (a set o
 `compile()` first runs `validate()`; any severity-2 issue blocks compilation (it logs the errors and returns without touching `COMPILED`). `compile_internal` then:
 
 1. Walks every interface → module → parameter, collecting parameters that are `Visible` and not `Access == 'Read'`. These become the trial-table columns, in encounter order.
-2. Seeds one column per parameter with its `Values`, and records each column's fully qualified name — bare `Name` on the Software interface, `Module.Param` elsewhere (`getCompiledParameterName_`).
+2. Seeds one column per parameter with its `Values`, and records each column's fully qualified name — bare `Name` on the Software interface, `Module.Param` elsewhere (`getCompiledParameterName_`). A `String` or `StimType` parameter carrying an `Expression` is the exception: its `Values` is a lookup table the expression indexes into rather than a set of levels, so it seeds a single placeholder and does not multiply the cross-product. The selected item is substituted when `dispatchNextTrial` writes the parameter.
 3. Calls `expand_cross_product`: unpaired columns are independent axes of an `ndgrid` cross-product; paired columns collapse into a single axis indexed together. The result is an M-by-N cell matrix, one row per unique condition.
 4. Asserts invariants — column count matches parameter count, no duplicate parameter names — and stamps the result.
 
@@ -87,5 +87,5 @@ This is one of the **hardcoded backend registries**: there is no reflection. If 
 ## How the pieces connect
 
 - `epsych.ProtocolDesigner` directly mutates a bound `Protocol` instance and drives interface creation through each backend's static `getCreationSpec()` ([[Designing-Protocols]]).
-- `epsych.Runtime` borrows `Interfaces` and consumes `COMPILED` at run start; it never re-reads the `.eprot` file mid-session except through the operator-recompile path ([[Runtime-and-Events]], [[Trial-Lifecycle]]).
+- `epsych.Runtime` borrows `Interfaces` and consumes `COMPILED` at run start, and holds the session `Protocol` handle that the safe-boundary recompile operates on. Two things reach that path mid-session: an operator recompile, and a phase load — `readParameters` reads an `.eprot` and requests a recompile, so a phase can change the trial structure and not merely the values ([[Runtime-and-Events]], [[Trial-Lifecycle]], [[Parameter-Files-and-Phases]]).
 - `Options.trialFunc` is the hook for pluggable trial selection ([[Trial-Selectors]]).

@@ -88,7 +88,7 @@ A protocol (designed once) declares the hardware, parameters, and trial structur
 
 ![The RunExpt session window](images/RunExpt.png)
 
-*`epsych.RunExpt` — one row per subject, transport controls, and a status bar that says what to do next. Opened every session.*
+*`epsych.RunExpt` — a toolbar of one-click actions, one row per subject, transport controls, and a status bar that says what to do next. Opened every session.*
 
 ## Facts at a glance
 
