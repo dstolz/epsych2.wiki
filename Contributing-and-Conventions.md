@@ -1,6 +1,6 @@
 # Contributing and Conventions
 
-Coding standards, testing practice, and git workflow for EPsych v2 contributors. Authoritative sources are [.github/copilot-instructions.md](https://github.com/dstolz/epsych2/blob/master/.github/copilot-instructions.md) and [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md); this page distills them for humans. For where things live, start at [[Developer-Orientation]].
+Coding standards, testing practice, and git workflow for EPsych v2 contributors. Authoritative source is [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md); this page distills them for humans. For where things live, start at [[Developer-Orientation]].
 
 ## MATLAB syntax targets
 
