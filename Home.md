@@ -58,6 +58,20 @@ You write MATLAB code against the framework: new hardware backends, trial select
 
 > 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`) and software-only (`hw.Software`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status.
 
+## 📄 Reference overviews
+
+Wiki mirrors of the repository's [documentation/overviews/](https://github.com/dstolz/epsych2/tree/master/documentation/overviews/) documents — the broader companions to the curated pages above. The repository copies are the authoritative versions.
+
+| Page | What it covers |
+|---|---|
+| [[Toolbox Overview\|Toolbox-Overview]] | Which tools matter first, organized by workflow rather than by folder |
+| [[Installation Guide\|Installation-Guide]] | Full setup reference: TDT software modes, validation sequence, common setup issues |
+| [[RunExpt GUI Overview\|RunExpt-GUI-Overview]] | Complete `epsych.RunExpt` reference: toolbar, menus, config files, customization, gotchas |
+| [[RunExpt Self-Test\|RunExpt-SelfTest]] | The pre-flight self-test: check groups, statuses, headless use, the `selfTest` backend hook |
+| [[Architecture Overview\|Architecture-Overview]] | Repository map for developers: packages, runtime flow, where to look when changing things |
+| [[Class Map\|Class-Map]] | Inheritance and runtime dependency maps of the major classes |
+| [[Commit History\|Commit-History-Overview]] | The project's development history, month by month, 2019–2026 |
+
 ---
 
 ## How the pieces fit
