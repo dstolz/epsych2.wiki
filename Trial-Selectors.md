@@ -116,7 +116,7 @@ obj.TrialCount(nextTrialID) = obj.TrialCount(nextTrialID) + 1;
 
 ## Reference custom implementation: `cl_AppetitiveStimDetect`
 
-[`cl/@cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m`](https://github.com/dstolz/epsych2/blob/master/cl/%40cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m) is the working example of closed-loop selection: an appetitive stimulus-detection task with a response-driven staircase on `Depth`, probabilistic catch trials, and a reminder-trial override. Configure with `P.setOption('trialFunc', 'cl_AppetitiveStimDetect')`.
+[`cl/TrialSelectors/@cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m`](https://github.com/dstolz/epsych2/blob/master/cl/TrialSelectors/%40cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m) is the working example of closed-loop selection: an appetitive stimulus-detection task with a response-driven staircase on `Depth`, probabilistic catch trials, and a reminder-trial override. Configure with `P.setOption('trialFunc', 'cl_AppetitiveStimDetect')`.
 
 The trials table categorizes rows with a `TrialType` write parameter: `0` = stimulus, `1` = catch, `2` = reminder. The selector always returns the *first* matching row for a category and instead varies the stimulus by editing the table.
 

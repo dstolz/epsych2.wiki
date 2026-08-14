@@ -8,10 +8,13 @@
 - [[Quick Start|Quick-Start]]
 - [[Designing Protocols|Designing-Protocols]]
 - [[Running a Session|Running-a-Session]]
+- [[Subjects and Projects|Subjects-and-Projects]] 🚧
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
 - [[Building a Box GUI|Building-a-Box-GUI]]
+- [[Box GUI Components|Box-GUI-Components]]
+- [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]]
 - [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]
 - [[Data and Save Functions|Data-and-Save-Functions]]
@@ -48,6 +51,6 @@
 
 ---
 
-🚧 = under development (Teensy, Bpod, Intan RHX)
+🚧 = under development (Teensy, Bpod, Intan RHX, NE-1000 pump, the subject roster)
 
 [Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)

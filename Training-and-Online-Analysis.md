@@ -80,7 +80,7 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 ![gui.ParameterScatter](images/ParameterScatter.png)
 
-*Tone level against trial number for the same session, colored by `RespCode`. The three dropdowns can be changed at any time — the plot is a general "what happened across the session" view, not a fixed chart.*
+*Tone level against trial index for the same session, colored by the synthetic `Response` parameter — the response code decoded to its outcome name, which is usually more readable than the raw `RespCode`. The three dropdowns can be changed at any time; the plot is a general "what happened across the session" view, not a fixed chart.*
 
 `gui.ParameterScatter` also works offline: pass a saved `DATA` struct array instead of a runtime or psych object to explore a finished session. References: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md), and the class files under [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui).
 

@@ -11,27 +11,33 @@ ui = epsych.ProtocolDesigner();                          % new protocol
 ui = epsych.ProtocolDesigner.openFromFile('example.eprot');  % existing file
 ```
 
-The window has two working areas: the **Interfaces** tree on the left and the **Protocol Parameters** table on the right. Separate dialogs handle **Protocol Options** and the **Compiled Preview**. The message area at the bottom shows the latest action, error, or suggested next step — watch it after every major edit.
+![The Protocol Designer with the example detection protocol loaded](images/ProtocolDesigner.png)
+
+*The main window is a toolbar over one full-width **Protocol Parameters** table. Everything else — interfaces, options, the compiled preview, check calculations, the dependency graph — opens as its own dialog from that toolbar. The message area at the bottom reports the latest action, error, or suggested next step; watch it after every major edit.*
 
 ## Typical workflow
 
-1. Add an interface.
+1. **Interfaces...** — add an interface.
 2. Add modules, if the interface supports manual module editing.
 3. Add parameters to the selected module.
 4. Set values, ranges, pairings, and expressions.
-5. Open **Protocol Options** and confirm trial function and settings.
-6. **Compile Protocol** / **Compiled Preview...** to verify the generated trials.
+5. **Options...** — confirm the trial function and settings.
+6. **Compile** / **Preview...** — verify the generated trials.
 7. Save to `.eprot`.
 
 ## Interfaces and modules
 
-Use the **Add Interface** panel (upper left): choose a type from **Interface Type**, click **Add Interface**, and fill in the creation dialog. Duplicate interface types are prevented. The available types are the `hw.Interface` backends — Software, TDT RPvds (RPco.x), TDT Synapse, Intan RHX, Teensy, Bpod, and others; see [[Hardware-Abstraction-Layer]].
+Interfaces live in a dialog of their own, opened with the toolbar's **Interfaces...** button. In its **Add Interface** panel choose a type from **Interface Type**, click **Add Interface**, and fill in the creation dialog. Duplicate interface types are prevented. The available types are the `hw.Interface` backends — Software, TDT RPvds (RPco.x), TDT Synapse, Intan RHX, Teensy, Bpod, the NE-1000 syringe pump, and others; see [[Hardware-Abstraction-Layer]].
 
-> 🚧 The **Teensy**, **Bpod**, and **Intan RHX** interfaces are under development and may not be fully functional yet. You can add them to a protocol and they round-trip through save/load, but validate them against your own hardware before running subjects. `hw.TDT_RPcox` and `hw.Software` are the mature paths.
+![The Interfaces dialog](images/ProtocolDesigner_Interfaces.png)
+
+*The **Add Interface** builder above, the **Current Interfaces** tree below. Selecting an interface or module here focuses the parameter table back in the main window. The dialog raises rather than duplicates — opening it a second time brings the existing window forward.*
+
+> 🚧 The **Teensy**, **Bpod**, **Intan RHX**, and **NE-1000 pump** interfaces are under development and may not be fully functional yet. You can add them to a protocol and they round-trip through save/load, but validate them against your own hardware before running subjects. `hw.TDT_RPcox` and `hw.Software` are the mature paths.
 
 Interfaces are held in an offline, serialized form while editing — the designer defines protocol structure, it does not start live hardware communication. Every new protocol also starts with one `hw.Software` interface as the default design-time parameter store, which is why a protocol can compile and run with no hardware at all.
 
-In the **Current Interfaces** tree, select an interface or a module under it to focus the parameter table. Use **Add** / **Remove** to manage modules where allowed (some hardware-backed interfaces control their own module list), and **Options** to reopen interface settings.
+In the **Current Interfaces** tree, select an interface or a module under it to focus the parameter table. Use **Add Module** / **Remove Module** to manage modules where allowed (some hardware-backed interfaces control their own module list), and **Options** to reopen interface settings.
 
 For TDT interfaces, the **Read HW Params** button fills a module's parameter list from the hardware definition: for `hw.TDT_RPcox` it reads the module's RPvds circuit file directly (no hardware needed); for `hw.TDT_Synapse` it queries the Synapse server read-only. If the module already has parameters you choose Merge, Replace, or Cancel.
 
@@ -152,7 +158,7 @@ Two tools help you check derived values:
 
 ## Protocol options
 
-Click **Protocol Options** (`Ctrl+Shift+O`):
+Click **Options...** (`Ctrl+Shift+O`):
 
 - **Trial Function** — the name of a custom trial selector class. Leave empty for the default balanced-random selection. See [[Trial-Selectors]].
 - **Compile At Runtime** — recompile the protocol automatically when the session starts.
@@ -162,7 +168,11 @@ These apply to the whole protocol, not to one parameter.
 
 ## Compiling, previewing, validating
 
-**Compile Protocol** (`Ctrl+Shift+C`) builds the trial table; **Compiled Preview...** (`Ctrl+Shift+V`) shows it. Use the preview to confirm the trial count, that parameter combinations look right, that paired parameters stay aligned, and that expressions resolve to the expected final values. The preview table can be exported to the workspace, `.mat`, `.csv`, or `.xlsx`.
+**Compile** (`Ctrl+Shift+C`) builds the trial table; **Preview...** (`Ctrl+Shift+V`) shows it. Use the preview to confirm the trial count, that parameter combinations look right, that paired parameters stay aligned, and that expressions resolve to the expected final values. The preview table can be exported to the workspace, `.mat`, `.csv`, or `.xlsx`, and its **Transpose** checkbox flips it to one row per parameter — easier to read when the protocol has many more conditions than parameters.
+
+![The compiled trial preview](images/CompiledPreview.png)
+
+*The example protocol's six conditions: five tone levels plus a catch trial. One row per condition, one column per parameter.*
 
 Compile early and often — problems are far easier to trace after a few edits than after a large batch.
 

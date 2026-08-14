@@ -1,6 +1,6 @@
 # GUI Framework Internals
 
-How the `obj/+gui/` component layer works under the hood: the `gui.BoxGUI` base class lifecycle, parameter-widget binding to `hw.Parameter`, and the full component inventory. This page is for backend programmers extending the framework; the step-by-step how-to for writing a paradigm GUI is [[Building-a-Box-GUI]].
+How the `obj/+gui/` component layer works under the hood: the `gui.BoxGUI` base class lifecycle, parameter-widget binding to `hw.Parameter`, and the full component inventory. This page is for backend programmers extending the framework; the step-by-step how-to for writing a paradigm GUI is [[Building-a-Box-GUI]], and the illustrated per-component catalogue is [[Box GUI Components|Box-GUI-Components]].
 
 ## gui.BoxGUI: the abstract base for BoxFig GUIs
 
@@ -74,28 +74,32 @@ Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/docum
 
 ## Component inventory (obj/+gui/)
 
-Verified against the package directory:
+Verified against the package directory. [[Box GUI Components|Box-GUI-Components]] shows most of these in use, one screenshot each.
 
 | Component | One-liner |
 |---|---|
 | `@BasicGUI` | Auto-built protocol-driven prototyping GUI (tabs per interface, controls per parameter) |
 | `@BoxGUI` | Abstract base for custom BoxFig GUIs (this page) |
-| `@ElapsedTrialTimer` | Elapsed-time display driven by trial events |
-| `@FilenameValidator` | Data-filename validation UI used by session setup |
+| `@ElapsedTrialTimer` | Elapsed-time display driven by trial events; usable headlessly for its `ElapsedTime` alone |
+| `@FilenameValidator` | Data-filename validation UI used by session setup and box GUIs |
 | `@Helper` | Shared GUI utilities (e.g. `timed_color_change`) |
 | `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
-| `@ModeIndicator` | Visual indicator of the current session mode |
-| `@OnlinePlot` | Real-time signal/parameter plotting during a run |
+| `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
+| `@NextTrial` | Upcoming-trial table driven by `NewTrial` ([gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)) |
+| `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank (legacy `RUNTIME.HW`/`TDT` structures) |
 | `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
 | `@Parameter_Monitor` | Timer-driven polling display (table/graphical/text) |
-| `@Performance` | Session performance table |
+| `@Performance` | Per-stimulus-value performance table fed by a psych object |
 | `@PhaseSelector` | Phase selection widget — a phase is a protocol file (`.eprot`); legacy JSON parameter snapshots load but are no longer written ([[Parameter-Files-and-Phases]]) |
+| `@PopOut` | Abstract mixin adding "Open in Separate Window" to a display component ([gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)) |
 | `@PsychPlot` | Psychometric plot fed by `psychophysics.Detection` |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |
+| `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock) |
+| `@SessionPerformance` | Session summary — rates, counts, d′ — computed by `psychophysics.SessionMetrics` over a selectable trial window ([gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)) |
 | `@SlidingWindowPerformancePlot` | Windowed performance-over-time plot |
 | `@StaircaseTraining` | Staircase training control panel ([[Training-and-Online-Analysis]]) |
-| `@StatusBar` | Session status bar |
-| `@Triggers` | Manual trigger buttons |
+| `@StatusBar` | Footer status label; color chosen by matching the text against `ErrorPatterns` |
+| `@Triggers` | Manual TDT trigger table |
 | `@VideoConverterSetup`, `@VlcRecorderSetup` | Video tooling setup dialogs ([[Video-and-Peripherals]]) |
 | `Parameter_Control.m`, `Parameter_Update.m` | Loose-file binding classes described above |
 | `GenericTimer.m`, `MicrophonePlot.m` | Small utility timer and mic-level plot |

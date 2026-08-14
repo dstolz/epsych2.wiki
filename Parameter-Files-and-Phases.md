@@ -14,7 +14,7 @@ Every adjustable value in a session — timing, sound level, trigger flags — i
 
 ![The three parameter widgets and the phase selector](images/ParameterWidgets.png)
 
-*Left: three `gui.Parameter_Control` edit fields under one `gui.Parameter_Update` button, disabled here because nothing has been edited yet. Center: `gui.Parameter_Monitor` in `graphical` mode — the boolean `InTrial` renders as a lamp, numerics as value labels. Right: `gui.PhaseSelector`, with **Load** greyed until a phase is chosen from the dropdown.*
+*Left: three `gui.Parameter_Control` edit fields under one `gui.Parameter_Update` button, disabled here because nothing has been edited yet. Center: `gui.Parameter_Monitor` in `graphical` mode — the boolean `InTrial` renders as a lamp, numerics as value labels. Right: `gui.PhaseSelector`, with **Load** greyed until a phase is chosen from the dropdown, **Save** writing the live session out as a phase, and **Dir...** repointing the component at another phase folder.*
 
 ## Editing values: staged vs. immediate
 

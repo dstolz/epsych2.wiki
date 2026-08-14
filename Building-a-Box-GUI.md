@@ -2,6 +2,8 @@
 
 This page shows a lab member how to build a custom behavior-box GUI for their task: subclass `gui.BoxGUI`, lay out your controls in one method, and let the base class handle everything else. Internals of the framework are in [[GUI-Framework-Internals]].
 
+> 🤖 Prefer to have an AI assistant draft it? [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]] is the same destination by a different route — which files to give the model, a worked prompt, and a headless check to run before the GUI touches an animal. Read this page first; you still need to know what the widgets do.
+
 ## The idea
 
 Your experiment already has "knobs" (parameters — `hw.Parameter` objects for timing, levels, triggers) and "signals" (events — `NewTrial`, `NewData`, `ModeChange`). A box GUI is just a clean way to edit the knobs and display the signals. The base class `gui.BoxGUI` owns everything a paradigm GUI needs besides its layout:
@@ -68,7 +70,9 @@ No destructor, no close callback, no listener plumbing, no `isfield` guards. Par
 
 `epsych.RunExpt` launches the configured box GUI at session start as `feval(FUNCS.BoxFig, RUNTIME)` — one input, no outputs, opens a window. A `gui.BoxGUI` subclass satisfies this contract automatically as long as its constructor accepts the runtime and forwards it to the base.
 
-To point RunExpt at your class: open **Customize > Customize...** and set the **Box GUI Function** field to your class name (e.g. `MyTaskGUI`). The default is `ep_GenericGUI`, a small `gui.BoxGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). The choice is saved in preferences and offered in a recent-functions dropdown next time.
+To point a session at your class, name it on the **project** that runs it: **Subjects → Subjects & Projects**, then **Project → Edit Project...** and the **Box GUI** field. Committing that project's animals into a session is what puts the name on `FUNCS.BoxFig`, so a rig alternating between two paradigms picks up the right GUI from the animals it is running rather than from a per-rig setting. (This used to be **Customize → Box GUI Function**; see [[Subjects-and-Projects]] for the three states — inherit, none, or a named GUI.)
+
+The stock choice is `ep_GenericGUI`, a small `gui.BoxGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). A name that is not on the path yet is still accepted, so you can register the GUI with the project before you have finished writing it.
 
 The GUI is created *after* the runtime timer starts, so parameters already carry live values when `build` runs. It must nonetheless tolerate a runtime with no interfaces — the pre-flight self-test launches it that way — which the base guarantees: `addControl`/`addButton` silently skip parameter names that do not resolve.
 
@@ -83,10 +87,13 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. |
 | `addUpdateButton(parent)` | A `gui.Parameter_Update` commit button. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
 | `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
+| `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
 | `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
 | `defer(fcn)` | Queues a closure until the first `NewTrial`, when trial data and late-bound parameters exist. |
 
 By default, edits made in `addControl` widgets are *staged* (highlighted, not applied) until the operator clicks the **Update Parameters** button; pass `autoCommit=true` for immediate writes.
+
+Beyond these helpers there is a whole shelf of components you construct directly and hand to `register` — history tables, performance summaries, scatter plots, clocks, phase selectors. [[Box GUI Components|Box-GUI-Components]] shows each one on its own, with what it is for and how it is wired.
 
 ## Event hooks
 
@@ -129,12 +136,17 @@ Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, 
 - **Parameter scatter plot**: `obj.register(gui.ParameterScatter(obj.RUNTIME, panel, XParameter='Trial Number', YParameter='Depth'))`.
 - **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
 - **Psychometric plots**: give `createPsych` a real analysis object and hand its output to `gui.PsychPlot` / `gui.Performance`.
+- **Reward pump panel**: `obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
+
+Each of these, and a dozen more, is catalogued with a screenshot in [[Box GUI Components|Box-GUI-Components]].
 
 ## Going deeper
 
 - [documentation/examples/Detection_Task_3_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_3_BoxGUI.md) — a prose walkthrough of the worked subclass above, part of the end-to-end [Detection Task Walkthrough](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
 - [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md) — full API reference for the base class
 - [documentation/design/Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md) — the concepts underneath (parameters, controls, monitors, events, layout strategy), including the pre-BoxGUI hand-rolled pattern used by `cl_AppetitiveDetection_GUI_B`
+- [[Box GUI Components|Box-GUI-Components]] — the parts list: every reusable component, screenshotted on its own
+- [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]] — using Claude (or another model) to draft the subclass, with a headless verification harness
 - [[GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work internally
 - [[Runtime-and-Events]] — the event system your hooks subscribe to
 - [[Parameter-Files-and-Phases]] — the parameter widgets in operator terms

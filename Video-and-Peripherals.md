@@ -1,6 +1,6 @@
 # Video and Peripherals
 
-This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, syringe-pump control with `peripherals.PumpCom`, and the motorized commutator via `peripherals.NanoMotorControl`. It is written for experimenters setting up a rig.
+This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.SyringePump`, and the motorized commutator via `peripherals.NanoMotorControl`. It is written for experimenters setting up a rig.
 
 ## Webcam recording with hw.VlcRecorder
 
@@ -101,9 +101,80 @@ Safety points worth knowing:
 
 Full reference: [VideoConverter.md](https://github.com/dstolz/epsych2/blob/master/documentation/util/VideoConverter.md).
 
-## Syringe pump (peripherals.PumpCom)
+## Syringe pump (hw.NE1000)
 
-`peripherals.PumpCom` controls a syringe pump for reward delivery over a serial port. It configures the pump for infusion mode and keeps pump settings synchronized with MATLAB properties — changing a property forwards the new value to the device automatically.
+`hw.NE1000` drives a [New Era NE-1000](https://www.syringepump.com) programmable syringe pump over RS-232, speaking the pump's Basic-mode ASCII protocol directly. It is a full [[hw.Interface|Hardware-Abstraction-Layer]] backend, so the pump joins a protocol like any other device: its `Rate` and `Volume` become trial-table columns, and the volume it has dispensed is recorded into the per-trial data.
+
+The working model is simple — **set a rate, set a volume, pulse `Start`, and the pump dispenses that volume and stops itself.** The pump owns the dispense timing; MATLAB only configures and triggers, so a reward costs one serial round trip rather than a timed wait.
+
+> 🚧 **Under development.** The protocol layer is exercised headlessly against an in-process pump mock, but has not yet been validated against a physical pump. Validate it on your own rig — with the syringe out of the animal — before it delivers reward in a real session.
+
+```matlab
+iface = hw.NE1000('COM4');                                      % typical
+iface = hw.NE1000('', AutoDetect=true, SyringeDiameter=21.59);  % probe the ports
+iface = hw.NE1000('COM4', Connect=false);                       % offline, for the Protocol Designer
+
+iface.set_parameter('Rate', 0.5);      % in RateUnits (default mL/hr)
+iface.set_parameter('Volume', 0.05);   % 0 = pump continuously until Stop
+iface.trigger('Start');
+```
+
+Construction options: `AutoDetect`, `Address` (0–99 for a pump network; a single pump is 0), `BaudRate` (must match the pump's Setup value), `SyringeDiameter` (mm — **0 keeps whatever the pump has stored**), `RateUnits` (`MH` mL/hr, `MM` mL/min, `UH` µL/hr, `UM` µL/min), `Connect`, and `Timeout`.
+
+One `Pump` module carries the parameters:
+
+| Parameter | Access | Purpose |
+|---|---|---|
+| `Rate`, `Volume` | Any | Pumping rate and the volume dispensed per `Start`. Trial-table columns — this is how reward size varies per trial |
+| `VolumeInfused`, `VolumeWithdrawn` | Read | The pump's accumulators, recorded into DATA |
+| `Direction`, `Diameter` | Any | Infuse/withdraw and the loaded syringe's inside diameter |
+| `Status` | Read | The pump's live prompt (`Infusing`, `Stopped`, …) or its alarm |
+| `Start`, `Stop`, `ClearVolume` | trigger | `RUN`, `STP`, and zeroing both accumulators |
+
+A per-trial reward is then just a trigger from wherever the contingency lives — a trial selector, a box GUI hook, a `PostUpdateFcn`:
+
+```matlab
+RUNTIME.Interfaces(k).trigger('Start');   % Rate/Volume already written by the trial table
+```
+
+Three things to know before wiring one to an animal:
+
+- **Read differences, not absolutes.** The pump resets its dispensed-volume accumulators on power-up, on any diameter change, and on rollover at 9999. Per-trial *differences* of `VolumeInfused` are the trustworthy quantity.
+- **The syringe diameter sets the units the pump reports in** — µL below 14 mm, mL at or above — independently of the rate units you chose. `DispensedUnits` records what the pump last said.
+- **Teardown stops the pump.** `disconnect`, `delete`, and any transition to Idle/Stop/Error issue `STP`, because the pump keeps executing with no host attached. Purge (`PUR`) is deliberately not exposed — use the keypad, with eyes on the rig.
+
+The pump's multi-phase Pumping Program is not modeled; this backend drives it as a single-rate dispenser, which is what reward delivery needs. Its TTL logic interface is untouched, and worth remembering: the pump's `LE` trigger mode pairs directly with a TDT digital output for hardware-timed reward, with no host round trip at all.
+
+Full reference: [hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md).
+
+### The operator panel (gui.SyringePump)
+
+![gui.SyringePump](images/components/SyringePump.png)
+
+*The panel over a connected pump: dispensed volume, the pump's status, the port row, the three settings, and the manual buttons.*
+
+`gui.SyringePump` is the front end for everything above — the four questions an operator has at the rig (*how much has it dispensed, which port is it on, what syringe is loaded, how fast is it running*), plus a direction switch and Start / Stop / Zero for driving the syringe by hand between trials.
+
+```matlab
+f = uifigure(Name='Pump');
+p = gui.SyringePump([], f);       % standalone: no session, pick a port and connect
+```
+
+Inside a custom box GUI it is one line — `obj.addSyringePump(panel)` — and it finds the session's pump itself. Given `[]`, or a session with no pump in its protocol, it constructs an offline interface instead, so the panel (and the GUI hosting it) still opens with no hardware present, and settings made while disconnected are pushed once the pump answers. That is what makes it usable for priming a line before a session exists.
+
+- **The readout** is the accumulated volume for the currently selected direction, polled at 4 Hz, with the pump's status underneath — green while the motor turns, red on an alarm.
+- **The port row** lists the machine's serial ports, re-reads them on demand, and **Detect** probes each one for a pump that answers. The connect button's label follows what pressing it would do: Connect, Disconnect, or Reconnect.
+- **A rejected write is not an error.** The pump refuses a diameter change while running, or a rate outside the range for the loaded syringe; the panel keeps your value, tints the control, and says why on the status line. Nothing throws.
+- **Every part is individually hideable** — `Sections=["Volume" "Status" "Triggers"]` for a readout with buttons and nothing else — and a hidden control still works, since the right-click **Set Value** menu can reach it. Hide both the readout and the status line and the poll timer stops, costing the pump no serial traffic at all.
+- **What the operator changes is remembered** (layout, port, diameter, rate, direction, keyed by `PreferenceTag`); what a paradigm sets from code is not, since that is the paradigm's to reassert.
+
+Note that the panel puts the interface into the units it displays (µL/min by default) rather than converting, because the pump's command grammar allows only four digits and a decimal point — and relabels the `Rate` parameter so the trial table and any monitor showing it stay honest. Pass `RateUnits='MH'` to keep your protocol's units instead.
+
+Full reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md).
+
+### The older controller (peripherals.PumpCom)
+
+`peripherals.PumpCom` predates the `hw.Interface` layer and controls the same family of pumps as a standalone object, with its own small GUI. It remains available and unchanged, but for a protocol-managed session `hw.NE1000` supersedes it: `PumpCom` cannot contribute trial-table columns or per-trial data, because it is not part of the protocol.
 
 ```matlab
 pump = peripherals.PumpCom(RUNTIME, "COM4", 19200);
@@ -144,5 +215,7 @@ Full reference: [peripherals_NanoMotorControl.md](https://github.com/dstolz/epsy
 ## See also
 
 - [[Running-a-Session]] — where the webcam and commutator controls live in the session GUI
-- [[Hardware-Abstraction-Layer]] — the `hw.Interface` API `hw.VlcRecorder` implements
+- [[Hardware-Abstraction-Layer]] — the `hw.Interface` API `hw.VlcRecorder` and `hw.NE1000` implement
+- [[Box GUI Components|Box-GUI-Components]] — `gui.SyringePump` beside the other components a box GUI is built from
+- [[Designing-Protocols]] — adding the pump to a protocol so its rate and volume become trial-table columns
 - [[Troubleshooting]] — the Self-Test includes VLC/camera checks for the recorder

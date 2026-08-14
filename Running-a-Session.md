@@ -18,7 +18,8 @@ Only one RunExpt window exists at a time — calling it again brings the existin
 
 *Two subjects, each in their own box, sharing a protocol. The toolbar under the menus carries the one-click actions — configs, subjects, Save Data, the webcam toggles. The lamp at bottom right reports hardware state (Idle → Standby → Preview/Record), and the green status bar tells you what the program just did and what to do next.*
 
-- **Toolbar** (under the menu bar): one-click access to the most common actions, left to right — **Browse Configs**, **Load Config**, **Refresh Config**, **Save Config**, **Add Subject**, **Remove Subject**, **Save Data**, **Customize**, **Protocol Designer**, **Live View** (toggle), **Record video** (toggle), **Always On Top** (toggle), and **Wiki**. Hover any tool for its tooltip. The config tools, **Remove Subject**, and the two webcam toggles are disabled while a session is RUNNING; **Save Data** enables only after Stop (or on error).
+- **Toolbar** (under the menu bar): one-click access to the most common actions, left to right — **Browse Configs**, **Load Config**, **Refresh Config**, **Save Config**, **Subjects**, **Remove Subject**, **Save Data**, **Customize**, **Protocol Designer**, **Live View** (toggle), **Record video** (toggle), **Always On Top** (toggle), and **Wiki**. Hover any tool for its tooltip. The config tools and **Remove Subject** are disabled while a session is RUNNING; **Save Data** enables only after Stop (or on error). The two webcam toggles stay available in every state, including RUNNING — each restarts VLC and stalls the trial loop for about a second, so use them between trials where timing matters.
+- **Config strip**: a line directly above the subject table naming the configuration in effect (**Config: `<filename>.ecfg`**, or *(none loaded)*). Hover it for the full path — configs with the same name routinely live under different subject folders, and this is the only place the session says which one it read.
 - **Subject table**: one row per subject — **BoxID**, **Name** (unique within the session), **Protocol**, and **Version**. Subjects whose loaded protocol is older than the file on disk are flagged. Right-click a row for protocol actions, including **View Trials**.
 - **Bottom control bar**: the transport buttons **Run**, **Preview**, **Pause**, **Stop**.
 - **Status bar**: reports what the program is doing and what comes next; green for normal, red for failures. Double-click it to copy the text.
@@ -26,9 +27,11 @@ Only one RunExpt window exists at a time — calling it again brings the existin
 ## Setting up a session
 
 1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
-2. Click the **Add Subject** toolbar button, fill in the subject information (including BoxID), and choose the subject's `*.eprot` protocol when prompted (legacy `*.prot` files also load).
-3. Repeat per subject. Duplicate names are rejected.
+2. Click the **Subjects** toolbar button (**Subjects → Subjects & Projects...**, `Ctrl+B`) to open the [[subject manager|Subjects-and-Projects]].
+3. Pick a project, tick the animals running today, and press **Add Checked to Session**. Each one gets a free box and the protocol it last ran; the project's box GUI is applied at the same time. For an animal that is not in the roster yet, use **New Subject...** in the same window — it opens the usual subject dialog and files the animal into the selected project.
 4. Right-click a subject row and choose **View Trials** to preview the compiled trial list before anything runs.
+
+Duplicate names are rejected, and so is a box another subject already holds. `epsych.RunExpt.AddSubject` remains as the programmatic path for a script that builds a session directly.
 
 ### Working with protocols
 
@@ -38,6 +41,8 @@ Right-click a subject row:
 - **Update to Latest Version** — reloads the protocol from disk. Protocol edits are *not* picked up automatically; use this after saving in the designer.
 - **Change Protocol File...** — assigns a different `.eprot` to the subject.
 - **View Trials** — previews the compiled trials for that subject.
+- **Edit Subject Details...** — edits this session's subject in place, mirroring the change back into the roster.
+- **Show in Subject Manager** — opens the [[roster window|Subjects-and-Projects]] with that animal selected.
 
 Which hardware backend runs the session is defined in the protocol file, not chosen in RunExpt. Protocols are validated when loaded and again at **Run**/**Preview**; protocols that need compilation are compiled automatically at start.
 
@@ -77,7 +82,7 @@ Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com
 - **Run** starts the experiment in Record mode.
 - **Preview** is a dry run — the session executes identically but data are marked as a test. Preview never records video.
 
-Clicking either one: raises MATLAB process priority to reduce timing jitter, resets the runtime, validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` per subject, starts the trial timer (default period 0.01 s, configurable in **Customize**), sets the hardware mode, and launches the Box GUI if one is configured (see [[Building-a-Box-GUI]]).
+Clicking either one: raises MATLAB process priority to reduce timing jitter, resets the runtime, validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` and journal per subject, starts the trial timer (default period 0.01 s, configurable in **Customize**), sets the hardware mode, and launches the Box GUI if one is configured (see [[Building-a-Box-GUI]]).
 
 ### Program states
 
@@ -96,23 +101,26 @@ NOCONFIG → CONFIGLOADED → READY → RUNNING → POSTRUN → STOP
 
 ## Where the data goes
 
-During the session, every completed trial is appended to a per-subject crash-recovery file (`RUNTIME_DATA_<name>_Box_<nn>_<timestamp>.mat`) in the temporary data directory — a mid-session computer failure loses at most the in-progress trial.
+During the session, every completed trial is appended to a per-subject crash-recovery journal (`RUNTIME_DATA_<name>_Box_<nn>_<timestamp>.epj`) in the temporary data directory — a mid-session computer failure loses at most the in-progress trial. The journal is merged into the matching `.mat` when the session stops; after a crash, `epsych.TrialJournal.recover` does the merge instead. See [[Data-and-Save-Functions]].
 
 After **Stop** (or on error), click the **Save Data** toolbar button. The default saving function, `ep_SaveDataFcn(RUNTIME)`, prompts once per subject for an output `.mat` file. Both the saving function and the suggested data path are configurable — see **Customize → Customize...** and [[Data-and-Save-Functions]] for the data format and how to write a custom saver.
 
 ## Customization
 
-Everything lives in **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button); values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Box GUI Function** (`ep_GenericGUI`; empty is fine — the session runs without a live performance GUI), **Add Subject Function** (`epsych.DefaultSubject.open`), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
+Everything lives in **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button); values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (the shared `.esub`; empty means a per-user file under `prefdir`), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
 
-Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Webcam Recorder Setup...** and the commutator GUI.
+**The box GUI is no longer here.** It belongs to the *project* — set it in **Subjects → Subjects & Projects → Project → Edit Project...**, and it is applied to the session when that project's animals are committed. A rig alternating between two paradigms then picks up the right GUI from the animals it is running instead of from a per-rig setting; Customize keeps a grey line where the old field was, pointing there. A project can name no GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Box-GUI]].
+
+Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...**, the batch video converter, and the commutator GUI.
 
 ## Menus at a glance
 
 - **Config** — Browse / Load / Refresh / Save Config, Recent Configs.
+- **Subjects** — Subjects & Projects... (`Ctrl+B`, the [[subject manager|Subjects-and-Projects]]), Remove Selected Subject, and Roster File... (which `.esub` roster this rig uses).
 - **Customize** — Customize... (all settings above).
-- **Utilities** — the standalone tools, launched from the session window instead of the command line: Protocol Designer... (`Ctrl+P`), Teensy Trial Designer..., Stimulus Player..., Stimulus Inspector..., Calibration GUI... (see [[Stimuli-and-Calibration]]), Commutator GUI (`Ctrl+G`), Webcam Recorder Setup... (`Ctrl+W`), and Live Webcam View (No Recording). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session.
-- **View** — Always On Top (also the pushpin toolbar toggle).
-- **Help** — Version Info, Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Assign RUNTIME to Command Window, Verbosity..., and links to the repository and documentation.
+- **Utilities** — the standalone tools, launched from the session window instead of the command line: Protocol Designer... (`Ctrl+P`), Teensy Trial Designer..., a **StimGen** submenu (Stimulus Player..., Stimulus Inspector..., Calibration GUI... — see [[Stimuli-and-Calibration]]), Commutator GUI (`Ctrl+G`), and a **Video** submenu (Webcam Recorder Setup... `Ctrl+W`, Live Webcam View (No Recording), Batch Video Converter...). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session.
+- **View** — Always On Top (also the pushpin toolbar toggle) and Version Info (`Ctrl+I`), which names the toolbox version, the git commit, and the worktree when the session is running from one.
+- **Help** — Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Assign RUNTIME to Command Window, Verbosity..., and links to the repository, the documentation, and the commit-history overview.
 
 Keyboard: `Ctrl+0`–`Ctrl+4` set message verbosity; menu accelerators are shown next to each item.
 
@@ -128,6 +136,7 @@ More in [[Troubleshooting]].
 ## Related pages and docs
 
 - [[Quick-Start]] — the condensed first session
+- [[Subjects-and-Projects]] — the roster the subject list is filled from
 - [[Designing-Protocols]] — building the protocols this GUI runs
 - [[Data-and-Save-Functions]] — data format and custom saving
 - [[Training-and-Online-Analysis]] — live performance monitoring during a run

@@ -31,7 +31,7 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 | [`obj/+eplog/`](https://github.com/dstolz/epsych2/tree/master/obj/+eplog) | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf` |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
-| [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Syringe pump (`PumpCom`), motorized commutator (`NanoMotorControl`) |
+| [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Standalone device control outside the `hw` hierarchy: the older syringe-pump controller (`PumpCom` — superseded by `hw.NE1000` for protocol-managed sessions), motorized commutator (`NanoMotorControl`) |
 | [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base box GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
 | [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
@@ -41,7 +41,7 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 
 Class inheritance and runtime dependency diagrams live in [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md).
 
-> 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, and `hw.Intan_RHX` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
+> 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.NE1000` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
 
 ## Core runtime flow
 

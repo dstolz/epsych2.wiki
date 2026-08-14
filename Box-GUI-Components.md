@@ -1,0 +1,388 @@
+# <img src="images/icons/box-gui.svg" width="26" height="26" alt=""> Box GUI Components
+
+A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui) — the widgets you assemble a behavior-box GUI from. Each entry says what the component is *for*, how it is *wired* (what it listens to, what it polls, where it stores state), and shows the component on its own so you can recognize it in a crowded window.
+
+This is the parts list. [[Building-a-Box-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
+
+> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up.
+
+## Two ways to add a component
+
+Inside a `gui.BoxGUI` subclass's `build(fig)`, most components have a helper that constructs *and* registers them:
+
+```matlab
+obj.addControl(col, 'ToneFreq', Text='Tone Frequency (Hz)');   % helper
+```
+
+Anything without a helper is built with its own constructor and handed to `register`, which is what guarantees it gets torn down with the window:
+
+```matlab
+obj.register(gui.History(obj.Psych, panel));                   % native constructor
+```
+
+Forgetting `register` does not break the display — it leaks the listener and any timer the component owns when the GUI closes.
+
+### Conventions the components share
+
+- **Data sources are polymorphic.** Display components accept an `epsych.Runtime`, a `psychophysics` object, or a plain per-trial `DATA` struct array. The last form is what makes them usable offline, on a saved session file, with no runtime at all.
+- **Preferences are keyed by `PreferenceTag`.** Column selections, sort order, chosen metrics, trial windows, and window positions persist across sessions via `getpref`/`setpref`. The default key is the hosting figure's `Tag` — which for a `gui.BoxGUI` subclass is that GUI's own `PreferenceTag`, so two different box GUIs remember their settings separately without you doing anything.
+- **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
+- **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
+
+---
+
+## Parameter widgets
+
+The binding layer over [[Hardware-Abstraction-Layer]]: these are the components that bind a widget to an `hw.Parameter` and write it to hardware. (`gui.SyringePump`, further down, is the one component that reaches a device outside that binding.)
+
+### gui.Parameter_Control
+
+![gui.Parameter_Control](images/components/Parameter_Control.png)
+
+*Five controls over one protocol: an edit field, a second edit field, a `range` pair binding `[Min Max]` on one row, a checkbox bound to `isRandom`, and a momentary trigger button. The green field has been edited but not committed.*
+
+**Purpose.** Bind one `hw.Parameter` to one widget. This is the workhorse — `addControl` creates one every time.
+
+**Implementation.** `Type` is `auto` by default and inferred from the parameter's metadata; you can force `editfield`, `range`, `dropdown`, `checkbox`, `toggle`, `momentary` (calls `Parameter.Trigger` instead of writing `Value`), `readonly`, or `stimtype`. `BoundProperty` retargets the binding away from `Value` to any other parameter property — `isRandom`, `Min`, `Max`, `Expression` — which is how one class serves both "set the level" and "randomize the ITI" controls.
+
+Edits are **staged** by default (`autoCommit=false`): the widget recolors and sets `ValueUpdated`, and nothing reaches hardware until a `gui.Parameter_Update` commits it. With `autoCommit=true` a user edit writes through immediately — programmatic `obj.Value = ...` assignments deliberately do not, so a display refresh never fires a hardware write. Pass the `Runtime` (as `addControl` does for you) and an auto-committing edit also lands in the trial table, instead of being reverted by the next dispatch.
+
+The control listens to its parameter's parent interface `mode` and disables itself when the system is not in a state that accepts edits. An optional `EvaluatorFcn` validates or coerces input and flashes an error color on rejection.
+
+```matlab
+obj.addControl(col, 'ITI', Type='range', Text='Intertrial Interval (ms)');
+obj.addControl(col, 'ITI', BoundProperty='isRandom', Type='checkbox', Text='Randomize ITI');
+```
+
+Reference: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md)
+
+### gui.Parameter_Update
+
+![gui.Parameter_Update](images/components/Parameter_Update.png)
+
+*Two controls and their commit button. One field has been edited, so the button has gone green and reads **Update Parameters**; with nothing staged it is grey and reads **Nothing to Update**.*
+
+**Purpose.** The commit step for staged edits. Its label and color *are* the status display: the operator can tell at a glance whether the box is running what the screen shows.
+
+**Implementation.** It watches the `ValueUpdated` flag of every handle in `watchedHandles`. On click it writes the staged values into `RUNTIME.TRIALS.trials` through `writeParamIdx`, so new values apply from the next trial rather than mid-trial. Two modifiers: **Ctrl+Shift+Alt-click** additionally writes `P.Value` immediately, and **Ctrl-click** turns the button into **Reset Parameters** and discards the staged edits.
+
+Inside a `gui.BoxGUI` you never fill `watchedHandles` yourself — the base class wires every registered non-trigger, non-`autoCommit` control into it after `build` returns, regardless of the order you created things in.
+
+```matlab
+obj.addUpdateButton(col);   % that is the whole integration
+```
+
+Caveats: single-subject only, and it installs `WindowKeyPressFcn`/`WindowKeyReleaseFcn` on the owning figure to catch the modifiers.
+
+Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md)
+
+### gui.Parameter_Monitor
+
+![gui.Parameter_Monitor in table mode](images/components/Parameter_Monitor_Table.png)
+
+*`type='table'` with two optional metadata columns turned on. Columns are sortable and rearrangeable, and the arrangement persists.*
+
+![gui.Parameter_Monitor in graphical mode](images/components/Parameter_Monitor_Graphical.png)
+
+*`type='graphical'`: the boolean `InTrial` renders as a lamp, numerics as value labels with their units. This is the compact form for a corner of a box GUI.*
+
+**Purpose.** The read side. Show live parameter values without the operator being able to change them.
+
+**Implementation.** A MATLAB timer polls the parameters every `pollPeriod` seconds and renders them as a sortable `uitable`, a lamp/label/gauge dashboard (`graphical`), or a plain text block. Hidden parameters are skipped by the poll entirely, so an invisible parameter costs nothing. Changed values can flash a highlight (`HighlightOnChange`), and per-parameter colors and styles can be set through `Colors`/`Styles`.
+
+The monitor deletes itself when its container is destroyed, and `gui.BoxGUI` additionally stops registered monitors' polling on `ModeChange` → `Stop`, so a finished session does not leave a timer hitting dead hardware.
+
+```matlab
+obj.addMonitor(pnl, {'InTrial','RespCode'}, pollPeriod=0.5);
+gui.Parameter_Monitor(pnl, P, type='graphical', LabelPosition="left");
+```
+
+Reference: [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md)
+
+---
+
+## Trial and session state
+
+Small readouts. Individually trivial, collectively the difference between a GUI you can run a session from and one you have to watch the command window beside.
+
+### gui.NextTrial
+
+![gui.NextTrial](images/components/NextTrial.png)
+
+*The trial about to be presented, four selected fields of it.*
+
+**Purpose.** Tell the operator what is coming, not what happened. Useful when someone has to be ready to intervene — a reminder trial, a hand-delivered reward.
+
+**Implementation.** Listens for `NewTrial` and reads the upcoming row out of the event payload's compiled trial table (`D.trials{D.NextTrialID, D.writeParamIdx.(name)}`). Which fields appear is both programmatic (`Fields=`) and operator-driven (right-click → **Show Field**), and the selection persists. A `Formatters` map of `validName → function_handle` decodes raw values, which is how a numeric trial-type code becomes "GO" / "catch". Before the first `NewTrial` the table is blank — nothing has declared the field names yet.
+
+```matlab
+obj.addNextTrial(pnl, Fields=["TrialType","ToneLevel"], FontSize=18);
+```
+
+Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)
+
+### gui.SessionClock
+
+![gui.SessionClock](images/components/SessionClock.png)
+
+*Up to four lines; right-click to toggle any of them off.*
+
+**Purpose.** Four different "how long" questions an experimenter asks during a run: since the last trial started, since the first trial, since the session started, and what time it is now.
+
+**Implementation.** A timer refreshes the lines every `UpdatePeriod` seconds; a `NewTrial` listener resets the per-trial clock; `attachRuntime` captures `RUNTIME.StartTime` for the session line. Line visibility is toggled from a right-click menu (or the `Show*` properties) and persists per `PreferenceTag`. Hidden lines collapse to zero height rather than leaving blank space.
+
+One layout gotcha: it lays itself out in a grid inside a panel, so give it a layout cell or a panel — dropping it straight into a bare `uifigure` leaves the panel at its default position and the lines can fall outside a small window.
+
+```matlab
+c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.register(c);
+```
+
+### gui.ElapsedTrialTimer
+
+![gui.ElapsedTrialTimer](images/components/ElapsedTrialTimer.png)
+
+*One line, one number, large enough to read from across the room.*
+
+**Purpose.** The single most-watched number in an operant session: how long since the last trial completed. A subject that has stopped working shows up here first.
+
+**Implementation.** A `NewData` listener resets the clock, a timer refreshes the label. `Format` is `'hms'`, `'ms'`, `'s'`, or any sprintf pattern receiving total seconds. It works with no parent at all — construct it without a container and read `ElapsedTime` (a `duration`) programmatically, e.g. from a trial selector deciding whether to force a reminder trial.
+
+### gui.ModeIndicator
+
+![gui.ModeIndicator](images/components/ModeIndicator.png)
+
+*Recording. Idle is grey, Preview blue, Stop red.*
+
+**Purpose.** Whether the rig is actually recording. Worth its space on every box GUI — "the session was running but nothing saved" is the failure this prevents.
+
+**Implementation.** A `uilamp` plus a `uilabel` driven by a `ModeChange` listener (`attachRuntime`) or set directly with `setState(hw.DeviceState.Record)`. Colors and labels come from one static table keyed by `hw.DeviceState`.
+
+### gui.StatusBar
+
+![gui.StatusBar](images/components/StatusBar.png)
+
+*Message plus next step. Green for information, red for anything that reads like an error.*
+
+**Purpose.** A footer that says what just happened and what to do next. `epsych.RunExpt` and `epsych.ProtocolDesigner` both use it; your box GUI can too.
+
+**Implementation.** `setStatus(message)` or `setStatus(message, nextStep)`. The color scheme is chosen by matching the text against `ErrorPatterns` — a public cell array of substrings (`'error'`, `'failed'`, `'not found'`, …) that you extend with your own domain terms rather than passing a severity flag. Double-clicking the label copies its text to the clipboard, which is what makes "paste me the error" work over the phone. It chains onto any existing `WindowButtonDownFcn`, so it does not steal the figure's mouse handling.
+
+### gui.FilenameValidator
+
+![gui.FilenameValidator](images/components/FilenameValidator.png)
+
+*The data filename, editable in the box GUI. The blue fill means this is a Preview run — nothing will be saved.*
+
+**Purpose.** Let the operator correct the data filename from the box GUI, at the rig, instead of restarting the session.
+
+**Implementation.** An edit field bound to the runtime's data filename. On commit it enforces a `.mat` extension, rejects invalid filename characters, and warns before overwriting an existing file — reverting to the previous value if you decline. When `RUNTIME.isTest` is true it paints itself the same light blue as RunExpt's preview mode, so a preview filename cannot be mistaken for a live save target.
+
+---
+
+## Online analysis
+
+These display what the session is doing. All of them accept a saved `DATA` struct array as their source, so the same component that runs the rig also reviews yesterday's file.
+
+### gui.History
+
+![gui.History](images/components/History.png)
+
+*Newest trial first, one row per trial, colored by decoded response bit.*
+
+**Purpose.** The trial-by-trial record. The colors are the point: a run of red across the table is visible from the doorway.
+
+**Implementation.** Listens on the psychophysics object's `Helper.NewData` and rebuilds from `DATA`. `ParametersOfInterest` chooses which parameter columns follow the standard Trial / Time / Response ones, with optional per-column sprintf formats; `BitColors` overrides the five response colors.
+
+Two rendering decisions are worth knowing because they look odd until explained. The trial number is a **column**, not the `uitable` `RowName` — every changed table property costs a view round-trip of tens of milliseconds regardless of row count, so rewriting row headers once per trial was pure cost. And rows are rendered in **blocks of `RowBlockSize`** (default 50) padded with blank white rows, because a `uitable` whose row *count* changes makes the view rebuild its row model; padding pays that once per block instead of once per trial. Set `RowBlockSize = 1` for an exact row count.
+
+Column selection, order, and sort persist per `PreferenceTag`; the operator can rearrange columns by dragging and the arrangement survives the next trial update.
+
+```matlab
+H = obj.register(gui.History(obj.Psych, panel));
+H.ParametersOfInterest   = {'ToneLevel','TrialType'};
+H.ParameterColumnFormats = {'%g','%d'};
+```
+
+Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)
+
+### gui.SessionPerformance
+
+![gui.SessionPerformance](images/components/SessionPerformance.png)
+
+*Rates, counts and d′ for the trials named in the header. The small grey figures are the denominators.*
+
+**Purpose.** The numbers an experimenter reads out loud: how many trials, hit rate, false alarm rate, aborts, d′.
+
+**Implementation.** The arithmetic lives in `psychophysics.SessionMetrics`, not in the GUI, so the same numbers are available headlessly and offline. Which trials are included is a first-class, *visible* setting — the header always states the active window ("Last 20 trials (28-47)"), and it is settable programmatically (`TrialWindow = "all" | 50 | [20 100]`) or by the operator from a right-click **Trials Included** menu. The metric selection is chosen the same two ways. Both persist.
+
+Being poppable matters here: the pop-out gets its own trial window, so you can watch the last 20 trials in a separate window while the embedded panel still shows the whole session.
+
+```matlab
+obj.addPerformance(pnl, Metrics=["Trials","HitRate","FARate","DPrime"], TrialWindow=50);
+```
+
+Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_SessionMetrics.md), [gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)
+
+### gui.ParameterScatter
+
+![gui.ParameterScatter](images/components/ParameterScatter.png)
+
+*Tone level against trial index, colored by decoded response. All three axes are dropdowns.*
+
+**Purpose.** The general "what happened across the session" view. Not a fixed chart — the operator re-aims it mid-session when they want to see something else.
+
+**Implementation.** Three dropdowns select the X, Y, and color parameter from whatever fields the trial data actually contains, plus two synthetic entries: `Trial Number` (the chronological `DATA` index) and `Response` (the response code decoded to its outcome name). The source can be a psychophysics object, a runtime, or an offline `DATA` array; with a runtime, `BoxID` restricts which boxes it follows. Selections persist per `PreferenceTag` and are applied once the named parameters appear in the data, so passing `XParameter=` before the first trial still works.
+
+```matlab
+obj.register(gui.ParameterScatter(obj.RUNTIME, panel, ...
+    XParameter='TrialIndex', YParameter='ToneLevel', ColorParameter='Response'));
+```
+
+Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)
+
+### gui.PsychPlot
+
+![gui.PsychPlot](images/components/PsychPlot.png)
+
+*d′ against stimulus level, refreshed as trials arrive.*
+
+**Purpose.** The psychometric function, live. Whether the subject can do the task today, in one line.
+
+**Implementation.** Takes a `psychophysics.Detection` (or compatible) object and a **classic `axes`**, not a `uiaxes` — inside a `uifigure`, `axes(panel)` gives you one. `PlotType` switches between `DPrime`, `Hit_Rate`, `FA_Rate` and `Bias`; `logx` sets a log stimulus axis. It refreshes off the psych object's `Helper.NewData`, so it costs nothing between trials.
+
+```matlab
+obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
+```
+
+### gui.Performance
+
+![gui.Performance](images/components/Performance.png)
+
+*The same session as a table: one row per stimulus value.*
+
+**Purpose.** The numbers behind the psychometric plot — trial counts, d′ and hit rate per stimulus value. Read when the curve looks wrong and you need to know whether it is a real effect or three trials at that level.
+
+**Implementation.** A `uitable` rebuilt from the psych object on every `NewData`. `ParametersOfInterest` names the independent variable columns; `SortDirection` orders the rows.
+
+### gui.SlidingWindowPerformancePlot
+
+![gui.SlidingWindowPerformancePlot](images/components/SlidingWindowPerformancePlot.png)
+
+*d′ per stimulus level over a 30-trial sliding window, one trace per level.*
+
+**Purpose.** Performance *over time* rather than pooled over the session — how you see a subject warming up, satiating, or drifting.
+
+**Implementation.** Recomputes the chosen metric (`plotType`: `dPrime`, `HitRate`, `FARate`, `Bias`) at every trial from the decoded outcome bits and plots it against trial number, one line per unique stimulus value. `windowSize = 0` is cumulative from trial 1; `windowSize = N` uses only the last N trials. Because it builds its history from the *sequence* of `NewData` events, feeding it one event containing a whole finished session gives you a single point — replay the trials to reconstruct a history.
+
+### psychophysics.Staircase (plot)
+
+![psychophysics.Staircase plot](images/components/Staircase_Plot.png)
+
+*The staircase track: every trial's value, outcome-coded markers, detected reversals, and the threshold estimated from the last reversals.*
+
+**Purpose.** For adaptive paradigms this replaces the psychometric plot — it shows the track the algorithm actually walked and the threshold it settled on.
+
+**Implementation.** Not in `+gui` at all: the analysis object draws itself. Construct with `Plot=true` and an axes, or call `Plot(ax)` later. Online it follows `RUNTIME.HELPER`; offline it takes a `DATA` struct array and computes immediately. It adopts `gui.PopOut`, so the operator can throw the track onto a second monitor. Reversals are detected on stimulus trials only, and `ConvertToDecibels` transforms the tracked value for display.
+
+```matlab
+psychophysics.Staircase(obj.RUNTIME, obj.P.Depth, Plot=true, PlotAxes=ax);
+```
+
+Reference: [[Training-and-Online-Analysis]], [[Psychophysics-Framework]]
+
+---
+
+## Session control
+
+### gui.PhaseSelector
+
+![gui.PhaseSelector](images/components/PhaseSelector.png)
+
+*A phase is selected but not yet applied, so **Load** has turned amber and grown a `*`.*
+
+**Purpose.** Move an animal between training stages without editing the protocol. A phase is a protocol file (`.eprot`) holding a set of parameter values; loading one applies those values to the live session.
+
+**Implementation.** Scans `PhasePath` for phase files and lists them. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. **Save** serializes the live session, current values included, back out as a phase; **Dir...** repoints the component at another folder and remembers it. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
+
+```matlab
+ps = obj.register(gui.PhaseSelector(obj.RUNTIME, 'D:\epsych_files\phases'));
+ps.createGUI(pnl);
+```
+
+Reference: [[Parameter-Files-and-Phases]], [PhaseSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/PhaseSelector.md)
+
+### gui.StaircaseTraining
+
+![gui.StaircaseTraining](images/components/StaircaseTraining.png)
+
+*Step rules for one parameter, with the value history below (empty here — no trials have run).*
+
+**Purpose.** Operator-facing control of an adaptive staircase: how far to step up on a hit, how far down on a miss or abort, and the floor and ceiling the value is clamped to.
+
+**Implementation.** Wraps one `hw.Parameter`. Each rule row carries editable `≥` / `≤` limits that its **Value** is validated against, so an operator cannot type a step size that would walk the parameter out of range. Embed it with `Parent=`, or omit that and it creates and owns its own always-on-top window (remembering the position). The runtime side of the contingency is [`gui.eval_staircase_training_mode`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/eval_staircase_training_mode.m).
+
+Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/StaircaseTraining.md)
+
+### gui.SyringePump
+
+![gui.SyringePump](images/components/SyringePump.png)
+
+*Over a connected pump: dispensed volume and pump status on top, the port row, the three settings, and the manual buttons. Every one of those parts can be hidden individually.*
+
+**Purpose.** Hands-on control of the reward pump from the box GUI — how much it has dispensed, what syringe is loaded, how fast it runs, and Start / Stop / Zero for priming a line or hand-rewarding between trials. The only component here that can own a hardware connection of its own rather than borrowing the session's.
+
+**Implementation.** Wraps an [`hw.NE1000`](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md). Its source is polymorphic like the display components, but in an unusual direction: given an `epsych.Runtime` it adopts the first `hw.NE1000` among the protocol's interfaces, and given `[]` — or a runtime with no pump — it **constructs an offline interface of its own** and offers a port to connect on. That is what keeps a box GUI opening against a hardware-free runtime (the pre-flight self-test launches it that way), and what makes the panel usable standalone for priming a line before any session exists. A panel only deletes the interface on teardown when it created it.
+
+Its own timer polls the volume accumulators and status at 4 Hz, through a single cached `DIS` round trip. Settings write through immediately — `p.Rate = 1.2` moves the control *and* the pump — and a write the pump refuses (a diameter change while running, a rate out of range for the syringe) tints the control and explains itself on the status line rather than throwing out of a callback.
+
+Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is only hiding: a hidden control keeps its bindings and is still settable from the right-click **Set Value** menu. And the panel puts the interface into the units it displays (`RateUnits`, µL/min by default) rather than converting into them, because the pump's command grammar allows only four digits and a decimal point — it relabels the `Rate` parameter to match, so the trial table and any monitor showing it stay honest.
+
+Preferences follow this page's rule with one twist: what the *operator* changes (layout, port, diameter, rate, direction) is remembered per `PreferenceTag`, but what a *paradigm* sets from code is not — that is the paradigm's to reassert. Which is why the options carry no defaults in the `arguments` block: an option nobody passed is *absent*, so the saved configuration can fill it in.
+
+```matlab
+obj.addSyringePump(pnl);                                    % finds the session's pump
+obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
+```
+
+Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
+
+---
+
+## The gui.BoxGUI helpers themselves
+
+![The gui.BoxGUI layout helpers](images/components/BoxGUI_Helpers.png)
+
+*Everything here came from a base-class helper: `addButton` twice across the top (rotating accent colors, prefix stripped from the label), `controlColumn` + two `addControl` + `addUpdateButton` on the left, `addMonitor` on the right.*
+
+`controlColumn` is worth calling out because its output looks like a bug the first time: it is a titled panel wrapping a **scrollable, fixed-row grid**, so a column with two controls in it has empty space below them. That is deliberate — rows keep their height as you add controls, and the column scrolls instead of squashing them.
+
+See the helper table in [[Building-a-Box-GUI]] for the full signatures.
+
+---
+
+## Also in the package
+
+Present and usable, but without a place in the gallery above:
+
+| Component | Note |
+|---|---|
+| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. Reads the legacy `RUNTIME.HW`/`RUNTIME.TDT` structures, so it is TDT-session-specific rather than a general box-GUI component |
+| `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |
+| `gui.Triggers` | Table of TDT trigger tags with click-to-fire. Built on `RUNTIME.TDT.triggers` and the ActiveX handles — TDT only |
+| `gui.GenericTimer` | Thin `timer` wrapper tied to a figure's lifetime; what several components above use internally |
+| `gui.PopOut` | Abstract mixin, not a widget. Adopt it (`createPopOut_`, `popOutHostContainer_`) to make your own component poppable |
+| `gui.BasicGUI` | A whole auto-built protocol-driven window — a tab per interface, a panel per module, a control per parameter. For exercising a protocol before writing a real GUI |
+| `gui.SelfTest` | The pre-flight diagnostics window; see [[RunExpt-SelfTest]] |
+| `gui.Helper` | Shared utilities (e.g. `timed_color_change`) rather than a component |
+
+---
+
+## See also
+
+- [[Building-a-Box-GUI]] — assembling these into a working GUI
+- [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]] — having a model draft the assembly, and checking it
+- [[GUI-Framework-Internals]] — the registry, listeners, and lifecycle underneath
+- [[Parameter-Files-and-Phases]] — the parameter widgets in operator terms
+- [[Training-and-Online-Analysis]] — the analysis components in session terms
+- [[Runtime-and-Events]] — the `NewTrial` / `NewData` / `ModeChange` events they all subscribe to
+- [documentation/gui/](https://github.com/dstolz/epsych2/tree/master/documentation/gui) — per-component reference docs in the repository

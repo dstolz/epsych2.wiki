@@ -28,12 +28,15 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
 | [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop |
+| [[Subjects and Projects\|Subjects-and-Projects]] 🚧 | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
 | [[Building a Box GUI\|Building-a-Box-GUI]] | Make a custom GUI for your behavior box |
+| [[Box GUI Components\|Box-GUI-Components]] | The parts list: every reusable `gui.*` widget, what it does, and what it looks like |
+| [[Generating a Box GUI with AI\|Generating-a-Box-GUI-with-AI]] | Have Claude (or another model) draft that GUI — and verify it |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
-| [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe pumps, motorized commutators |
+| [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
 | [[Troubleshooting]] | Self-Test diagnostics, logs, and common fixes |
 
@@ -56,7 +59,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 
-> 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`) and software-only (`hw.Software`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status.
+> 🚧 **Under development.** The **Teensy**, **Bpod**, **Intan RHX**, and **NE-1000 syringe pump** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, `hw.NE1000`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`) and software-only (`hw.Software`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status. The [[subject roster|Subjects-and-Projects]] carries the same marker for the same reason — it is new, and it is the one new thing an operator uses every morning.
 
 ## 📄 Reference overviews
 
@@ -84,7 +87,7 @@ A protocol (designed once) declares the hardware, parameters, and trial structur
 
 ![The Protocol Designer](images/ProtocolDesigner.png)
 
-*`epsych.ProtocolDesigner` — interfaces on the left, the protocol's parameters on the right. Designed once per experiment.*
+*`epsych.ProtocolDesigner` — a toolbar over the protocol's parameter table; interfaces, options, and the compiled preview each open as their own dialog. Designed once per experiment.*
 
 ![The RunExpt session window](images/RunExpt.png)
 

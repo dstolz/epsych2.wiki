@@ -73,7 +73,7 @@ The same window is reachable from RunExpt's **Utilities > Calibration GUI...** m
 
 ![The calibration GUI before hardware is attached](images/CalibrationGui.png)
 
-*Opened with `epsych.calibrate` and no protocol. Every measurement button is disabled and **Hardware Sample Rate** reads `No adapter` — this is what "calibration buttons stay disabled" looks like. Load an `.eprot` from the File menu and the buttons enable; results then fill the response, spectrum, and transfer-curve axes on the right.*
+*Opened with `epsych.calibrate` and no protocol. Every measurement button is greyed and the status line reads "No adapter attached. Initialize Runtime From Protocol, then Attach Adapter" — this is what "calibration buttons stay disabled" looks like. Load an `.eprot` from the File menu and the buttons enable; results then fill the response, spectrum, and transfer-curve axes on the right.*
 
 The typical GUI workflow (see the [full walkthrough](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md) for every step and option):
 

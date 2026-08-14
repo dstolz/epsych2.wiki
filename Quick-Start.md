@@ -42,19 +42,19 @@ epsych.ProtocolDesigner
 
 *The designer with a finished protocol: one Software interface holding thirteen parameters. `ToneLevel` has five values, so it becomes a trial-varying dimension; `RespWinDelay` is driven by an expression; `ITI` is randomized between 2000 and 4000 ms.*
 
-The window has two working areas: the **Interfaces** tree on the left and the **Protocol Parameters** table on the right. A minimal first protocol:
+The window is a toolbar over the full-width **Protocol Parameters** table; every other working area — interfaces, options, the compiled preview — is a dialog opened from that toolbar. A minimal first protocol:
 
-1. **Add an interface.** In the **Add Interface** panel (upper left), choose an interface type and click **Add Interface**. For a hardware-free test, the Software interface is all you need; a new protocol already includes one as the default parameter store.
+1. **Add an interface.** Click **Interfaces...**, choose a type under **Interface Type**, and click **Add Interface**. For a hardware-free test, the Software interface is all you need; a new protocol already includes one as the default parameter store.
 2. **Add parameters.** Choose the target in **Add To Interface** / **Module** above the table, then click **Add Parameter**. Give each parameter a `Name`, a `Type` (float, integer, boolean, string, file, StimType, ...), and a `Value`. A parameter with *multiple* values becomes a trial-varying dimension when the protocol is compiled.
-3. **Check protocol options.** Click **Protocol Options** and confirm the trial function (leave empty for the default balanced-random selection) and other settings.
-4. **Compile and preview.** Click **Compile Protocol** or open **Compiled Preview...** to see the trial list the protocol generates — how many trials, and what value each parameter takes on each trial.
+3. **Check protocol options.** Click **Options...** and confirm the trial function (leave empty for the default balanced-random selection) and other settings.
+4. **Compile and preview.** Click **Compile**, then **Preview...** to see the trial list the protocol generates — how many trials, and what value each parameter takes on each trial.
 5. **Save.** Use the **File** menu (or `Ctrl+S`) to save the protocol as an `.eprot` file.
 
 Watch the status bar at the bottom of the window — after every major action it reports what happened and usually what to do next.
 
 ![The compiled trial preview](images/CompiledPreview.png)
 
-*The **Compiled Preview...** dialog expands the protocol into the actual trial list — here six conditions: five tone levels plus a catch trial. One row per condition, one column per parameter, exportable to the workspace or a file.*
+*The **Preview...** dialog expands the protocol into the actual trial list — here six conditions: five tone levels plus a catch trial. One row per condition, one column per parameter, exportable to the workspace or a file.*
 
 For the full designer workflow — pairing parameters, expressions, trial-level Values, validation — see [[Designing-Protocols]].
 
@@ -65,8 +65,12 @@ epsych.RunExpt
 ```
 
 1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
-2. Click **Add Subject** on the toolbar (the person with a green plus). Fill in the subject information (including BoxID), then choose the subject's protocol file (`*.eprot`) when prompted.
-3. The subject appears as a row in the table with its BoxID, name, and protocol.
+2. Click **Subjects** on the toolbar (`Ctrl+B`) to open the subject manager.
+3. **New Project...** — name the study and set its **Default Protocol** to the `.eprot` you just saved. Every animal in it then starts from that protocol.
+4. **New Subject...** — fill in the subject information (including BoxID). It joins the selected project.
+5. Tick the animal and press **Add Checked to Session**. It appears as a row in the session table with its BoxID, name, and protocol.
+
+Steps 3 and 4 are the one-time part. From the next session onwards you tick and commit: the roster remembers each animal and the protocol it last ran. See [[Subjects-and-Projects]].
 
 ![The RunExpt session window with two subjects](images/RunExpt.png)
 

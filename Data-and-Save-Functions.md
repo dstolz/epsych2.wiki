@@ -6,10 +6,30 @@ What EPsych saves during and after a session, how to read the per-trial data str
 
 EPsych writes data in two stages:
 
-1. **A crash-recovery file, appended every trial.** At session start, a temporary `.mat` file named `RUNTIME_DATA_<SubjectName>_Box_<NN>_<timestamp>.mat` is created in the runtime's temp data directory. It starts with an `info` struct (subject, start timestamp, EPsych version metadata). As each trial completes, that trial's data is appended as a uniquely named variable (`data_0001`, `data_0002`, ...) using `save(..., '-append')` — previously saved trials are never rewritten, so a MATLAB crash loses at most the trial in progress.
+1. **A crash-recovery journal, appended every trial.** At session start, a seed `.mat` named `RUNTIME_DATA_<SubjectName>_Box_<NN>_<timestamp>.mat` is created in the runtime's temp data directory holding an `info` struct (subject, start timestamp, EPsych version metadata), and a journal of the same name with the extension `.epj` is created beside it. As each trial completes, that trial's data is appended to the journal as a `data_0001`, `data_0002`, ... record. When the session stops, the journal is merged back into the `.mat`, which ends up with the same `info + data_NNNN` layout it always had.
 2. **The final data file, written by the save function at session end.** When you stop the session, the configured saving function consolidates `RUNTIME.TRIALS(i).DATA` into a permanent `.mat` file per subject.
 
-The Self-Test's "Data saving" group proves both paths work before you run — it writes, reads back, and deletes probe files, and replicates the exact per-trial append pattern. See [[Troubleshooting]].
+The Self-Test's "Data saving" group proves both paths work before you run — it writes, reads back, and deletes probe files, and exercises the same seed → append → merge chain against your configured data directory. See [[Troubleshooting]].
+
+### Why the journal exists, and how to read one
+
+Appending to a MAT file with `save(..., '-append')` rewrites the file's variable index every time, so the cost grows with the session — 6.9 ms over the first fifty trials, 22.7 ms by trial 600, most of a 10 ms timer tick spent on one line. Worse, it rewrites that index *in place*, so a crash during the rewrite can take the whole file rather than one trial.
+
+`epsych.TrialJournal` keeps the same promise at a flat ~2 ms: each record is serialized and appended as a length-prefixed block, and the file is opened, written, and closed every time. Earlier bytes are never touched, so a crash can tear at most the record in flight — and the reader detects a torn tail and stops there. (An asynchronous writer was measured and rejected: after a hard process kill it recovered one record out of thousands, because queued writes die with the process.)
+
+Two things follow for anyone reading data:
+
+```matlab
+% Mid-run: the .mat holds only info until the session stops — the trials are here
+S = epsych.TrialJournal.read('...\RUNTIME_DATA_M001_Box_01_260813084500.epj');
+
+% After a crash: rebuild the .mat from the orphaned journal
+epsych.TrialJournal.recover('...\RUNTIME_DATA_M001_Box_01_260813084500.epj')
+```
+
+Reading a journal does not disturb a running session, since it is closed between appends. The `.epj` is deliberately left in place after the merge — it costs a second copy in the temp directory and buys a recovery path if the merge itself is interrupted; delete it along with the `.mat` when you clear that directory.
+
+A journal write that fails logs once and falls back to the old append path for the rest of the session, and a custom Start function that predates the journal simply keeps the old path — losing the recovery channel must never abort a live experiment. Full reference: [epsych_TrialJournal.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialJournal.md).
 
 ## The per-trial DATA struct array
 
@@ -74,7 +94,7 @@ Data = RUNTIME.TRIALS(i).DATA;
 save(fileloc,'Data')
 ```
 
-If you cancel the file dialog, that subject's data is *not* saved to a final file (the crash-recovery file still exists in the temp directory).
+If you cancel the file dialog, that subject's data is *not* saved to a final file (the crash-recovery `.mat` and its journal still exist in the temp directory).
 
 ### Substituting your own
 
@@ -90,7 +110,7 @@ Inside the function you have the full `RUNTIME` structure: `RUNTIME.NSubjects`, 
 
 ### Example: cl_SaveDataFcn
 
-[cl/cl_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/cl/cl_SaveDataFcn.m) is a working lab-customized example ([docs](https://github.com/dstolz/epsych2/blob/master/documentation/cl/cl_SaveDataFcn.md)). Beyond the default behavior it:
+[cl/SaveDataFcns/cl_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/cl/SaveDataFcns/cl_SaveDataFcn.m) is a working lab-customized example ([docs](https://github.com/dstolz/epsych2/blob/master/documentation/cl/cl_SaveDataFcn.md)). Beyond the default behavior it:
 
 - checks whether there is any data to save and exits quietly if not;
 - shows a modal reminder to update the lab's WATER/FOOD log (opening a Google Sheets link);
@@ -105,7 +125,7 @@ Copy it as a starting point for your own lab conventions (directory layout, file
 |---|---|
 | Saving function | RunExpt **Customize > Customize...** dialog (default `ep_SaveDataFcn`) |
 | Data/save paths | RunExpt **Customize > Paths** |
-| Crash-recovery temp file | Created automatically in `RUNTIME.TempDataDir` at run start |
+| Crash-recovery `.mat` + `.epj` journal | Created automatically in `RUNTIME.TempDataDir` at run start |
 | Default final filename | `RUNTIME.TRIALS(i).DataFilename`, built from subject name at run start |
 
 ## See also

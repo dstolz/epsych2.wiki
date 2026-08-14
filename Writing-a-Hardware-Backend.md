@@ -4,7 +4,7 @@ A step-by-step guide to authoring a new `hw.Interface` subclass and — critical
 
 Primary reference: [hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md). Use `hw.TDT_Synapse` (dynamic discovery from a live API) and `hw.TDT_RPcox` (configured modules, then tag scan) as the two reference patterns; `hw.Software` and `hw.Teensy` are also good study material.
 
-> 🚧 `hw.Teensy`, `hw.Bpod`, and `hw.Intan_RHX` are themselves under development and may not be fully functional yet. They are cited throughout this page because their *structure* is the current best example of the patterns being taught — but do not assume every behavior they implement is finished or validated. Cross-check anything you copy against `hw.TDT_RPcox` and `hw.Software`, which are the stable references.
+> 🚧 `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.NE1000` are themselves under development and may not be fully functional yet. They are cited throughout this page because their *structure* is the current best example of the patterns being taught — but do not assume every behavior they implement is finished or validated. Cross-check anything you copy against `hw.TDT_RPcox` and `hw.Software`, which are the stable references.
 
 ## 1. Class skeleton
 
@@ -104,7 +104,7 @@ See [obj/+hw/@Software/Software.m](https://github.com/dstolz/epsych2/blob/master
 
 ## 4. Registration — the part that is easy to miss
 
-**There is no reflection.** A new backend does not appear anywhere, and does not survive a save/load cycle, until you edit the hardcoded registries outside your class folder. The `hw.Teensy`/`hw.Bpod` integration commit (`2e7e739`) touched exactly these sites and is the worked example:
+**There is no reflection.** A new backend does not appear anywhere, and does not survive a save/load cycle, until you edit the hardcoded registries outside your class folder. The `hw.Teensy`/`hw.Bpod` integration commit (`2e7e739`) touched exactly these sites and is the worked example; the later `hw.NE1000` commit (`e6e9767`) is a smaller one — a single-module serial device — if you want a diff you can read in one sitting:
 
 | Registry site | What to add | Failure mode if omitted |
 |---|---|---|
