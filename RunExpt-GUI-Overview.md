@@ -4,7 +4,9 @@
 
 ![epsych.RunExpt main window with the toolbar, subject table, and bottom control bar (Run/Preview/Pause/Stop)](images/RunExpt.png)
 
-This document is a practical guide to using the `epsych.RunExpt` session GUI to configure subjects, load and save session configurations, and run (or preview) behavioral experiments. It is written for experiment operators. If you need to change how the session controller works internally, start with [Architecture_Overview.md](Architecture-Overview) and the class source in [obj/+epsych/@RunExpt/](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@RunExpt/).
+*The session window shows a loaded configuration with two subjects on boxes 1 and 2, the toolbar for one-click actions, and the status bar reporting session state.*
+
+This document is a practical guide to using the `epsych.RunExpt` session GUI to configure subjects, load and save session configurations, and run (or preview) behavioral experiments. It is written for experiment operators. If you need to change how the session controller works internally, start with [[Architecture-Overview]] and the class source in [obj/+epsych/@RunExpt/](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@RunExpt/).
 
 The window above shows a loaded configuration with two subjects assigned to boxes 1 and 2; see [Main window layout](#3-main-window-layout) for what each area does.
 
@@ -51,14 +53,14 @@ Notes:
 
 A typical session looks like this:
 
-1. (If needed) Build and save a protocol (`*.eprot`) using the [Protocol Designer](https://github.com/dstolz/epsych2/blob/master/documentation/design/ProtocolDesigner_UserGuide.md).
+1. (If needed) Build and save a protocol (`*.eprot`) using the [[Protocol Designer|Designing-Protocols]].
 2. Launch the GUI: `epsych.RunExpt`.
-3. (Recommended) Set a default data directory: **Customize → Customize... → Data Path**.
+3. (Recommended) Set a default data directory: **Customize → Customize... → Data Save Path** for the rig, or per study in **Edit Project → Session Defaults**.
 4. Add one or more subjects:
    - Click the **Subjects** toolbar button (or **Subjects → Subjects & Projects...**, Ctrl+B).
    - Pick a project on the left, tick the animals running today, and press **Add Checked to Session**. Each one gets a free box and the protocol it last ran.
    - For an animal that is not in the roster yet, use **New Subject...** in the same window; it opens the usual subject dialog and files the animal into the selected project.
-   - See [Subjects & Projects](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md) for the full window.
+   - See [[Subjects-and-Projects]] for the full window.
 5. (Optional) Sanity check the protocol/trials:
    - Right-click the subject row and choose **View Trials** to preview compiled trials.
 6. Start the session:
@@ -95,7 +97,7 @@ A toolbar under the menu bar gives one-click access to the most common menu acti
 - **Load Config** (open folder): loads a config file — same as **Config → Load Config...** (Ctrl+L).
 - **Refresh Config** (circular arrow): reloads the currently loaded config file from disk — same as **Config → Refresh Config** (Ctrl+R).
 - **Save Config** (floppy disk): saves the session configuration — same as **Config → Save Config...** (Ctrl+S).
-- **Subjects** (person beside a list): opens the [Subjects & Projects](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md) window, where you pick several animals at once and commit them to the session — same as **Subjects → Subjects & Projects...** (Ctrl+B). Available in every state, including during a run; it is the commit action inside it that refuses while a session is running.
+- **Subjects** (person beside a list): opens the [[Subjects-and-Projects]] window, where you pick several animals at once and commit them to the session — same as **Subjects → Subjects & Projects...** (Ctrl+B). Available in every state, including during a run; it is the commit action inside it that refuses while a session is running.
 - **Remove Subject** (person with a red minus): removes the selected subject (or clears the session if there is only one subject).
 - **Save Data** (arrow into a tray): invokes the configured saving function to write data to disk. Enabled only after **Stop**, or on an error.
 - **Customize** (gear): opens the Customize Settings dialog — same as **Customize → Customize...** (Ctrl+U).
@@ -132,12 +134,12 @@ Right-click a subject row for these actions:
 - **Update to Latest Version**: reloads the subject's protocol from its file on disk. Use this after saving edits in the Protocol Designer so the session uses the latest version. The GUI tells you whether the subject was already up to date.
 - **Change Protocol File...**: assigns a different `*.eprot` file to the selected subject.
 - **View Trials**: previews the compiled trials for the selected subject.
+- **Edit Subject Details...**: edits the selected subject in place, mirroring changes back to the roster.
+- **Show in Subject Manager**: opens the roster window with that subject selected.
 
 Protocols are validated when loaded and again when you press **Run**/**Preview**. Validation errors are reported before the session starts; protocols that need compilation are compiled automatically at start.
 
 ## 5) Running, pausing, stopping, and saving data
-
-If you need the underlying event model for GUI updates or runtime hooks, see [epsych/Event_Notifications.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/Event_Notifications.md).
 
 ### 5.1 What happens when you click Run / Preview
 
@@ -148,7 +150,7 @@ When you click **Run** or **Preview**, RunExpt:
 - Validates each subject's protocol and compiles it if needed.
 - Connects the hardware interfaces defined in the protocol (TDT, Intan, software, etc.). Hardware connections persist between runs within the same session, so a rerun does not reconnect from scratch.
 - Creates a temporary data directory (a `DATA` folder next to the repository) with one crash-recovery `.mat` file per subject.
-- Creates the trial timer (`PsychTimer`, default period 0.01 s; configurable via **Customize**).
+- Creates the trial timer (`PsychTimer`, default period 0.01 s; set per project in **Edit Project → Session Defaults**).
 - Sets the hardware mode to Record or Preview and starts the timer.
 - Launches the behavior GUI if one is configured — the box GUI of the project whose subjects were added (see **Subjects & Projects**), or the session default when no project named one.
 
@@ -196,57 +198,73 @@ RunExpt session configurations are stored in MAT-files with the extension `*.ecf
 
 ## 7) Customization
 
-All customization lives in a single dialog: **Customize → Customize...**. Values are stored in MATLAB preferences and are also saved/restored with `*.ecfg` files.
+Settings are split by **what owns them**. This dialog — **Customize → Customize...** — holds what describes *this machine*; everything a *paradigm* decides lives on the project instead, in **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**, and is applied to the session when that project's subjects are added. A rig alternating between two studies used to be re-pointed by hand between sessions; now it follows the animals it is running.
+
+### 7.1 Machine settings — Customize → Customize...
+
+Values are stored in MATLAB preferences and are also saved/restored with `*.ecfg` files.
 
 | Setting | Purpose | Default |
 | --- | --- | --- |
-| Saving Function | Called to save data after Stop/Error. Signature: `SavingFcn(RUNTIME)` (1 input, 0 outputs). | `ep_SaveDataFcn` |
 | Add Subject Function | Dialog used by **New Subject...** and **Edit Subject Details...**. | `epsych.DefaultSubject.open` |
-| Subject Roster File | The `.esub` roster behind **Subjects & Projects**. Put it on a shared drive and point every rig at it to share one roster. Leave empty for a per-user file under `prefdir`. | — |
-| Data Path | Default root folder used to suggest data filenames. | current directory |
+| Data Save Path | The rig's default data root: used when no project overrides it, and the value a new project starts from. | current directory |
 | Config Browser Root | Folder scanned by **Config → Browse Configs...**. | — |
-| Video Recording Path | Root folder for webcam recordings made with the **Record video** toolbar toggle. Files are saved to `<root>\<subject>\<subject>_<yyMMddTHHmmss>.ts`, named after the behavioral data file whether the recording starts with the run or is switched on mid-session. Stopping and restarting recording within one session appends `-2`, `-3`, … to the later segments so nothing is overwritten. Leave empty to fall back to the Data Path. | — |
-| Intan Recording Path | Root folder for Intan RHX recordings when an `hw.Intan_RHX` interface is in the protocol. Files save under `<root>\<subject>\` named after the data file (RHX appends its own `_<timestamp>`). **Must contain no spaces.** Leave empty to fall back to the Data Path. | — |
-| Intan Settings File | RHX `.xml` settings file loaded when the Intan interface connects. **Must contain no spaces.** Leave empty to load none. | — |
 | Error Log Path | Directory the daily EPsych error log is written to. **Must be an absolute path.** Leave empty for the default. | `<EPsych root>\.error_logs` |
 | Error Log Viewer | Application used by **Help → Open Current Error Log (External Viewer)**. Leave empty for the platform default. | `notepad.exe` (Windows) |
-| Timer Period (s) | PsychTimer callback period (0.001–1 s). | 0.01 |
+| Subject Roster File | The `.esub` roster behind **Subjects & Projects**. Put it on a shared drive and point every rig at it to share one roster. **There is no default:** left empty, Subjects & Projects asks for a location before it saves anything. | — |
 
-**The Box GUI is not here.** It is a property of a project, set in **Subjects → Subjects & Projects → Project → Edit Project...**, and applied to the session when that project's subjects are added — see [`gui.SubjectManager`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md#the-project-dialog). The Functions tab keeps a grey line where the old field was, pointing there. A project can set no box GUI at all; the session still runs, you just will not get a live performance GUI.
+The Functions and Paths tabs each keep a grey line where the moved fields were, naming where they went.
+
+### 7.2 Project settings — Edit Project → Session Defaults
+
+Each of these is applied to the live session by `epsych.SubjectRoster.assignToSession`, and only when the project names it: an empty field leaves the session's own value alone. Projects made through the dialog are never empty — every field arrives pre-filled from the value last used there, else from this machine's own setting — so "empty" in practice means an older roster or a project built by a script. Nothing here is written back to the machine's preferences.
+
+| Setting | Purpose | Default |
+| --- | --- | --- |
+| Default Protocol | `.eprot` applied to a member with no protocol of its own. The one field that may stay empty: a study often exists before its protocol does. | — |
+| Data Save Path | Root this project's data is written under, `<path>\<subject>\`. | the rig's Data Save Path |
+| Saving Function | Called to save data after Stop/Error. Signature: `SavingFcn(RUNTIME)` (1 input, 0 outputs). | `ep_SaveDataFcn` |
+| Box GUI | Behavior GUI launched at run start, `feval(BoxFig, RUNTIME)`. `(none)` runs none; `(session default)` leaves whatever the session has. | `ep_GenericGUI` |
+| Timer Period (s) | PsychTimer callback period (0.001–1 s). | 0.01 |
+| Video Recording Path | Root for webcam recordings made with the **Record video** toolbar toggle. Files are saved to `<root>\<subject>\<subject>_<yyMMddTHHmmss>.ts`, named after the behavioral data file whether the recording starts with the run or is switched on mid-session. Stopping and restarting recording within one session appends `-2`, `-3`, … to the later segments so nothing is overwritten. Falls back to the Data Save Path when unset. | — |
+| Intan Recording Path | Root for Intan RHX recordings when an `hw.Intan_RHX` interface is in the protocol. Files save under `<root>\<subject>\` named after the data file (RHX appends its own `_<timestamp>`). **Must contain no spaces.** Falls back to the Data Save Path when unset. | — |
+| Intan Settings File | RHX `.xml` settings file loaded when the Intan interface connects. **Must contain no spaces.** A protocol that names its own wins over this; leave empty to load none. | — |
+
+A project can set no box GUI at all; the session still runs, you just will not get a live performance GUI.
 
 The webcam device itself (camera, frame rate, resolution, crop) is configured separately in **Utilities → Video → Webcam Recorder Setup...**.
 
-The Intan Recording Path and Settings File are stored in the `ep_RunExpt_Intan` preference group (per machine, like the webcam settings) and are applied to every `hw.Intan_RHX` interface at run time. RHX names its files with a mandatory `_<timestamp>` suffix, so the Intan `.rhd`/`.rhs`, the behavioral `.mat`, and the webcam `.ts` are paired by shared filename prefix rather than exact equality.
+The recording paths in force for a session live on `RunExpt.PATHS`, seeded from the per-machine `ep_RunExpt_Video` / `ep_RunExpt_Intan` preference groups and overwritten by a project. They are applied to every `hw.Intan_RHX` interface at run time. RHX names its files with a mandatory `_<timestamp>` suffix, so the Intan `.rhd`/`.rhs`, the behavioral `.mat`, and the webcam `.ts` are paired by shared filename prefix rather than exact equality.
 
 ## 8) Menus reference
 
 - **Config**: Browse Configs..., Load Config..., Refresh Config, Save Config..., Recent Configs (submenu).
 - **Subjects**: everything about who is in the session and who exists in the lab.
-  - Subjects & Projects... (`Ctrl+B`) — the [subject manager](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md). Available in every state, including during a run, so an animal's notes stay readable mid-session.
+  - Subjects & Projects... (`Ctrl+B`) — the [[Subjects-and-Projects]] window. Available in every state, including during a run, so an animal's notes stay readable mid-session.
   - Remove Selected Subject — takes the selected row out of the session; the roster is untouched.
-  - Roster File... — chooses the `.esub` roster this rig uses. Point several rigs at one file on a shared drive to share a roster; leave it unset for a per-user file.
-- **Customize**: Customize... (all settings above).
+  - Roster File... — chooses the `.esub` roster this rig uses. Point several rigs at one file on a shared drive to share a roster. There is no default location and no fallback: until this is answered once — here, or when Subjects & Projects asks at the first project — the rig has no roster. The first file named adopts the roster older builds kept under `prefdir`, by copy.
+- **Customize**: Customize... (the machine settings in [7.1](#71-machine-settings--customize--customize)).
 - **Utilities**: the standalone tools that ship with the toolbox, opened from the session window instead of the command line. Each opens its own window with its own lifecycle; RunExpt keeps no handle on it, and a tool that fails to open reports on the status bar rather than interrupting the session.
-  - Protocol Designer... (`Ctrl+P`) — opens an empty designer for building a new protocol (`epsych.ProtocolDesigner`). To edit the protocol a subject is already using, right-click that subject instead (see [Working with protocols](#4-working-with-protocols)). See [design/ProtocolDesigner_UserGuide.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/ProtocolDesigner_UserGuide.md).
-  - Teensy Trial Designer... — builds and simulates the state table a Teensy board executes (`teensy.TrialDesigner`); see [teensy/teensy_TrialDesigner_UserGuide.md](https://github.com/dstolz/epsych2/blob/master/documentation/teensy/teensy_TrialDesigner_UserGuide.md).
+  - Protocol Designer... (`Ctrl+P`) — opens an empty designer for building a new protocol (`epsych.ProtocolDesigner`). To edit the protocol a subject is already using, right-click that subject instead (see [Working with protocols](#4-working-with-protocols)). See [[Designing-Protocols|Designing Protocols]].
+  - Teensy Trial Designer... — builds and simulates the state table a Teensy board executes (`teensy.TrialDesigner`); see [[Teensy-Trial-Designer]].
   - Stimulus Player... — builds a bank of stimuli and previews them through the sound card (`stimgen.StimPlayer`). It opens offline, unattached to the session's hardware.
   - Stimulus Inspector... — examines a single stimulus waveform and spectrum (`stimgen.StimInspector`).
-  - Calibration GUI... — the speaker calibration GUI wired to EPsych hardware via `epsych.calibrate`; disabled while a session is RUNNING because calibration drives the hardware into Preview. See [obj/stimgen/documentation/stimgen_calibration.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md).
-  - Commutator GUI (`Ctrl+G`) — motorized commutator control; see [peripherals/peripherals_NanoMotorControl.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_NanoMotorControl.md).
+  - Calibration GUI... — the speaker calibration GUI wired to EPsych hardware via `epsych.calibrate`; disabled while a session is RUNNING because calibration drives the hardware into Preview. See [[Stimuli-and-Calibration]].
+  - Commutator GUI (`Ctrl+G`) — motorized commutator control; see [[Video-and-Peripherals]].
   - **Video** (submenu) — everything that touches the camera or its recordings:
-    - Webcam Recorder Setup... (`Ctrl+W`) — camera, frame rate, resolution, crop; see [gui/VlcRecorderSetup.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/VlcRecorderSetup.md).
+    - Webcam Recorder Setup... (`Ctrl+W`) — camera, frame rate, resolution, crop; see [[Video-and-Peripherals]].
     - **Live Webcam View (No Recording)** opens a VLC window showing the camera with the same device, frame rate, resolution, and crop a recording would use, but writes nothing to disk — useful for aiming the camera or checking on a subject. The VLC window carries a yellow **LIVE VIEW - NOT RECORDING** overlay and window title, and the status bar shows a matching amber banner at its right end. Select it again to close the view.
       - The item is available during a session as well as between runs. Opening or closing the view restarts VLC, which stalls the trial loop for about a second (up to eight when closing), so prefer to do it between trials. A view opened before **Run** stays open through a session; if that session is recording, the recording takes over the camera and the live view closes. The item refuses while a recording is in progress, since that recording's own window already shows the stream.
-    - **Batch Video Converter...** — converts recordings already on disk to another format with ffmpeg (`util.VideoConverter` through `gui.VideoConverterSetup`). It opens on the **Video Recording Path** from **Customize → Paths** (the Data Save Path when that is unset) with the file pattern set to the `.ts` files the recorder writes; both, and every encoding option, are editable in the window. The converter only reads and writes files, so it stays available while a session is running — though an encode competes with the session for CPU. See [util/VideoConverter.md](https://github.com/dstolz/epsych2/blob/master/documentation/util/VideoConverter.md).
+    - **Batch Video Converter...** — converts recordings already on disk to another format with ffmpeg. It opens on the session's **Video Recording Path** — the project's, else this machine's (the Data Save Path when neither is set) with the file pattern set to the `.ts` files the recorder writes; both, and every encoding option, are editable in the window. The converter only reads and writes files, so it stays available while a session is running — though an encode competes with the session for CPU. See [[Video-and-Peripherals]].
 - **View**:
   - Always On Top (also available as the pushpin toolbar toggle).
   - Version Info (`Ctrl+I`) — toolbox version, git commit, and links. A **Worktree** row appears when the session is running from a git worktree rather than the main checkout; the worktree name is also appended to the window title, in brackets, and saved with the session metadata.
 - **Help**:
   - Open Current Error Log — flushes the logger and opens today's EPsych error log file, creating it if nothing has been logged yet. The file opens through the operating system's `.txt` association.
   - Open Current Error Log (External Viewer) — the same file, handed to the application named in **Customize → Paths → Error Log Viewer** (`notepad.exe` by default on Windows). Use this on machines where MATLAB owns the `.txt` association and the item above would put the log in the MATLAB editor. The log's location follows **Customize → Paths → Error Log Path**.
-  - Run Self-Test... (`Ctrl+D`) — pre-flight checks against the loaded session: protocol compilation, required trigger parameters, trial selection, data paths, hardware, and GUI wiring. Each check reports pass/fail with what to do about it. See [RunExpt_SelfTest.md](RunExpt-SelfTest).
+  - Run Self-Test... (`Ctrl+D`) — pre-flight checks against the loaded session: protocol compilation, required trigger parameters, trial selection, data paths, hardware, and GUI wiring. Each check reports pass/fail with what to do about it. See [[RunExpt-SelfTest]].
   - Assign RUNTIME to Command Window — exports the live `RUNTIME` object to the base workspace for inspection (enabled while hardware is active).
-  - Verbosity... — sets how much detail EPsych prints to the command window. Everything at or below the chosen level is also written to the daily log; see [eplog/eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md).
+  - Verbosity... — sets how much detail EPsych prints to the command window. Everything at or below the chosen level is also written to the daily log; see [eplog Logging](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md).
   - GitHub Repository / Documentation / Commit History Overview — online resources.
 
 ## 9) Keyboard shortcuts
@@ -268,7 +286,9 @@ In the RunExpt figure:
 
 ## Related documentation
 
-- [RunExpt_SelfTest.md](RunExpt-SelfTest) — pre-flight checks for a session
-- [design/ProtocolDesigner_UserGuide.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/ProtocolDesigner_UserGuide.md) — building the protocols this GUI runs
-- [epsych/Event_Notifications.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/Event_Notifications.md) — runtime event model (for GUI/analysis developers)
-- [Architecture_Overview.md](Architecture-Overview) — internals (for developers)
+- [[RunExpt-SelfTest]] — pre-flight checks for a session
+- [[Designing-Protocols]] — building the protocols this GUI runs
+- [[Runtime-and-Events]] — runtime event model (for GUI/analysis developers)
+- [[Architecture-Overview]] — internals (for developers)
+- [[Subjects-and-Projects]] — the roster window for managing animals and projects
+- [[Data-and-Save-Functions]] — data format and custom saving

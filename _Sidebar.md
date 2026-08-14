@@ -8,7 +8,6 @@
 - [[Quick Start|Quick-Start]]
 - [[Designing Protocols|Designing-Protocols]]
 - [[Running a Session|Running-a-Session]]
-- [[Subjects and Projects|Subjects-and-Projects]] 🚧
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
@@ -19,6 +18,13 @@
 - [[Video and Peripherals|Video-and-Peripherals]]
 - [[Data and Save Functions|Data-and-Save-Functions]]
 - [[Troubleshooting]]
+
+---
+
+**🐭 Subjects & Projects** 🚧
+
+- [[Subjects and Projects|Subjects-and-Projects]]
+- [[Subject Roster Internals|Subject-Roster-Internals]]
 
 ---
 

@@ -50,6 +50,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Runtime and Events\|Runtime-and-Events]] | `epsych.Runtime`, the timer chain, and the `NewTrial`/`NewData`/`ModeChange` event system |
 | [[Trial Lifecycle\|Trial-Lifecycle]] | A trial from dispatch to data save, and where your code hooks in |
 | [[Protocol Internals\|Protocol-Internals]] | The `epsych.Protocol` data model, compile, and serialization |
+| [[Subject Roster Internals\|Subject-Roster-Internals]] 🚧 | `epsych.SubjectRoster`: the join table, the shared-file model, and the session commit |
 | [[Hardware Abstraction Layer\|Hardware-Abstraction-Layer]] | `hw.Interface`, `hw.Module`, `hw.Parameter`, and the backend roster |
 | [[Writing a Hardware Backend\|Writing-a-Hardware-Backend]] | Author a new backend — including the registration gotchas |
 | [[Stimgen Integration\|Stimgen-Integration]] | The `stimgen` submodule contract and the `stimbridge` seam |

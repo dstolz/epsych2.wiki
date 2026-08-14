@@ -1,6 +1,10 @@
 # Subjects and Projects
 
-The lab's animals, the studies they belong to, and what each one last ran, kept in one file instead of in the operator's head. This page is for the person at the rig putting animals into today's session; the file format and the API behind it are linked at the end.
+The lab's animals, the studies they belong to, and what each one last ran, kept in one file instead of in the operator's head. This page is for the person at the rig putting animals into today's session; the data model and the API behind it are in [[Subject-Roster-Internals]].
+
+![The Subjects & Projects window: a project selected with its members listed, the stale-protocol banner open above the table, and two subjects checked ready to commit](images/SubjectManager.png)
+
+*A project selected on the left with its summary beneath it, three of its four animals a version behind the protocol on disk — the banner and the orange **Version** cells — and two rows checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`.*
 
 > 🚧 **Under development.** The roster and its window are new and still being validated on rigs. Nothing here touches saved experiment data, and the roster file is written atomically, but treat it as a convenience layer rather than a system of record until it has a few months of use behind it.
 
@@ -38,6 +42,20 @@ The toolbar itself carries fifteen tools in five groups, left to right in the or
 | Session | Set Protocol for Checked... · **Add Checked to Session** |
 
 Everything is also a menu item, and the common actions are buttons beside the widget they act on. Two icons are worth learning, since a toolbar has no labels: *Remove from Project* is an arrow leaving a folder, *Delete from Roster* a red cross on a subject — the reversible action and the irreversible one deliberately do not look alike. *Retire* shows an arrow going down into a box and swaps to a green arrow coming back out once every checked row is already retired.
+
+## The first time: choosing where the roster lives
+
+**EPsych keeps no default location for the roster, and there is no fallback.** On a rig that has never been pointed at one, the window opens *unbound*: the header reads `Roster: (no file chosen)`, an explanation of the choice sits where the table would be, and every action is switched off **except New Project, New Subject, and Import**. Clicking one of those three is how you are asked.
+
+That prompt has exactly two exits — name a file, or close the window. Cancelling the file browser asks again, and nothing offers to carry on without one, because that would mean filling in an animal with nowhere to save it. Browsing is never interrupted: a roster is only demanded by an action that writes.
+
+You can also name the file ahead of time, from **File → Roster File...** or the Paths tab of **Customize**. The file need not exist yet — naming a new shared roster before there is anything to put in it is the normal way to start one.
+
+Why you are asked rather than given a default: older builds fell back to `<prefdir>/epsych/subjects.esub`, which is the wrong place for the only copy of a lab's animal records on two counts. `prefdir` is **release-specific**, so upgrading MATLAB silently produced an empty roster; and nothing about it is anywhere you would think to look, back up, or point a second rig at. Choosing between one shared file on a network drive and a private file per workstation is a decision only the lab can make.
+
+**Upgrading a rig does not lose its animals.** The first file ever chosen through the window or the Roster File dialog adopts whatever an older build accumulated under `prefdir` — searching the current release's folder *and its siblings*, newest first, since the roster built under last year's MATLAB is exactly the one worth keeping. It is a **copy**: the original stays where it was, as a backup. It happens once, only when no roster has ever been configured, so re-pointing a working rig at a new empty file is a deliberate fresh start rather than something that silently refills.
+
+The path is checked when you choose it, not at the first save, so an unusable one is reported while the file dialog is still in mind: a relative path is stored absolute, a missing parent folder is created, a path naming a *folder* is refused (a save onto a directory would otherwise succeed by putting the file inside it), and a name with no extension gains `.esub`. Clearing the setting leaves the rig with **no** roster — not a private one.
 
 ## Putting animals in a session
 
@@ -95,23 +113,51 @@ If your lab needs true rollback, revise protocols as **separate files** (`Save A
 
 ## What a project carries
 
-**Project → Edit Project...** holds the whole record:
+**Project → Edit Project...** has two tabs: what the study *is*, and what it *does to a session*.
+
+**Project** holds the identity:
 
 | Field | What it does |
 |---|---|
 | Name, Notes | |
 | **Investigator**, **IACUC Protocol** | Recorded, never enforced — the two facts a lab is asked for about a study and has nowhere else to keep beside the animals |
-| **Default Protocol** | The fallback for a member with nothing remembered |
-| **Default Data Path** | Where this study's data goes |
-| **Box GUI** | The behavior GUI this paradigm runs — see below |
 | **Links** | The study's addresses: notebook, sheet, NAS folder |
 | **Archived** | Hides the project from the list without touching anything |
 
+**Session Defaults** holds everything the project applies to the session when its subjects are committed:
+
+| Field | What it does |
+|---|---|
+| **Default Protocol** | The fallback for a member with nothing remembered |
+| **Data Save Path** | The root this study's data is written under, `<path>\<subject>\` |
+| **Saving Function** | Called after Stop or an error, `SavingFcn(RUNTIME)` |
+| **Box GUI** | The behavior GUI this paradigm runs — see below |
+| **Timer Period** | The trial loop's callback period, 0.001–1 s |
+| **Video Recording Path** | Root for webcam recordings; falls back to the data path |
+| **Intan Recording Path** | Root for Intan RHX recordings; **no spaces**, since RHX commands cannot express them |
+| **Intan Settings File** | RHX `.xml` loaded when the Intan interface connects. **No spaces.** A protocol naming its own wins over this |
+
 Whatever is set shows in the read-only summary under the project list, so you can see what a commit will apply without opening the dialog.
+
+### Why these are on the project and not on the rig
+
+Most of that second tab used to be **Customize**, a per-rig dialog. That meant a rig alternating between two paradigms had to be re-pointed by hand between sessions — and when nobody did, it quietly ran the second study with the first one's saving function, timer period, and recording roots. These are decisions a *paradigm* makes, and a paradigm is what a project is. The session now follows the animals it is running.
+
+What stayed in **Customize** is what genuinely describes the machine: the config browser root, the error log path and viewer, the roster file, the add-subject dialog, and the rig's own default data path. Both tabs of Customize keep a grey line where each moved field was, naming where it went.
+
+Two rules hold across every field on the tab. **Empty means inherit** — a project that does not name something leaves the session's own value alone, which is the only reading a roster written before these fields existed can have. And **nothing is written back to the rig's preferences**: the next session without a project gets the machine's own values back.
+
+### Nothing on that tab opens blank
+
+Every session default arrives already filled in — from the value you last used in this dialog, else from this machine's own preference — so a project created here is never partly empty. Those recents are stored per field on *your* workstation rather than in the roster, so two rigs sharing one file still propose their own drives, and they are recorded only when you accept the dialog: a cancelled or refused one must not seed the next project with a typo.
+
+**OK refuses a blank Data Save Path, Saving Function, Video Recording Path, or Intan Recording Path.** Leaving one empty would silently inherit whatever the previous study left on the rig, which is the exact ambiguity moving these here was meant to remove. Two fields may stay empty on purpose: **Default Protocol**, because a study usually exists before its protocol does, and **Intan Settings File**, because there is no sensible default to propose.
+
+The Intan paths are refused if they contain spaces, and the saving function is tinted pale red if it does not resolve on the path or does not take `(RUNTIME)` and return nothing.
 
 ### The box GUI belongs to the project
 
-This moved. It used to be **Customize → Box GUI Function**, a per-rig setting — which meant a rig alternating between two paradigms had to be re-pointed by hand between sessions, and quietly launched the wrong GUI when nobody did. A behavior GUI belongs to a paradigm, and a paradigm is what a project is.
+It used to be **Customize → Box GUI Function**, for the reasons above. A behavior GUI belongs to a paradigm, and a paradigm is what a project is.
 
 | Choice | What the session gets |
 |---|---|
@@ -171,7 +217,7 @@ Nothing on disk is ever moved. A typo discovered after the first session is ther
 
 ## One roster, several rigs
 
-Point every rig at the same file and the lab shares one roster: **File → Roster File...**, or **Subject Roster File** on the Paths tab of **Customize**. Leave it unset and each user gets a private file under `prefdir`.
+Point every rig at the same file and the lab shares one roster: **File → Roster File...**, or **Subject Roster File** on the Paths tab of **Customize**. Leave it unset and the rig has no roster at all — see [choosing where the roster lives](#the-first-time-choosing-where-the-roster-lives).
 
 The file is a `-mat` `.esub`. Every change re-reads the file if another rig has touched it, applies the change, and writes to a temporary file that is then moved over the target — so a rig writing while another reads never sees a half-written roster, and rig A adding an animal while rig B adds a different one cannot lose either. Two rigs editing *the same record* between reads is the one lossy case: the last writer wins, and the loss is logged.
 
@@ -179,7 +225,8 @@ What the window does when the file is not cooperating:
 
 | Situation | What you see |
 |---|---|
-| No file yet | An empty roster naming where it will be created. It is written on the first change, so merely opening the window leaves nothing on disk |
+| No file chosen | An unbound, empty window that explains the choice and asks at the first action that would save something. Nothing has failed — the question has simply not been answered |
+| File named but not created yet | An empty roster, writable. It is written on the first change, so merely opening the window leaves nothing on disk |
 | File unreadable | An empty roster that **refuses to save**, with the reason. A corrupt file is never overwritten with whatever was salvageable |
 | Written by a newer EPsych | Opens read-only, so this build cannot save it back having dropped fields it does not understand |
 | The share goes away mid-session | Changes refuse and log; what is already loaded keeps working. A file-server hiccup never stops a running session |

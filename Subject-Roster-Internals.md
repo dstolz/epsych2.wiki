@@ -1,0 +1,162 @@
+# Subject Roster Internals
+
+`epsych.SubjectRoster` is the file-backed store behind [[Subjects-and-Projects]]. This page is for someone writing MATLAB against it — automating the morning setup, adding a field, or working out why a shared file behaves the way it does. The operator's guide to the window is the other page.
+
+> 🚧 **Under development.** The roster is new. Run `smoke_test_subject_roster.m` after any change to it.
+
+## Three arrays and a join table
+
+Membership is many-to-many — one animal can be in several studies — **and** it carries data of its own, which is what forces a join table rather than a list of IDs on either side.
+
+| Array | Holds |
+|---|---|
+| `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `ImportedFrom`, `Created`, `Modified` |
+| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BoxGUI`, `Links`, `Archived`, `Created`, `Modified` |
+| `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified` |
+
+`Active` is the **per-project** archive flag, which is what makes retiring reversible in one click and `deleteSubject` a last resort: `setActive(s, p, false)` retires a subject from that project only, leaving it active elsewhere with its protocol memory intact.
+
+Records are keyed by a minted `SubjectID` — `S_20260814T143012_7f3a9c`, a timestamp plus six hex characters, so it sorts chronologically and stays readable in a debug dump — never by `Name`, since two projects may legitimately reuse a short animal code.
+
+### No `BoxID` on a roster record
+
+A box belongs to a *session*, not to an animal, so nothing in the roster stores one. `toSubject` materializes an `epsych.Subject` at assignment time instead:
+
+```matlab
+S = R.toSubject(subjectId, BoxID=4);   % an epsych.DefaultSubject
+```
+
+That seam is why `epsych.Subject` needs no subclassing, and why a roster record can never violate its `isValid()` contract (`BoxID >= 1`). `fromSubject` is the reverse, and drops the box.
+
+## The file
+
+`-mat`, extension **`.esub`**, holding `formatVersion`, `subjects`, `projects`, `memberships`, `meta`.
+
+MAT rather than JSON for one decisive reason: `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy `Weight = NaN` — the documented "not measured" value. `datetime` also round-trips natively, and `.ecfg`/`.eprot`/`.epj` are `-mat` already. `exportTable` writes a CSV for reading outside MATLAB; it is a one-way snapshot and is never imported back, because a round trip through a spreadsheet mangles both `NaN` and datetimes.
+
+`formatVersion` is a gate rather than a label: a file written by a newer build opens **read-only**, so this build cannot save it back having dropped fields it does not understand.
+
+There is **no default location and no fallback** — `configuredFile` returns `''` until an operator answers, and a roster built with no path is *unbound*: empty, `IsBound` false, `IsWritable` false, and `mutate_` **throws** `epsych:SubjectRoster:NoFile`. It throws rather than returning false because the CRUD methods mint an ID and report success without consulting a return value. See [[Subjects and Projects|Subjects-and-Projects]] for why the old `prefdir` fallback was removed, and what the window does about it.
+
+## One file, several rigs
+
+Every mutation goes through `mutate_`, which is the whole concurrency story:
+
+```
+reload if the file changed underneath  →  apply the change  →  write temp + movefile
+```
+
+The write is atomic, so a rig reading while another writes never sees a half-written roster, and rig A adding an animal while rig B adds a different one cannot lose either. The one genuinely lossy case is two rigs editing the **same record** between reloads: last writer wins, and the loss is logged.
+
+| Situation | Behaviour |
+|---|---|
+| No file chosen | Empty, `IsBound` false, not writable, `LoadError` **empty** — nothing failed, the question was never answered |
+| File does not exist | Empty, writable; created on the first mutation, so merely opening the window leaves nothing on disk |
+| File unparseable | Empty, **not** writable, `LoadError` set — a corrupt file is never overwritten with what little was recovered |
+| Path names a folder | Rejected on read and on write, since `movefile` onto a directory *succeeds* by moving the file inside it |
+| Written by a newer build | Read-only |
+
+There is no file watcher: the roster re-reads on construction, on `reload`, and inside every mutation.
+
+## Committing to a session
+
+`assignToSession(runExpt, subjectIds, ...)` is the batch commit. It resolves a box and a protocol for each subject, validates **everything** up front, writes into `CONFIG` through `epsych.RunExpt.appendSubjectToConfig_` (which owns the slot-1-reuse rule shared with `AddSubject`), and finally applies the project's session settings.
+
+```matlab
+R = epsych.SubjectRoster;                        % the configured roster
+p = R.addProject('Tone Detection', ...
+                 DefaultProtocol='D:\protocols\tone.eprot', ...
+                 BoxGUI='cl_ToneDetect_BoxGUI');
+s = R.addSubject(struct('Name','M001','Sex','Male','Species','Gerbil'));
+R.assign(s, p);
+
+ids = {R.subjectsInProject(p).SubjectID};
+report = R.assignToSession(runExpt, ids, ProjectID=p);
+```
+
+It is all-or-nothing exactly where partial success would be worse than none:
+
+| Outcome | Trigger |
+|---|---|
+| **Abort**, nothing committed | a named protocol is missing or fails to load; more than 16 boxes needed; a session is running; no session open |
+| **Skip** that row, commit the rest | subject not in the roster; already in the session; its explicit box is taken; no protocol resolvable at all |
+
+The distinction is intent: having *no* protocol means the subject is not ready, while a protocol that was named and cannot be used means the caller's intent cannot be honoured. The report carries `ok`, `aborted`, `added` (Name/BoxID/Protocol), `skipped` (Name/reason), and a one-line `message` — which is what the window displays.
+
+> ⚠️ Committing more than one subject logs a level-1 note. `ExptDispatch` takes hardware interfaces from `CONFIG(1).PROTOCOL` only, so subjects 2+ can dispatch into orphan objects. The roster does not cause this, but it makes multi-subject sessions a two-click operation.
+
+### Session settings a project applies
+
+Applied by `assignToSession` **after** the subjects are committed:
+
+| Project field | Applied to |
+|---|---|
+| `DefaultDataPath` | `RunExpt.dfltDataPath` |
+| `SavingFcn` | `RunExpt.FUNCS.SavingFcn` |
+| `TimerPeriod` | `RunExpt.FUNCS.TimerPeriod` (`NaN` inherits; read by `CreateTimer` at run start) |
+| `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
+| `BoxGUI` | `RunExpt.FUNCS.BoxFig` — `''` inherits, `BOXGUI_NONE` runs none, a name is `feval`'d at run start |
+
+Two invariants hold across all of them. **Empty means inherit**, which is the only reading a roster written before these fields existed can have. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — the recording roots used to be read from `getpref` at the point of use, which left a project no way to override them for one session only.
+
+## Protocol versions
+
+`Protocol.save` overwrites an `.eprot` in place, so the roster is the only thing in EPsych that can notice a protocol edited between sessions — it recorded the version each membership last ran, in `LastProtocolVersion`.
+
+| Method | Does |
+|---|---|
+| `protocolStatus(ids, project)` | `current` / `outdated` / `differs` / `unknown` / `missing` / `none` |
+| `rememberProtocol(id, project, file)` | Records the file and the version now in it |
+| `updateProtocol(ids, project)` | Re-records the version on disk for several at once |
+| `protocolHistory(id, project)` | The history with `OnDiskVersion` and `Recoverable` resolved |
+| `revertProtocol(...)` | Restores an entry from `ProtocolHistory` |
+
+`outdated` means the file has moved on; `differs` means it is not the project's default. Version reads go through `epsych.Protocol.versionOnDisk`/`versionNumber`, shared with `RunExpt.UpdateSubjectList`.
+
+**Revert restores the pointer and the recorded version, never the bytes.** `Recoverable` tells the two cases apart: `true` when the entry names a *different* `.eprot` that still holds its recorded version, `false` when that file has since been saved over — a v4 that became v5 exists nowhere, since saving keeps no archive. Inventing one would mean copying every `.eprot` on every commit. A lab that needs true rollback should revise protocols as separate files, which this then reverts between exactly.
+
+## Adding a field
+
+Three sites, plus one rule that is easy to get wrong:
+
+1. `blankProject_` — the template and its default.
+2. `addProject` — the `arguments` block.
+3. `updateProject`'s field list — which coerces with `char(string(...))`, so a non-char field needs its own branch (`TimerPeriod` is the worked example).
+
+**Every default must mean what a file written before the field meant.** `normalize_` fills new fields in from the template when an older file is read, so no investigator, no links, and not archived are all correct readings of a roster that predates them — exactly as `BoxGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
+
+New fields are **additive**, which is why `FORMAT_VERSION` stays at 1. A rig on an older build that writes the file back drops them — losing a version memory the next commit re-records, rather than losing data. Bumping the format instead would open every new file read-only on every rig not yet updated, which for a shared network roster is much the worse failure.
+
+`normalize_` shapes the outer record only, so `reload` gives a project's nested `Links` array its own pass — deliberately **without** validation, because one operator's typo must never make the shared file unreadable for the whole lab. Addresses are checked on the way in (`isSafeUrl`: `http`, `https`, `mailto`, `file`, plus local and UNC paths) and again at the click, in `openLink`. A roster is a shared file, so a `matlab:` address in one would make an `.esub` executable on every rig that clicked it.
+
+## The rename rule
+
+`Name` is a filesystem path component — `ExptDispatch` saves into `<DataPath>/<Name>/` and the crash journal embeds it in filenames — and nothing downstream consults `NameHistory`. So `updateSubject` looks for `<root>/<oldName>` under the session data root and every `DefaultDataPath` of a project the subject belongs to, and raises `epsych:SubjectRoster:RenameBlocked` naming the folder it found. Nothing on disk is ever moved: reconciling experiment data is out of this class's remit, and the alternative silently orphans it.
+
+## Preferences
+
+Group **`ep_RunExpt_Subjects`**:
+
+| Key | Meaning |
+|---|---|
+| `RosterFile` | Full path, always absolute. **Unset means no roster**, not a default one |
+| `LastProject` | Struct **keyed by roster path** → project ID, so re-pointing the file cannot restore a project belonging to a different roster |
+| `ShowRetired`, `ShowArchived` | The manager's two visibility toggles |
+| `Recent<Field>` | Per-field MRU seeding the project dialog's Session Defaults, capped at 12, written only on OK |
+
+## Testing
+
+```
+matlab -batch "cd('tmp'); smoke_test_subject_roster"
+matlab -batch "cd('tmp'); smoke_test_subject_manager"
+```
+
+The roster test covers the file round trip (including that a `NaN` weight stays `NaN`), many-to-many membership, per-project retire, the protocol fallback chain, the rename block, two rosters writing one file concurrently, an unwritable target leaving the good file byte-identical, the `BoxID` seam, the batch commit passing self-test group D, both all-or-nothing refusals, a repeated import linking rather than duplicating, and all three `BoxGUI` states reaching `FUNCS.BoxFig`.
+
+## See also
+
+- [[Subjects and Projects|Subjects-and-Projects]] — the operator's guide to the window
+- [[Runtime-and-Events]] — what a committed session does next
+- [[Protocol-Internals]] — the `.eprot` files whose versions this tracks
+- [epsych_SubjectRoster.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SubjectRoster.md) — the full API reference
+- [gui_SubjectManager.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md) — the window reference
