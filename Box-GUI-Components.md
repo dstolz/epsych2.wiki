@@ -29,7 +29,11 @@ Forgetting `register` does not break the display — it leaks the listener and a
 - **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
 - **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
 
+<br>
+
 ---
+
+<br>
 
 ## Parameter widgets
 
@@ -56,6 +60,10 @@ obj.addControl(col, 'ITI', BoundProperty='isRandom', Type='checkbox', Text='Rand
 
 Reference: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md)
 
+<br>
+
+---
+
 ### gui.Parameter_Update
 
 ![gui.Parameter_Update](images/components/Parameter_Update.png)
@@ -75,6 +83,10 @@ obj.addUpdateButton(col);   % that is the whole integration
 Caveats: single-subject only, and it installs `WindowKeyPressFcn`/`WindowKeyReleaseFcn` on the owning figure to catch the modifiers.
 
 Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md)
+
+<br>
+
+---
 
 ### gui.Parameter_Monitor
 
@@ -99,7 +111,11 @@ gui.Parameter_Monitor(pnl, P, type='graphical', LabelPosition="left");
 
 Reference: [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md)
 
+<br>
+
 ---
+
+<br>
 
 ## Trial and session state
 
@@ -121,6 +137,10 @@ obj.addNextTrial(pnl, Fields=["TrialType","ToneLevel"], FontSize=18);
 
 Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)
 
+<br>
+
+---
+
 ### gui.SessionClock
 
 ![gui.SessionClock](images/components/SessionClock.png)
@@ -137,6 +157,10 @@ One layout gotcha: it lays itself out in a grid inside a panel, so give it a lay
 c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.register(c);
 ```
 
+<br>
+
+---
+
 ### gui.ElapsedTrialTimer
 
 ![gui.ElapsedTrialTimer](images/components/ElapsedTrialTimer.png)
@@ -146,6 +170,10 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 **Purpose.** The single most-watched number in an operant session: how long since the last trial completed. A subject that has stopped working shows up here first.
 
 **Implementation.** A `NewData` listener resets the clock, a timer refreshes the label. `Format` is `'hms'`, `'ms'`, `'s'`, or any sprintf pattern receiving total seconds. It works with no parent at all — construct it without a container and read `ElapsedTime` (a `duration`) programmatically, e.g. from a trial selector deciding whether to force a reminder trial.
+
+<br>
+
+---
 
 ### gui.ModeIndicator
 
@@ -157,6 +185,10 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 **Implementation.** A `uilamp` plus a `uilabel` driven by a `ModeChange` listener (`attachRuntime`) or set directly with `setState(hw.DeviceState.Record)`. Colors and labels come from one static table keyed by `hw.DeviceState`.
 
+<br>
+
+---
+
 ### gui.StatusBar
 
 ![gui.StatusBar](images/components/StatusBar.png)
@@ -166,6 +198,10 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 **Purpose.** A footer that says what just happened and what to do next. `epsych.RunExpt` and `epsych.ProtocolDesigner` both use it; your box GUI can too.
 
 **Implementation.** `setStatus(message)` or `setStatus(message, nextStep)`. The color scheme is chosen by matching the text against `ErrorPatterns` — a public cell array of substrings (`'error'`, `'failed'`, `'not found'`, …) that you extend with your own domain terms rather than passing a severity flag. Double-clicking the label copies its text to the clipboard, which is what makes "paste me the error" work over the phone. It chains onto any existing `WindowButtonDownFcn`, so it does not steal the figure's mouse handling.
+
+<br>
+
+---
 
 ### gui.FilenameValidator
 
@@ -177,7 +213,11 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 **Implementation.** An edit field bound to the runtime's data filename. On commit it enforces a `.mat` extension, rejects invalid filename characters, and warns before overwriting an existing file — reverting to the previous value if you decline. When `RUNTIME.isTest` is true it paints itself the same light blue as RunExpt's preview mode, so a preview filename cannot be mistaken for a live save target.
 
+<br>
+
 ---
+
+<br>
 
 ## Online analysis
 
@@ -205,6 +245,10 @@ H.ParameterColumnFormats = {'%g','%d'};
 
 Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)
 
+<br>
+
+---
+
 ### gui.SessionPerformance
 
 ![gui.SessionPerformance](images/components/SessionPerformance.png)
@@ -223,6 +267,10 @@ obj.addPerformance(pnl, Metrics=["Trials","HitRate","FARate","DPrime"], TrialWin
 
 Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_SessionMetrics.md), [gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)
 
+<br>
+
+---
+
 ### gui.ParameterScatter
 
 ![gui.ParameterScatter](images/components/ParameterScatter.png)
@@ -240,6 +288,10 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panel, ...
 
 Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)
 
+<br>
+
+---
+
 ### gui.PsychPlot
 
 ![gui.PsychPlot](images/components/PsychPlot.png)
@@ -254,6 +306,10 @@ Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/mast
 obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 ```
 
+<br>
+
+---
+
 ### gui.Performance
 
 ![gui.Performance](images/components/Performance.png)
@@ -264,6 +320,10 @@ obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 
 **Implementation.** A `uitable` rebuilt from the psych object on every `NewData`. `ParametersOfInterest` names the independent variable columns; `SortDirection` orders the rows.
 
+<br>
+
+---
+
 ### gui.SlidingWindowPerformancePlot
 
 ![gui.SlidingWindowPerformancePlot](images/components/SlidingWindowPerformancePlot.png)
@@ -273,6 +333,10 @@ obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 **Purpose.** Performance *over time* rather than pooled over the session — how you see a subject warming up, satiating, or drifting.
 
 **Implementation.** Recomputes the chosen metric (`plotType`: `dPrime`, `HitRate`, `FARate`, `Bias`) at every trial from the decoded outcome bits and plots it against trial number, one line per unique stimulus value. `windowSize = 0` is cumulative from trial 1; `windowSize = N` uses only the last N trials. Because it builds its history from the *sequence* of `NewData` events, feeding it one event containing a whole finished session gives you a single point — replay the trials to reconstruct a history.
+
+<br>
+
+---
 
 ### psychophysics.Staircase (plot)
 
@@ -290,7 +354,11 @@ psychophysics.Staircase(obj.RUNTIME, obj.P.Depth, Plot=true, PlotAxes=ax);
 
 Reference: [[Training-and-Online-Analysis]], [[Psychophysics-Framework]]
 
+<br>
+
 ---
+
+<br>
 
 ## Session control
 
@@ -311,6 +379,10 @@ ps.createGUI(pnl);
 
 Reference: [[Parameter-Files-and-Phases]], [PhaseSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/PhaseSelector.md)
 
+<br>
+
+---
+
 ### gui.StaircaseTraining
 
 ![gui.StaircaseTraining](images/components/StaircaseTraining.png)
@@ -322,6 +394,10 @@ Reference: [[Parameter-Files-and-Phases]], [PhaseSelector.md](https://github.com
 **Implementation.** Wraps one `hw.Parameter`. Each rule row carries editable `≥` / `≤` limits that its **Value** is validated against, so an operator cannot type a step size that would walk the parameter out of range. Embed it with `Parent=`, or omit that and it creates and owns its own always-on-top window (remembering the position). The runtime side of the contingency is [`gui.eval_staircase_training_mode`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/eval_staircase_training_mode.m).
 
 Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/StaircaseTraining.md)
+
+<br>
+
+---
 
 ### gui.SyringePump
 
@@ -346,7 +422,11 @@ obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
 
+<br>
+
 ---
+
+<br>
 
 ## The gui.BoxGUI helpers themselves
 
@@ -358,7 +438,11 @@ Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/do
 
 See the helper table in [[Building-a-Box-GUI]] for the full signatures.
 
+<br>
+
 ---
+
+<br>
 
 ## Also in the package
 
@@ -375,7 +459,11 @@ Present and usable, but without a place in the gallery above:
 | `gui.SelfTest` | The pre-flight diagnostics window; see [[RunExpt-SelfTest]] |
 | `gui.Helper` | Shared utilities (e.g. `timed_color_change`) rather than a component |
 
+<br>
+
 ---
+
+<br>
 
 ## See also
 
