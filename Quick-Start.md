@@ -21,6 +21,17 @@ epsych.RunExpt
 
 You do not need hardware for any of this. Every new protocol starts with an `hw.Software` interface — an in-memory backend that stores parameter values MATLAB-side — so you can build, compile, and run a protocol on a laptop with nothing plugged in.
 
+## Table of contents
+
+- [1. Start MATLAB and EPsych](#1-start-matlab-and-epsych)
+- [2. Create a simple protocol](#2-create-a-simple-protocol)
+- [3. Open the session GUI and add a subject](#3-open-the-session-gui-and-add-a-subject)
+- [4. Preview the trials](#4-preview-the-trials)
+- [5. Run](#5-run)
+- [6. Save the session config](#6-save-the-session-config)
+- [Example assets](#example-assets)
+- [Where to go next](#where-to-go-next)
+
 ## 1. Start MATLAB and EPsych
 
 ```matlab

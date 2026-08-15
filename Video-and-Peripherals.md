@@ -2,6 +2,20 @@
 
 This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.SyringePump`, and the motorized commutator via `peripherals.NanoMotorControl`. It is written for experimenters setting up a rig.
 
+## Table of contents
+
+- [Webcam recording with hw.VlcRecorder](#webcam-recording-with-hwvlcrecorder)
+  - [From the session GUI](#from-the-session-gui)
+  - [Programmatic use](#programmatic-use)
+  - [Container format caveat](#container-format-caveat)
+  - [The setup GUI (gui.VlcRecorderSetup)](#the-setup-gui-guivlcrecordersetup)
+- [Batch video conversion (util.VideoConverter)](#batch-video-conversion-utilvideoconverter)
+- [Syringe pump (hw.NE1000)](#syringe-pump-hwne1000)
+  - [The operator panel (gui.SyringePump)](#the-operator-panel-guisyringepump)
+  - [The older controller (peripherals.PumpCom)](#the-older-controller-peripheralspumpcom)
+- [Motorized commutator (peripherals.NanoMotorControl)](#motorized-commutator-peripheralsnanomotorcontrol)
+- [See also](#see-also)
+
 ## Webcam recording with hw.VlcRecorder
 
 `hw.VlcRecorder` is an `hw.Interface` implementation that previews and records a DirectShow webcam through VLC. It launches VLC as a command-line capture process; MATLAB stays responsive while VLC does the work.

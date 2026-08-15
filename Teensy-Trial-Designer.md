@@ -4,6 +4,23 @@ How to build an operant conditioning paradigm as a state machine with `teensy.Tr
 
 > 🚧 **Under development.** The whole Teensy path — the `hw.Teensy` backend, the firmware in [`firmware/EPsychTeensy/`](https://github.com/dstolz/epsych2/tree/master/firmware/EPsychTeensy), and this designer — is still being built and validated, and **may not be fully functional yet**. The designer, simulator, and compiler are usable today and worth experimenting with; on-board behavior, upload, and live monitoring are evolving, and file formats and APIs may change without notice. Do not depend on this path for production data collection without validating it on your own rig first.
 
+## Table of contents
+
+- [Why a state machine on the board](#why-a-state-machine-on-the-board)
+- [Opening the designer](#opening-the-designer)
+- [The one rule that catches everybody](#the-one-rule-that-catches-everybody)
+- [The workflow](#the-workflow)
+  - [1. Start from a template](#1-start-from-a-template)
+  - [2. Point the channels at your box](#2-point-the-channels-at-your-box)
+  - [3. Read the diagram, wire the logic](#3-read-the-diagram-wire-the-logic)
+  - [4. Expose variables](#4-expose-variables)
+  - [5. Test it before an animal sees it](#5-test-it-before-an-animal-sees-it)
+  - [6. Validate and compile](#6-validate-and-compile)
+  - [7. Upload and insert into a protocol](#7-upload-and-insert-into-a-protocol)
+- [Files, undo, shortcuts](#files-undo-shortcuts)
+- [When something is wrong](#when-something-is-wrong)
+- [See also](#see-also)
+
 ## Why a state machine on the board
 
 A behavioral trial is a set of rules: *wait three seconds, play a tone, and if the animal pokes within two seconds give it a pellet — but if it pokes before the tone, abort the trial.* Running those rules in MATLAB means every deadline inherits timer jitter; baking them into firmware means every new paradigm needs a firmware engineer. The Trial Designer puts the rules in a file: you draw the states, say what leaves each one, and the designer compiles that into a compact table the Teensy executes on its own clock. Changing the paradigm is an edit and an upload, not a recompile.

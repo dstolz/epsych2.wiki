@@ -6,6 +6,16 @@ Primary reference: [hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/
 
 > 🚧 `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.NE1000` are themselves under development and may not be fully functional yet. They are cited throughout this page because their *structure* is the current best example of the patterns being taught — but do not assume every behavior they implement is finished or validated. Cross-check anything you copy against `hw.TDT_RPcox` and `hw.Software`, which are the stable references.
 
+## Table of contents
+
+- [1. Class skeleton](#1-class-skeleton)
+- [2. Populate modules and parameters in `setup_interface`](#2-populate-modules-and-parameters-in-setup_interface)
+- [3. `getCreationSpec()` for the Protocol Designer](#3-getcreationspec-for-the-protocol-designer)
+- [4. Registration — the part that is easy to miss](#4-registration--the-part-that-is-easy-to-miss)
+- [5. Testing](#5-testing)
+- [Authoring checklist](#authoring-checklist)
+- [See also](#see-also)
+
 ## 1. Class skeleton
 
 Create `obj/+hw/@YourBackend/YourBackend.m` (setup logic conventionally in a separate `setup_interface.m`):

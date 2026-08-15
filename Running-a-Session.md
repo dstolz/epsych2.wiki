@@ -2,6 +2,24 @@
 
 How to use the `epsych.RunExpt` session GUI to configure subjects, attach protocols, preview trials, run and stop experiments, and save data. Written for experiment operators; the runtime internals are in [[Runtime-and-Events]] and [[Trial-Lifecycle]].
 
+## Table of contents
+
+- [Launching](#launching)
+- [The main window](#the-main-window)
+- [Setting up a session](#setting-up-a-session)
+  - [Working with protocols](#working-with-protocols)
+- [Session configs (`.ecfg`)](#session-configs-ecfg)
+- [The pre-flight Self-Test](#the-pre-flight-self-test)
+- [Running](#running)
+  - [Run vs. Preview](#run-vs-preview)
+  - [Program states](#program-states)
+  - [Pause and Stop](#pause-and-stop)
+- [Where the data goes](#where-the-data-goes)
+- [Customization](#customization)
+- [Menus at a glance](#menus-at-a-glance)
+- [Common gotchas](#common-gotchas)
+- [Related pages and docs](#related-pages-and-docs)
+
 ## Launching
 
 ```matlab

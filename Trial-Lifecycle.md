@@ -4,6 +4,17 @@ This page traces one trial from dispatch to data save — the loop that `runtime
 
 Sources: [epsych_TrialLifecycle.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialLifecycle.md), [`ep_TimerFcn_Start.m`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m), [`ep_TimerFcn_RunTime.m`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_RunTime.m), [`ep_TimerFcn_Stop.m`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Stop.m), [`dispatchNextTrial.m`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/dispatchNextTrial.m).
 
+## Table of contents
+
+- [The two structs that drive the loop](#the-two-structs-that-drive-the-loop)
+- [The loop](#the-loop)
+- [Phase 1 — Session startup (`ep_TimerFcn_Start`)](#phase-1--session-startup-ep_timerfcn_start)
+- [Phase 2 — Dispatch (`Runtime.dispatchNextTrial`)](#phase-2--dispatch-runtimedispatchnexttrial)
+- [Phase 3 — Monitoring and completion (`ep_TimerFcn_RunTime`)](#phase-3--monitoring-and-completion-ep_timerfcn_runtime)
+- [Phase 4 — Between trials](#phase-4--between-trials)
+- [Session stop (`ep_TimerFcn_Stop`)](#session-stop-ep_timerfcn_stop)
+- [Where paradigm code hooks in](#where-paradigm-code-hooks-in)
+
 ## The two structs that drive the loop
 
 **`RUNTIME.TRIALS(i)`** — per-subject state, built by `ep_TimerFcn_Start` from the compiled protocol ([[Protocol-Internals]]): `parameters` (`hw.Parameter` array, one per trial column), `trials` (cell matrix, rows = conditions), `writeparams`/`writeParamIdx` (writable-column mapping), `selector` (an `epsych.TrialSelector`), `TrialIndex` (completed-trial counter), `NextTrialID` (row to dispatch next), `DATA` (per-trial results), `FORCE_TRIAL` and `RECOMPILE_REQUESTED` (operator flags), `protocol` (the `epsych.Protocol` handle the safe-boundary recompile operates on), plus `Subject`, `BoxID`, `DataFilename`.

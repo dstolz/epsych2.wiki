@@ -2,6 +2,18 @@
 
 How EPsych decides which trial to present next: the abstract `epsych.TrialSelector` contract, the built-in balancing selector, and a walkthrough of a full closed-loop implementation. This page is for backend programmers writing custom (typically adaptive) trial selection logic.
 
+## Table of contents
+
+- [Where selection fits](#where-selection-fits)
+- [Configuration: `Options.trialFunc`](#configuration-optionstrialfunc)
+- [The contract](#the-contract)
+  - [The TRIALS struct](#the-trials-struct)
+- [Minimal custom selector](#minimal-custom-selector)
+- [Built-in: `epsych.DefaultTrialSelector`](#built-in-epsychdefaulttrialselector)
+- [Reference custom implementation: `cl_AppetitiveStimDetect`](#reference-custom-implementation-cl_appetitivestimdetect)
+- [Pairing with threshold-seeking procedures](#pairing-with-threshold-seeking-procedures)
+- [Further reading](#further-reading)
+
 ## Where selection fits
 
 Trial selection is a pluggable strategy object, not a runtime callback you edit. The runtime instantiates one selector **per subject** at run start and stores it in `RUNTIME.TRIALS(i).selector`. From then on, the timer functions drive it:

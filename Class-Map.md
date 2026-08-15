@@ -9,6 +9,19 @@ This document complements the architecture overview with two class-oriented view
 
 The emphasis is on the classes developers are most likely to touch when changing experiment startup, runtime behavior, hardware integration, online analysis, or live GUIs.
 
+## Table of contents
+
+- [Inheritance map](#inheritance-map)
+  - [Core runtime and hardware](#core-runtime-and-hardware)
+  - [Analysis, stimuli, and GUI](#analysis-stimuli-and-gui)
+  - [Support and legacy branches](#support-and-legacy-branches)
+  - [Key base classes](#key-base-classes)
+- [Runtime dependency map](#runtime-dependency-map)
+  - [Layered runtime view](#layered-runtime-view)
+  - [Main dependency patterns](#main-dependency-patterns)
+- [Practical reading order](#practical-reading-order)
+- [Related documentation](#related-documentation)
+
 ## Inheritance map
 
 This view shows inheritance only. To keep the tree readable, detailed MATLAB base types are moved into the summary tables below.

@@ -6,6 +6,22 @@ This is the AI-assisted route to the same destination as [[Building a Box GUI|Bu
 
 > **The rule that makes this safe:** a generated GUI is *reviewed code that drives real hardware*. Every button on it can open a valve, deliver a shock, or start a session. Read what the model wrote, run the headless check below, then run a simulated session — before you put a subject in the box.
 
+## Table of contents
+
+- [Why this works well](#why-this-works-well)
+- [Step 1 — Give the model the right context](#step-1--give-the-model-the-right-context)
+- [Step 2 — Dump your protocol's parameter inventory](#step-2--dump-your-protocols-parameter-inventory)
+- [Step 3 — Write the prompt](#step-3--write-the-prompt)
+- [Step 4 — What good output looks like](#step-4--what-good-output-looks-like)
+- [Step 5 — Verify before it touches an animal](#step-5--verify-before-it-touches-an-animal)
+  - [The headless check](#the-headless-check)
+  - [Then run it for real](#then-run-it-for-real)
+- [Step 6 — Iterating](#step-6--iterating)
+- [Review checklist](#review-checklist)
+- [Prompt recipes for common additions](#prompt-recipes-for-common-additions)
+- [What to write yourself](#what-to-write-yourself)
+- [See also](#see-also)
+
 ## Why this works well
 
 `gui.BoxGUI` was designed with a small surface, and that surface happens to be what an AI assistant needs:

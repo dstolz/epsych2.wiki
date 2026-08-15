@@ -4,6 +4,17 @@ This page describes `epsych.Protocol` — the data model behind every `.eprot` f
 
 Sources: [`obj/+epsych/@Protocol/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Protocol), [epsych_Protocol.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Protocol.md), [ProtocolDesigner.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/ProtocolDesigner.md).
 
+## Table of contents
+
+- [What a Protocol owns](#what-a-protocol-owns)
+- [Parameters and trial levels](#parameters-and-trial-levels)
+- [Compilation](#compilation)
+  - [The COMPILED structure and its stability contract](#the-compiled-structure-and-its-stability-contract)
+- [Validation](#validation)
+- [Serialization](#serialization)
+  - [The createInterfaceFromStruct_ registry](#the-createinterfacefromstruct_-registry)
+- [How the pieces connect](#how-the-pieces-connect)
+
 ## What a Protocol owns
 
 | Property | Contents |

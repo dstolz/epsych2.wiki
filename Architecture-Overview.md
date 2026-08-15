@@ -4,6 +4,40 @@
 
 This document is a high-level map of the EPsych repository for developers who need to understand where functionality lives and how the major pieces relate to each other. If you only want to run experiments, read [Toolbox_Overview.md](Toolbox-Overview) instead.
 
+## Table of contents
+
+- [Design goals reflected in the codebase](#design-goals-reflected-in-the-codebase)
+- [Top-level layout](#top-level-layout)
+  - [`obj/+epsych/`](#objepsych)
+  - [`obj/+hw/`](#objhw)
+  - [`obj/+gui/`](#objgui)
+  - [`obj/stimgen/` (submodule)](#objstimgen-submodule)
+  - [`obj/+stimbridge/`](#objstimbridge)
+  - [`obj/+psychophysics/`](#objpsychophysics)
+  - [`obj/+peripherals/`](#objperipherals)
+  - [`obj/+eplog/`](#objeplog)
+  - [`design/`](#design)
+  - [`runtime/`](#runtime)
+  - [`TDTfun/`](#tdtfun)
+  - [`helpers/`](#helpers)
+  - [`cl/`](#cl)
+  - [`documentation/`](#documentation)
+- [Core runtime flow](#core-runtime-flow)
+  - [Program state machine](#program-state-machine)
+  - [Timer callback chain](#timer-callback-chain)
+- [Hardware path selection](#hardware-path-selection)
+- [Protocol model](#protocol-model)
+- [Psychophysics and analysis model](#psychophysics-and-analysis-model)
+- [Practical guidance for contributors](#practical-guidance-for-contributors)
+  - [If you are changing experiment startup or runtime behavior](#if-you-are-changing-experiment-startup-or-runtime-behavior)
+  - [If you are changing protocol loading or compilation](#if-you-are-changing-protocol-loading-or-compilation)
+  - [If you are changing hardware integration](#if-you-are-changing-hardware-integration)
+  - [If you are changing stimulus generation](#if-you-are-changing-stimulus-generation)
+  - [If you are changing online analysis or psychophysics](#if-you-are-changing-online-analysis-or-psychophysics)
+  - [If you are changing session GUI behavior](#if-you-are-changing-session-gui-behavior)
+  - [If you are adding a new paradigm](#if-you-are-adding-a-new-paradigm)
+- [Documentation map](#documentation-map)
+
 ## Design goals reflected in the codebase
 
 EPsych is not a greenfield framework with a single centralized abstraction. It is an evolved toolbox that combines:

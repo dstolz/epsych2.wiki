@@ -2,6 +2,18 @@
 
 This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Box-GUI]].
 
+## Table of contents
+
+- [Parameters in a running session](#parameters-in-a-running-session)
+- [Editing values: staged vs. immediate](#editing-values-staged-vs-immediate)
+- [Watching values: Parameter_Monitor](#watching-values-parameter_monitor)
+- [Phases: named parameter sets for training stages](#phases-named-parameter-sets-for-training-stages)
+  - [What is in a phase file](#what-is-in-a-phase-file)
+  - [Using the phase selector](#using-the-phase-selector)
+  - [Adding a phase selector to your GUI (builders)](#adding-a-phase-selector-to-your-gui-builders)
+- [How the pieces fit together](#how-the-pieces-fit-together)
+- [See also](#see-also)
+
 ## Parameters in a running session
 
 Every adjustable value in a session — timing, sound level, trigger flags — is an `hw.Parameter` owned by a hardware or software interface (see [[Hardware-Abstraction-Layer]] for the model). Task GUIs expose them through three cooperating widgets:

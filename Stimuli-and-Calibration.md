@@ -2,6 +2,16 @@
 
 This page covers designing auditory stimuli with the `stimgen` package, previewing and banking them with `stimgen.StimPlayer`, and calibrating your speakers so that requested dB SPL levels are accurate. It is written for experimenters; developer-level integration detail lives in [[Stimgen-Integration]].
 
+## Table of contents
+
+- [What stimgen provides](#what-stimgen-provides)
+- [StimPlayer: building and previewing stimulus banks](#stimplayer-building-and-previewing-stimulus-banks)
+- [Why calibrate](#why-calibrate)
+- [Running a calibration with epsych.calibrate](#running-a-calibration-with-epsychcalibrate)
+- [How stimuli use calibration files (SPL → voltage)](#how-stimuli-use-calibration-files-spl--voltage)
+- [Troubleshooting](#troubleshooting)
+- [See also](#see-also)
+
 ## What stimgen provides
 
 Stimulus generation in EPsych is handled by **stimgen**, a standalone toolbox that lives in its own repository ([dstolz/stimgen](https://github.com/dstolz/stimgen)) and is attached to EPsych as a git submodule at `obj/stimgen/`. If you cloned EPsych without `--recurse-submodules`, run `git submodule update --init --recursive` — `epsych_startup` warns you if the submodule is missing, and without it protocols containing stimulus parameters load with degraded placeholder values (see [[Installation-and-Setup]]).

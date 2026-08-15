@@ -2,6 +2,19 @@
 
 How EPsych integrates the independent `stimgen` stimulus-generation package: the submodule boundary, the three abstract contracts EPsych implements in `obj/+stimbridge/`, and the release discipline that keeps the seam verifiable. This page is for developers working on either side of the boundary; for the user-facing view of stimuli and speaker calibration see [[Stimuli-and-Calibration]].
 
+## Table of contents
+
+- [stimgen is a separate product](#stimgen-is-a-separate-product)
+- [Pinned-commit release discipline](#pinned-commit-release-discipline)
+- [The three contracts and their EPsych implementations](#the-three-contracts-and-their-epsych-implementations)
+  - [`stimbridge.RuntimeHost`](#stimbridgeruntimehost)
+  - [`stimbridge.InterfaceAdapter`](#stimbridgeinterfaceadapter)
+  - [Entry point](#entry-point)
+- [The StimType signal pipeline](#the-stimtype-signal-pipeline)
+- [Logging](#logging)
+- [Example assets](#example-assets)
+- [See also](#see-also)
+
 ## stimgen is a separate product
 
 `stimgen` lives in its own repository — <https://github.com/dstolz/stimgen> — and is attached to epsych2 as a git submodule at `obj/stimgen/` (the package itself is `obj/stimgen/+stimgen/`).

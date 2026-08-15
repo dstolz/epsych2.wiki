@@ -2,6 +2,23 @@
 
 How EPsych talks to hardware: the `hw.Interface` / `hw.Module` / `hw.Parameter` object model that lets protocol, runtime, and GUI code run unchanged against TDT racks, microcontrollers, or a pure-software shim. This page is for developers who consume or extend the `obj/+hw/` layer; to author a new backend, continue to [[Writing-a-Hardware-Backend]].
 
+## Table of contents
+
+- [The three-tier model](#the-three-tier-model)
+- [The `hw.Interface` contract](#the-hwinterface-contract)
+  - [Discovery helpers (implemented once, inherited by all backends)](#discovery-helpers-implemented-once-inherited-by-all-backends)
+- [`hw.Module`](#hwmodule)
+- [`hw.Parameter`](#hwparameter)
+  - [Value delegation](#value-delegation)
+  - [Metadata](#metadata)
+  - [Per-trial dispatch](#per-trial-dispatch)
+  - [Expressions](#expressions)
+- [Creation specs: `hw.InterfaceSpec` / `hw.InterfaceSpecOption`](#creation-specs-hwinterfacespec--hwinterfacespecoption)
+- [`hw.DeviceState`](#hwdevicestate)
+- [Concrete backends](#concrete-backends)
+- [Conventions worth knowing](#conventions-worth-knowing)
+- [See also](#see-also)
+
 ## The three-tier model
 
 ```mermaid

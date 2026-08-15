@@ -6,6 +6,18 @@ Period covered: 2019-05-14 through 2026-08-10
 
 Only months with recorded commits are listed below.
 
+## Table of contents
+
+- [2026](#2026)
+- [2025](#2025)
+- [2024](#2024)
+- [2023](#2023)
+- [2022](#2022)
+- [2021](#2021)
+- [2020](#2020)
+- [2019](#2019)
+- [Overarching Trends](#overarching-trends)
+
 ## 2026
 
 - August 2026, 48 commits. The month split between two large additions and an aggressive cleanup. New microcontroller support arrived as a pair: the `obj/+teensy/` program model (channels, states, transitions, compiler, simulator, templates, and the [TrialDesigner](https://github.com/dstolz/epsych2/blob/master/documentation/teensy/teensy_TrialDesigner_UserGuide.md) GUI) with matching `firmware/EPsychTeensy/` sources, and the [hw.Bpod](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md) backend speaking the Bpod 0.5/0.6 firmware byte protocol directly. Logging was rebuilt as the `obj/+eplog/` package — a verbosity gate, a record-dispatching `Logger` singleton, console/text/JSON sinks, and caller attribution — with `vprintf` reduced to a façade over it and `stimbridge.LogBridge` routing stimgen's messages into the same session log. Custom experiment GUIs were consolidated on the new `gui.BoxGUI` base class (`ep_GenericGUI` and the appetitive GUIs became subclasses), `gui.ParameterScatter` was added, `OnlinePlotBM` was folded into `gui.OnlinePlot`, and `psychophysics.Detect` was retired in favor of `psychophysics.Detection`. Legacy code was removed in bulk: the `ep_EPhys` app with its TDT OpenEx/TTank island, older design and helper utilities, and orphaned protocol-compilation paths. TDT calibration moved onto the stimgen calibration engine (with RZ10 support and sample-rate reporting), parameter expressions gained index semantics for `String`/`StimType` parameters and dispatch-order handling, phase data gained protocol-backed read/write alongside the JSON path, and a full [detection-task walkthrough](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md) with runnable example code was written. Smoke tests accompanied nearly every change this month.

@@ -6,6 +6,15 @@ This page is the entry point for programmers who want to extend or modify EPsych
 
 *The layer map. Most extension work lands in exactly one band: a new backend in `hw.Interface` ([[Writing-a-Hardware-Backend]]), a new analysis class in `psychophysics` ([[Psychophysics-Framework]]), a new stimulus in the stimgen submodule ([[Stimgen-Integration]]), or a new GUI on top ([[GUI-Framework-Internals]]).*
 
+## Table of contents
+
+- [The key architectural fact](#the-key-architectural-fact)
+- [Repository map](#repository-map)
+- [Core runtime flow](#core-runtime-flow)
+- [Where to look when changing X](#where-to-look-when-changing-x)
+- [Conventions in five lines](#conventions-in-five-lines)
+- [Guided reading order](#guided-reading-order)
+
 ## The key architectural fact
 
 EPsych is **not a greenfield framework** with one centralized abstraction. It is an evolved, actively used laboratory toolbox that combines:

@@ -8,6 +8,29 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 
 > 🚧 **Under development.** The roster and its window are new and still being validated on rigs. Nothing here touches saved experiment data, and the roster file is written atomically, but treat it as a convenience layer rather than a system of record until it has a few months of use behind it.
 
+## Table of contents
+
+- [The idea](#the-idea)
+- [Opening the window](#opening-the-window)
+- [The first time: choosing where the roster lives](#the-first-time-choosing-where-the-roster-lives)
+- [Putting animals in a session](#putting-animals-in-a-session)
+- [Which protocol an animal gets](#which-protocol-an-animal-gets)
+- [Protocol versions](#protocol-versions)
+- [What a project carries](#what-a-project-carries)
+  - [Why these are on the project and not on the rig](#why-these-are-on-the-project-and-not-on-the-rig)
+  - [Nothing on that tab opens blank](#nothing-on-that-tab-opens-blank)
+  - [The box GUI belongs to the project](#the-box-gui-belongs-to-the-project)
+  - [Links](#links)
+  - [Archiving a project](#archiving-a-project)
+- [Retiring, removing, deleting](#retiring-removing-deleting)
+- [Finding an animal](#finding-an-animal)
+- [Names cannot be changed once data exists](#names-cannot-be-changed-once-data-exists)
+- [One roster, several rigs](#one-roster-several-rigs)
+- [Bringing in animals you already have](#bringing-in-animals-you-already-have)
+- [Custom add-subject dialogs still work](#custom-add-subject-dialogs-still-work)
+- [Scripting it](#scripting-it)
+- [See also](#see-also)
+
 ## The idea
 
 A session needs three things per animal: a name, a box, and a protocol file. Before the roster, you supplied all three every morning — one modal dialog per animal, then a file browser for its `.eprot`, with nothing remembered in between.

@@ -4,6 +4,28 @@
 
 This document covers practical setup for running EPsych on a Windows MATLAB workstation with optional TDT hardware and webcam support.
 
+## Table of contents
+
+- [Overview](#overview)
+- [Supported baseline](#supported-baseline)
+- [Choose your experiment mode](#choose-your-experiment-mode)
+  - [Behavioral experiments without electrophysiology](#behavioral-experiments-without-electrophysiology)
+  - [Electrophysiology experiments with OpenEx](#electrophysiology-experiments-with-openex)
+  - [RPvds-based workflows without OpenEx](#rpvds-based-workflows-without-openex)
+- [Install EPsych](#install-epsych)
+  - [Working from a git worktree](#working-from-a-git-worktree)
+- [First-run validation](#first-run-validation)
+  - [Step 1: confirm startup runs](#step-1-confirm-startup-runs)
+  - [Step 2: open the main runtime GUI](#step-2-open-the-main-runtime-gui)
+  - [Step 3: open the protocol designer](#step-3-open-the-protocol-designer)
+- [Recommended setup sequence for a new lab machine](#recommended-setup-sequence-for-a-new-lab-machine)
+- [Legacy installation notes](#legacy-installation-notes)
+- [Common setup issues](#common-setup-issues)
+  - [MATLAB cannot find EPsych functions](#matlab-cannot-find-epsych-functions)
+  - [The GUI opens, but hardware control does not work](#the-gui-opens-but-hardware-control-does-not-work)
+  - [Older MATLAB setup requires extra build tools](#older-matlab-setup-requires-extra-build-tools)
+- [Next documents to read](#next-documents-to-read)
+
 ## Overview
 
 An EPsych installation has four layers:

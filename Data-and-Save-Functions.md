@@ -2,6 +2,20 @@
 
 What EPsych saves during and after a session, how to read the per-trial data structure, how to decode trial outcomes, and how to substitute your lab's own save function. Written for experimenters analyzing their data or customizing how it is stored.
 
+## Table of contents
+
+- [Two files, two purposes](#two-files-two-purposes)
+  - [Why the journal exists, and how to read one](#why-the-journal-exists-and-how-to-read-one)
+- [The per-trial DATA struct array](#the-per-trial-data-struct-array)
+  - [TrialID is not chronological order](#trialid-is-not-chronological-order)
+- [Decoding trial outcomes with epsych.BitMask](#decoding-trial-outcomes-with-epsychbitmask)
+- [Save functions](#save-functions)
+  - [The default: ep_SaveDataFcn](#the-default-ep_savedatafcn)
+  - [Substituting your own](#substituting-your-own)
+  - [Example: cl_SaveDataFcn](#example-cl_savedatafcn)
+- [Where things are configured](#where-things-are-configured)
+- [See also](#see-also)
+
 ## Two files, two purposes
 
 EPsych writes data in two stages:

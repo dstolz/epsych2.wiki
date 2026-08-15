@@ -6,6 +6,37 @@ This is the parts list. [[Building-a-Box-GUI]] is the assembly instruction; [[GU
 
 > Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up.
 
+## Table of contents
+
+- [Two ways to add a component](#two-ways-to-add-a-component)
+  - [Conventions the components share](#conventions-the-components-share)
+- [Parameter widgets](#parameter-widgets)
+  - [gui.Parameter_Control](#guiparameter_control)
+  - [gui.Parameter_Update](#guiparameter_update)
+  - [gui.Parameter_Monitor](#guiparameter_monitor)
+- [Trial and session state](#trial-and-session-state)
+  - [gui.NextTrial](#guinexttrial)
+  - [gui.SessionClock](#guisessionclock)
+  - [gui.ElapsedTrialTimer](#guielapsedtrialtimer)
+  - [gui.ModeIndicator](#guimodeindicator)
+  - [gui.StatusBar](#guistatusbar)
+  - [gui.FilenameValidator](#guifilenamevalidator)
+- [Online analysis](#online-analysis)
+  - [gui.History](#guihistory)
+  - [gui.SessionPerformance](#guisessionperformance)
+  - [gui.ParameterScatter](#guiparameterscatter)
+  - [gui.PsychPlot](#guipsychplot)
+  - [gui.Performance](#guiperformance)
+  - [gui.SlidingWindowPerformancePlot](#guislidingwindowperformanceplot)
+  - [psychophysics.Staircase (plot)](#psychophysicsstaircase-plot)
+- [Session control](#session-control)
+  - [gui.PhaseSelector](#guiphaseselector)
+  - [gui.StaircaseTraining](#guistaircasetraining)
+  - [gui.SyringePump](#guisyringepump)
+- [The gui.BoxGUI helpers themselves](#the-guiboxgui-helpers-themselves)
+- [Also in the package](#also-in-the-package)
+- [See also](#see-also)
+
 ## Two ways to add a component
 
 Inside a `gui.BoxGUI` subclass's `build(fig)`, most components have a helper that constructs *and* registers them:

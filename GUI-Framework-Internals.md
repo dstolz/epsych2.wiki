@@ -2,6 +2,18 @@
 
 How the `obj/+gui/` component layer works under the hood: the `gui.BoxGUI` base class lifecycle, parameter-widget binding to `hw.Parameter`, and the full component inventory. This page is for backend programmers extending the framework; the step-by-step how-to for writing a paradigm GUI is [[Building-a-Box-GUI]], and the illustrated per-component catalogue is [[Box GUI Components|Box-GUI-Components]].
 
+## Table of contents
+
+- [gui.BoxGUI: the abstract base for BoxFig GUIs](#guiboxgui-the-abstract-base-for-boxfig-guis)
+  - [The BoxFig contract](#the-boxfig-contract)
+  - [Constructor sequence](#constructor-sequence)
+  - [Hooks and event dispatch](#hooks-and-event-dispatch)
+  - [Component registry and teardown](#component-registry-and-teardown)
+  - [Statics](#statics)
+- [Reference subclass and siblings](#reference-subclass-and-siblings)
+- [How parameter widgets bind to hw.Parameter](#how-parameter-widgets-bind-to-hwparameter)
+- [Component inventory (obj/+gui/)](#component-inventory-objgui)
+
 ## gui.BoxGUI: the abstract base for BoxFig GUIs
 
 [`obj/+gui/@BoxGUI/BoxGUI.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BoxGUI/BoxGUI.m) owns everything a paradigm GUI needs except its layout: single-instance enforcement, figure creation with position persistence, runtime event listeners, a teardown-guaranteed component registry, and automatic `gui.Parameter_Update` wiring. A subclass implements exactly one required method — `build(fig)` — and optionally overrides protected hooks.

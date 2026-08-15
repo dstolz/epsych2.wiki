@@ -4,6 +4,18 @@ This page shows a lab member how to build a custom behavior-box GUI for their ta
 
 > 🤖 Prefer to have an AI assistant draft it? [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]] is the same destination by a different route — which files to give the model, a worked prompt, and a headless check to run before the GUI touches an animal. Read this page first; you still need to know what the widgets do.
 
+## Table of contents
+
+- [The idea](#the-idea)
+- [Start from the example](#start-from-the-example)
+- [Attaching the GUI to a session](#attaching-the-gui-to-a-session)
+- [Component helpers](#component-helpers)
+- [Event hooks](#event-hooks)
+- [What the base class does for you](#what-the-base-class-does-for-you)
+- [A worked subclass](#a-worked-subclass)
+- [Common additions](#common-additions)
+- [Going deeper](#going-deeper)
+
 ## The idea
 
 Your experiment already has "knobs" (parameters — `hw.Parameter` objects for timing, levels, triggers) and "signals" (events — `NewTrial`, `NewData`, `ModeChange`). A box GUI is just a clean way to edit the knobs and display the signals. The base class `gui.BoxGUI` owns everything a paradigm GUI needs besides its layout:

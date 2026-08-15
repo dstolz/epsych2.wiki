@@ -2,6 +2,21 @@
 
 How to diagnose problems with an EPsych installation or session: the built-in Self-Test pre-flight diagnostics, the log files, common failure modes, and how to report issues. For anyone whose rig is not doing what they expect.
 
+## Table of contents
+
+- [First stop: the Self-Test](#first-stop-the-self-test)
+- [Reading the logs](#reading-the-logs)
+  - [Verbosity levels](#verbosity-levels)
+- [Common problems](#common-problems)
+  - [MATLAB cannot find EPsych functions](#matlab-cannot-find-epsych-functions)
+  - [stimgen submodule missing](#stimgen-submodule-missing)
+  - [The GUI opens, but TDT hardware control does not work](#the-gui-opens-but-tdt-hardware-control-does-not-work)
+  - [Teensy, Bpod, Intan RHX, or the NE-1000 pump misbehaves 🚧](#teensy-bpod-intan-rhx-or-the-ne-1000-pump-misbehaves-)
+  - [Session fails right after pressing Run](#session-fails-right-after-pressing-run)
+  - [Isolating installation problems](#isolating-installation-problems)
+- [Reporting issues](#reporting-issues)
+- [See also](#see-also)
+
 ## First stop: the Self-Test
 
 Almost every way a session can fail is normally discovered only after the session has started — a protocol missing a trigger parameter aborts inside the timer's start callback, an unwritable data directory trips an assertion after the hardware is already in run mode. The self-test moves those discoveries to *before* you press Run. It runs real checks against whatever is currently loaded in `epsych.RunExpt`: compiling the protocol, exercising the trial selector, writing and reading back data files, probing hardware.

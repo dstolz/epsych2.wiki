@@ -4,6 +4,26 @@ How to build, check, and save experiment protocols with the `epsych.ProtocolDesi
 
 A protocol (`.eprot` file) defines everything a session needs: which hardware interfaces the experiment uses, every parameter and its trial-level values, and the options that control how trials are generated and selected. `epsych.RunExpt` loads the file at session time — see [[Running-a-Session]].
 
+## Table of contents
+
+- [Opening the designer](#opening-the-designer)
+- [Typical workflow](#typical-workflow)
+- [Interfaces and modules](#interfaces-and-modules)
+- [Parameters and trial-level Values](#parameters-and-trial-level-values)
+- [Parameter types](#parameter-types)
+  - [String](#string)
+  - [File](#file)
+  - [Buffer and Coefficient Buffer](#buffer-and-coefficient-buffer)
+  - [StimType](#stimtype)
+  - [Undefined](#undefined)
+- [Paired vs. unpaired parameters: the cross-product](#paired-vs-unpaired-parameters-the-cross-product)
+- [Expressions](#expressions)
+- [Protocol options](#protocol-options)
+- [Compiling, previewing, validating](#compiling-previewing-validating)
+- [Saving and loading](#saving-and-loading)
+- [Troubleshooting](#troubleshooting)
+- [Related pages and docs](#related-pages-and-docs)
+
 ## Opening the designer
 
 ```matlab

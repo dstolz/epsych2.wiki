@@ -4,6 +4,22 @@
 
 This document is a concise orientation guide for users who are new to EPsych and want to know which tools matter first. It is written for people who run experiments; if you plan to modify or extend the software itself, read [Architecture_Overview.md](Architecture-Overview) instead.
 
+## Table of contents
+
+- [What EPsych provides](#what-epsych-provides)
+- [Start here](#start-here)
+- [Major tools by task](#major-tools-by-task)
+- [What each major area means](#what-each-major-area-means)
+  - [Protocol design (`epsych.ProtocolDesigner`)](#protocol-design-epsychprotocoldesigner)
+  - [Session control (`epsych.RunExpt`)](#session-control-epsychrunexpt)
+  - [Stimulus tools (`stimgen`)](#stimulus-tools-stimgen)
+  - [Hardware layers (`obj/+hw/` and `TDTfun/`)](#hardware-layers-objhw-and-tdtfun)
+  - [Task-specific code (`cl/`)](#task-specific-code-cl)
+  - [Utilities (`helpers/`)](#utilities-helpers)
+- [Recommended path for a new user](#recommended-path-for-a-new-user)
+- [Which document to read next](#which-document-to-read-next)
+- [Short version](#short-version)
+
 ## What EPsych provides
 
 EPsych is a MATLAB toolbox for designing and running behavioral experiments, especially in TDT-based lab environments. In practice, the repository combines:

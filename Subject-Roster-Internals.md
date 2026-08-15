@@ -4,6 +4,21 @@
 
 > 🚧 **Under development.** The roster is new. Run `smoke_test_subject_roster.m` after any change to it.
 
+## Table of contents
+
+- [Three arrays and a join table](#three-arrays-and-a-join-table)
+  - [No `BoxID` on a roster record](#no-boxid-on-a-roster-record)
+- [The file](#the-file)
+- [One file, several rigs](#one-file-several-rigs)
+- [Committing to a session](#committing-to-a-session)
+  - [Session settings a project applies](#session-settings-a-project-applies)
+- [Protocol versions](#protocol-versions)
+- [Adding a field](#adding-a-field)
+- [The rename rule](#the-rename-rule)
+- [Preferences](#preferences)
+- [Testing](#testing)
+- [See also](#see-also)
+
 ## Three arrays and a join table
 
 Membership is many-to-many — one animal can be in several studies — **and** it carries data of its own, which is what forces a join table rather than a list of IDs on either side.

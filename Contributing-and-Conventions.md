@@ -2,6 +2,19 @@
 
 Coding standards, testing practice, and git workflow for EPsych v2 contributors. Authoritative source is [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md); this page distills them for humans. For where things live, start at [[Developer-Orientation]].
 
+## Table of contents
+
+- [MATLAB syntax targets](#matlab-syntax-targets)
+- [Naming](#naming)
+- [Messaging: vprintf, not fprintf](#messaging-vprintf-not-fprintf)
+- [Error handling](#error-handling)
+- [Commenting](#commenting)
+- [File organization](#file-organization)
+- [Testing and validation](#testing-and-validation)
+- [Git practices](#git-practices)
+- [Extension recipes](#extension-recipes)
+- [Ground rules recap](#ground-rules-recap)
+
 ## MATLAB syntax targets
 
 - Write for **MATLAB R2024b**; the toolbox baseline is **R2014b+**. Assume the lab toolboxes are available (Audio, Curve Fitting, DSP System, Global/Optimization, Image Acquisition/Processing, Parallel Computing, Signal Processing, Statistics and Machine Learning) and prefer built-in/toolbox functions over hand-rolled ones.

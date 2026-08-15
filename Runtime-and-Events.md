@@ -4,6 +4,16 @@ This page covers `epsych.Runtime` — the central state container of a running s
 
 Sources: [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Runtime), [`obj/+epsych/@Helper/Helper.m`](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Helper/Helper.m), [`obj/PRGMSTATE.m`](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m), [`runtime/timerfcns/`](https://github.com/dstolz/epsych2/tree/master/runtime/timerfcns), and the reference docs [epsych_Runtime.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Runtime.md) and [Event_Notifications.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/Event_Notifications.md).
 
+## Table of contents
+
+- [epsych.Runtime: the state container](#epsychruntime-the-state-container)
+- [Program state machine (PRGMSTATE)](#program-state-machine-prgmstate)
+- [The timer callback chain](#the-timer-callback-chain)
+- [epsych.Helper: the event broadcaster](#epsychhelper-the-event-broadcaster)
+  - [Subscribing](#subscribing)
+- [Runtime helper APIs](#runtime-helper-apis)
+- [Related pages](#related-pages)
+
 ## epsych.Runtime: the state container
 
 `epsych.RunExpt` creates a fresh `epsych.Runtime` on each Run/Preview and hands it to every timer callback, GUI, and analysis object. It is a `handle & dynamicprops` class, so workflows can attach extra properties at runtime (e.g. `readParameters` adds a `Phase` property logging which phase files were loaded).

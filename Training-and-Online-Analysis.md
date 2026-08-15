@@ -2,6 +2,17 @@
 
 This page tours the tools an experimenter uses to train subjects and watch performance during a session: staircase (progressive) training, the trial history table, and the live performance and scatter displays. It is user-level; the analysis classes underneath are covered in [[Psychophysics-Framework]].
 
+## Table of contents
+
+- [How these tools stay live](#how-these-tools-stay-live)
+- [Staircase training: gui.StaircaseTraining](#staircase-training-guistaircasetraining)
+- [The training-mode toggle](#the-training-mode-toggle)
+- [Trial history: gui.History](#trial-history-guihistory)
+- [Performance and psychometric displays](#performance-and-psychometric-displays)
+- [The psychophysics object behind the displays](#the-psychophysics-object-behind-the-displays)
+- [A typical training progression](#a-typical-training-progression)
+- [See also](#see-also)
+
 ## How these tools stay live
 
 All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects — `psychophysics.Psych` subclasses such as `psychophysics.Staircase`, plus `psychophysics.Detection`, which implements the same `Helper` contract without inheriting from `Psych` — process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.

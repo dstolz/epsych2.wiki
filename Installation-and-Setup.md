@@ -2,6 +2,23 @@
 
 This page walks you through installing EPsych v2 on a Windows MATLAB workstation, from cloning the repository to validating that the main GUIs open. It is written for experimenters setting up a new rig or analysis machine.
 
+## Table of contents
+
+- [Requirements](#requirements)
+  - [MATLAB](#matlab)
+  - [TDT software (only if you use TDT hardware)](#tdt-software-only-if-you-use-tdt-hardware)
+- [Install EPsych](#install-epsych)
+  - [1. Clone with submodules](#1-clone-with-submodules)
+  - [2. Set up the MATLAB path](#2-set-up-the-matlab-path)
+- [First-run validation](#first-run-validation)
+  - [Step 1: startup runs cleanly](#step-1-startup-runs-cleanly)
+  - [Step 2: the session GUI opens](#step-2-the-session-gui-opens)
+  - [Step 3: the Protocol Designer opens](#step-3-the-protocol-designer-opens)
+  - [Step 4 (optional): repository metadata](#step-4-optional-repository-metadata)
+- [Recommended sequence for a new lab machine](#recommended-sequence-for-a-new-lab-machine)
+- [Common setup issues](#common-setup-issues)
+- [Where to go next](#where-to-go-next)
+
 ## Requirements
 
 ### MATLAB

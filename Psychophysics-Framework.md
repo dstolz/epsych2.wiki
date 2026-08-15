@@ -2,6 +2,19 @@
 
 The `obj/+psychophysics/` package: a shared analysis base class plus concrete analyzers for detection metrics, adaptive staircases, and maximum-likelihood threshold seeking. This page is for backend programmers writing or wiring analysis objects; for the operator's view of training tools see [[Training-and-Online-Analysis]].
 
+## Table of contents
+
+- [Package inventory](#package-inventory)
+- [psychophysics.Psych: the abstract base](#psychophysicspsych-the-abstract-base)
+  - [Two construction modes](#two-construction-modes)
+  - [What a subclass implements](#what-a-subclass-implements)
+  - [Shared machinery subclasses get for free](#shared-machinery-subclasses-get-for-free)
+- [Detection: hit rate, false-alarm rate, d′](#detection-hit-rate-false-alarm-rate-d)
+- [Staircase: reversals and thresholds](#staircase-reversals-and-thresholds)
+- [BestPEST and MLP: threshold-seeking placement](#bestpest-and-mlp-threshold-seeking-placement)
+- [Offline analysis of saved data](#offline-analysis-of-saved-data)
+- [How GUIs consume these objects](#how-guis-consume-these-objects)
+
 ## Package inventory
 
 | Class | Inherits | Role |
