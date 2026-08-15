@@ -33,6 +33,8 @@ graph LR
 
 Calling code never needs to know how a backend stores or communicates values; that is delegated to the concrete subclass. The same experiment code runs against `hw.TDT_RPcox` or `hw.Software`.
 
+> 🔑 **`hw.Parameter` is the only surface the rest of EPsych touches.** GUIs, the trial dispatcher, expressions, and save functions all go through it — which is why swapping `hw.Software` for a TDT rack changes no experiment code. A backend's job is to make that one surface behave.
+
 ## The `hw.Interface` contract
 
 Source: [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Interface/Interface.m), reference doc [hw_Interface.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface.md). Every concrete backend defines:
@@ -100,6 +102,8 @@ Reading `p.Value` returns the locally stored value when the parent is `hw.Softwa
 7. `Parent.set_parameter(p, value)` — for every type, `'StimType'` included; the backend receives the `stimgen.StimType` object
 8. `lastUpdated = now`, then `PostUpdateFcn`
 
+> ⚠️ **Assigning `Value` is never a plain store.** The write runs an eight-step pipeline — access check, `PreUpdateFcn`, randomization, `Expression`, `EvaluatorFcn`, clamping, the backend write, `PostUpdateFcn` — so the value that lands can legitimately differ from the one you assigned. That is the whole explanation for the Parameter Debugger's amber "wrote 5.4, read 5".
+
 Each callback has a matching enable flag (`PreUpdateFcnEnabled`, `EvaluatorFcnEnabled`, `PostUpdateFcnEnabled`) and an args cell (`...FcnArgs`), so a callback can be disabled without clearing its handle.
 
 ### Metadata
@@ -126,6 +130,8 @@ gainParam.Expression   = "Value * 0.5";              % transform the incoming va
 
 On `String` and `StimType` parameters the expression *selects* instead of computing: its result is a 1-based index into `Values`, which must be a whole number inside the list. `hw.Parameter.expressionSelectsIndex` is the predicate that decides which meaning applies, and `selectValueByIndex` raises `hw:Parameter:IndexExpressionNotInteger` / `…OutOfRange` when it does not.
 
+> ⚠️ **One column, two meanings: an expression computes on numeric rows and *selects an index* on `String`/`StimType` rows.** `hw.Parameter.expressionSelectsIndex` is the single predicate that decides which applies; out-of-range or fractional index results raise `hw:Parameter:IndexExpressionNotInteger` / `…OutOfRange`.
+
 A multi-level parameter's expression is treated as a level generator already expanded by `compile()` and is *not* re-evaluated at runtime. `String` and `StimType` are exempt: their `Values` is an item list rather than a set of trial levels, so their expression stays live no matter how many items it holds. Design-time checking lives in the Protocol Designer (**Check Calculations**, **Plot Parameter Dependencies**) and programmatically in `epsych.Protocol.analyzeExpressions()`, `dryRunExpressions()`, and `dependencyGraph()`; both share the runtime evaluator core (`hw.Parameter.resolveExpressionContext` / `evalExpressionInContext`), so previews cannot drift from runtime behavior.
 
 Serialization: `toStruct` / `fromStruct` / `toJSON` round-trip everything including `Expression`; `Inf`/`NaN` bounds use string sentinels.
@@ -146,6 +152,10 @@ The Protocol Designer never hard-codes constructor dialogs. Each backend's stati
 | `Record` | 3 | | | |
 
 `isIdle()` returns true for `Idle`, `Stop`, and `Error`. RunExpt treats `Idle` as "stop the session", so backends must never fabricate it on a transient read failure.
+
+> ⚠️ **Never report `Idle` on a transient read failure.** RunExpt reads it as "stop the session". A backend that cannot determine its state must say so some other way.
+
+> ⚠️ **Publish runtime-visible triggers with `Access='Any'`, never `'Write'`.** Runtime lookups filter on `'Read'` access, so a `'Write'`-only trigger is invisible to the code that must find it.
 
 ## Concrete backends
 

@@ -83,7 +83,11 @@ Choose the destination with **Add To Interface** and **Module** above the table,
 
 A parameter's design-time trial levels live on its `Values`. A parameter with a single value is a constant; a parameter with multiple values varies across trials and becomes a dimension of the compiled trial table.
 
+> 🔑 **`Values` is where trial structure comes from.** One value is a constant; several values make the parameter a dimension of the trial table. Everything else on the row — pairing, expressions, `Random`, `Min`/`Max` — modifies *how* those levels are produced, not whether they exist.
+
 Editing rules worth knowing: the **Value** cell is directly editable only for String, StimType, and Coefficient Buffer parameters; other types use **Edit Selected Value** or the **Expression** column; changing a type may reset the stored value; an invalid edit refreshes the row back to its last valid state and the status line explains why. The next section covers this type by type.
+
+> ⚠️ **Uncheck `Update Every Trial` for anything an operator adjusts mid-session.** The column is checked by default, which means the design-time value is re-sent to the hardware at every trial — overwriting whatever the operator just dialled in. Write-once settings and live operator knobs both need it unchecked.
 
 The **Find** box (`Ctrl+F`) filters the table by name — partial, case-insensitive, `*`/`?` wildcards, and dotted `Module.Parameter` searches all work. **Parameter → Find and Replace in Names...** (`Ctrl+H`) renames in bulk with a full preview, and automatically rewrites expressions that referenced the renamed parameters. Renames cannot reach code outside the protocol (custom trial functions, save functions, custom GUIs), and there is no undo — save first.
 
@@ -165,11 +169,17 @@ Paired, these compile to three conditions — `(1,10)`, `(2,20)`, `(3,30)` — i
 
 Use pairing whenever values belong together (e.g., a stimulus file and its level), and the cross-product when you genuinely want every combination.
 
+> ⚠️ **Unpaired is the default, and it multiplies.** Every unpaired multi-valued parameter multiplies the trial count — three such parameters with five values each is 125 conditions, not 15. Pair the parameters that belong together, then read the trial count off **Preview...** before you run.
+
 ## Expressions
 
 The **Expression** column lets a numeric or boolean parameter be calculated from others instead of entered manually — e.g. `amplitude * 2` or `baseISI + 50`. Expressions can reference sibling parameters by bare name, parameters elsewhere as `Module.Parameter`, and either form with a `.Min`, `.Max`, `.Value`, or `.Values` suffix. A failing expression highlights the row and reports the error in the message area.
 
 **On String and StimType parameters an expression selects rather than computes.** The result is a 1-based index into the parameter's item list, so `TrialType + 1` picks the second cue when `TrialType` is 1. Two constraints follow from that: the result must be a whole number, and it must land inside the list. Wrap a fractional result in `round()` or `fix()`, and clamp a possibly-out-of-range one with `min(max(expr,1),n)`; otherwise the parameter raises `hw:Parameter:IndexExpressionNotInteger` or `…OutOfRange`. `hw.Parameter.expressionSelectsIndex` is the single predicate that decides which of the two meanings applies.
+
+> 🔑 **An expression computes on numeric rows and selects on String/StimType rows.** Same column, two meanings — on a String or StimType parameter the result is a 1-based *index into the item list*, and it must be a whole number inside the list (`round()` it, and clamp with `min(max(expr,1),n)`). An indexed parameter also stops expanding the trial table: the list becomes a lookup table instead of a set of levels.
+
+> ⚠️ **A non-empty expression wins over the value you typed.** It is re-evaluated on every dispatch, so a constant must live in `Values`, never in `Expression`.
 
 Two tools help you check derived values:
 
@@ -196,6 +206,8 @@ These apply to the whole protocol, not to one parameter.
 
 Compile early and often — problems are far easier to trace after a few edits than after a large batch.
 
+> 🔑 **The preview is the last honest check before an animal sees the protocol.** Confirm four things in it: the trial count, that paired parameters stay aligned, that expressions resolved to the values you expected, and that no parameter is stuck on a placeholder. A protocol that compiles is not the same as a protocol that is correct.
+
 Validation also happens outside the designer: `epsych.Protocol.validate()` runs when RunExpt loads the protocol and again at **Run**/**Preview**, and the session Self-Test's Protocol group compiles an isolated copy and checks, among other things, that the trigger parameters the runtime requires (`x_NewTrial_<BoxID>`, `x_ResetTrig_<BoxID>`, `x_TrialComplete_<BoxID>`) exist for every subject's box. See [[Running-a-Session]] and [[Trial-Lifecycle]].
 
 ## Saving and loading
@@ -203,6 +215,8 @@ Validation also happens outside the designer: `epsych.Protocol.validate()` runs 
 The **File** menu edits the protocol info text, loads and saves protocols, and can open the current protocol as JSON for inspection. Saving writes an `.eprot` file (a MAT file under the hood); each save increments the `protocolVersion` stamp, which is how RunExpt detects that a subject's loaded protocol is older than the file on disk.
 
 Both the designer's load dialog and RunExpt's protocol pickers also accept `*.prot` files; the designer additionally loads `.json`.
+
+> ⚠️ **Saving overwrites the `.eprot` in place — there are no revisions.** The `protocolVersion` stamp is the only trace that the file moved on, and it is what lets the [[subject roster|Subjects-and-Projects]] flag animals still recorded against the older version. If you need to be able to go back to a protocol, save it under a new filename yourself. Bulk renames have no undo either.
 
 ## Troubleshooting
 

@@ -49,6 +49,8 @@ That seam is why `epsych.Subject` needs no subclassing, and why a roster record 
 
 MAT rather than JSON for one decisive reason: `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy `Weight = NaN` — the documented "not measured" value. `datetime` also round-trips natively, and `.ecfg`/`.eprot`/`.epj` are `-mat` already. `exportTable` writes a CSV for reading outside MATLAB; it is a one-way snapshot and is never imported back, because a round trip through a spreadsheet mangles both `NaN` and datetimes.
 
+> ⚠️ **MAT, not JSON, and the reason is `Weight = NaN`.** `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy the documented "not measured" value. Any future serialization change has to keep that property — and `exportTable`'s CSV stays one-way for the same reason.
+
 `formatVersion` is a gate rather than a label: a file written by a newer build opens **read-only**, so this build cannot save it back having dropped fields it does not understand.
 
 There is **no default location and no fallback** — `configuredFile` returns `''` until an operator answers, and a roster built with no path is *unbound*: empty, `IsBound` false, `IsWritable` false, and `mutate_` **throws** `epsych:SubjectRoster:NoFile`. It throws rather than returning false because the CRUD methods mint an ID and report success without consulting a return value. See [[Subjects and Projects|Subjects-and-Projects]] for what the window does about it.
@@ -62,6 +64,8 @@ Every mutation goes through `mutate_`, which is the whole concurrency story:
 ```
 reload if the file changed underneath  →  apply the change  →  write temp + movefile
 ```
+
+> 🔑 **Every mutation goes through `mutate_` — reload-if-stale, apply, atomic write.** That single path is the whole concurrency story, and it is what lets several rigs share one file on a network drive. Code that writes the arrays without going through it breaks the guarantee.
 
 The write is atomic, so a rig reading while another writes never sees a half-written roster, and rig A adding an animal while rig B adds a different one cannot lose either. The one genuinely lossy case is two rigs editing the **same record** between reloads: last writer wins, and the loss is logged.
 
@@ -114,6 +118,8 @@ Applied by `assignToSession` **after** the subjects are committed:
 | `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
 | `BoxGUI` | `RunExpt.FUNCS.BoxFig` — `''` inherits, `BOXGUI_NONE` runs none, a name is `feval`'d at run start |
 
+> 🔑 **Empty means inherit, and nothing is written back to the preferences.** Both invariants hold across every project-applied setting: a project that names nothing leaves the session's value alone, and a session follows its study while the rig keeps its own defaults. `RunExpt.PATHS` exists to serve the second rule.
+
 Two invariants hold across all of them. **Empty means inherit**, so a project that names nothing leaves the session's own value alone. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
 
 ## Protocol versions
@@ -140,9 +146,13 @@ Three sites, plus one rule that is easy to get wrong:
 2. `addProject` — the `arguments` block.
 3. `updateProject`'s field list — which coerces with `char(string(...))`, so a non-char field needs its own branch (`TimerPeriod` is the worked example).
 
+> ⚠️ **A new field's default must be a correct reading of every older file.** `normalize_` fills missing fields from the template on read, so "no investigator", "no links", and "not archived" all have to mean what a roster written before those fields meant. A default that changes behaviour silently rewrites the past on first read. Keep fields additive and leave `FORMAT_VERSION` at 1 — bumping it opens every new file read-only on every rig not yet updated.
+
 **Every default must mean what a file written without the field meant.** `normalize_` fills new fields in from the template when a file lacking them is read, so no investigator, no links, and not archived all have to be correct readings of such a roster — exactly as `BoxGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
 
 Keep new fields **additive** and `FORMAT_VERSION` at 1. A rig running a build without the field writes the file back and drops it — losing a version memory the next commit re-records, rather than losing data. Bumping the format instead opens every new file read-only on every rig not yet updated, which for a shared network roster is much the worse failure.
+
+> ⚠️ **Validate on the way in, never on read.** A roster is a shared file: validating at `reload` would let one operator's typo make it unreadable for the whole lab. Addresses are checked by `isSafeUrl` when entered and again at the click in `openLink` — and only `http`, `https`, `mailto`, and `file` are allowed, because a `matlab:` address would make an `.esub` executable on every rig that clicked it.
 
 `normalize_` shapes the outer record only, so `reload` gives a project's nested `Links` array its own pass — deliberately **without** validation, because one operator's typo must never make the shared file unreadable for the whole lab. Addresses are checked on the way in (`isSafeUrl`: `http`, `https`, `mailto`, `file`, plus local and UNC paths) and again at the click, in `openLink`. A roster is a shared file, so a `matlab:` address in one would make an `.esub` executable on every rig that clicked it.
 

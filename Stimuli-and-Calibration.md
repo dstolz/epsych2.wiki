@@ -63,6 +63,10 @@ Use it to:
 
 Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file**. `.sgc` files are *not* loadable — the engine rejects them with `stimgen:calibration:Engine:wrongFormat` and you must recalibrate. When a stimulus loads a `.esgc` file, requested dB SPL levels are converted to the correct drive voltages automatically.
 
+> ⚠️ **Only `.esgc` files load; the older `.sgc` format is rejected outright.** The engine raises `stimgen:calibration:Engine:wrongFormat` rather than guessing — an old `.sgc` means recalibrating, not converting.
+
+> 🔑 **Without a calibration file, `SoundLevel` in dB SPL is a request nobody honours.** Calibration is what turns a requested level into the drive voltage that actually produces it. Until then the number is nominal.
+
 You need:
 
 - A **measurement microphone** positioned where sound level matters (at the animal's ear, or in the delivery tube).
@@ -96,6 +100,8 @@ The typical GUI workflow (see the [full walkthrough](https://github.com/dstolz/s
 7. Optional extras — **Calibrate Clicks**, **Calibrate Swept Sine** (broadband transfer function), **Design Filter** (equalization FIR), and **Test Filter**.
 8. **File > Save .esgc** — use a filename that identifies the rig and date, e.g. `Rig3_earphone_2026-08-08.esgc`.
 
+> 🔑 **Do not skip step 6.** **Test Tones** is the only step that checks the lookup table against reality — it plays at the voltages the table asks for, measures what comes out, and reports PASS/FAIL against a 3 dB tolerance. The verdict is stored in the `.esgc`, so the file documents its own trustworthiness.
+
 Calibration can also be scripted headlessly through `stimgen.calibration.Engine` — see the [programmatic workflow](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md#workflow-2-programmatic).
 
 ## How stimuli use calibration files (SPL → voltage)
@@ -113,6 +119,8 @@ V = eng.compute_adjusted_voltage("tone", 4000, 70);   % volts for a 4 kHz tone a
 ```
 
 Which lookup table answers depends on the stimulus class's `CalibrationType` (`"tone"`, `"noise"`, or `"click"`); if an equalization filter was designed, it is applied to the waveform before level scaling, without shifting the stimulus in time. You normally never call any of this manually — assign the `.esgc` file to the stimulus (in StimPlayer, the ProtocolDesigner's stimulus editor, or code) and the scaling happens on every signal update.
+
+> ⚠️ **A calibration belongs to one rig at one sample rate.** Speaker, amplifier chain, microphone position, and hardware sample rate are all baked in — change any of them and recalibrate. Keep one `.esgc` per rig, named for the rig and the date. An equalization filter run at a rate it was not designed for is refused (`stimgen:util:filterRateMismatch`) rather than silently mis-equalizing.
 
 Practical notes:
 

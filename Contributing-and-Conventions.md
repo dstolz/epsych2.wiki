@@ -48,6 +48,8 @@ Three rules worth internalizing:
 - **Format policy depends on arity.** With values, the message is a printf format string; with *no* values it is literal text. So pass runtime-built strings — `ME.message`, file paths, tool output — as the whole message, and `%` and backslashes survive intact.
 - **Don't pre-guard on cost.** The gate is the first thing `vprintf` does, which makes a suppressed message about a microsecond — cheap enough for the trial timer. Guard with [`visenabled(level)`](https://github.com/dstolz/epsych2/blob/master/helpers/visenabled.m) only when building the *arguments* is genuinely expensive.
 
+> ⚠️ **`fprintf` bypasses the session log.** Every message — informational, warning, and error — goes through `vprintf`, or it will not be in `.error_logs/` when someone needs to diagnose a rig. Never end a message with `\n`, and pass runtime-built strings (`ME.message`, paths, tool output) as the whole message so `%` and backslashes survive.
+
 Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), and [eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md) for the package behind it (sinks, rotation, caller attribution).
 
 ## Error handling
@@ -64,6 +66,8 @@ end
 ```
 
 - Do **not** guard property/field access with `isprop`/`isfield` — assume they exist unless there is a specific, documented reason to check. (Framework code that must tolerate absence provides its own affordances, e.g. `gui.BoxGUI.addControl` skipping unresolvable parameter names.)
+
+> ⚠️ **No `isprop`/`isfield` guards, and no blanket `try/catch`.** Assume properties and fields exist unless there is a specific, documented reason to check; use `try/catch` only for *expected* errors you actually handle, and log them with `vprintf(0,1,ME)`. Framework code that must tolerate absence provides its own affordance instead.
 
 ## Commenting
 
@@ -82,6 +86,8 @@ obj/+packagename/@ClassName/
 One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocols (`.prot` also loads), `.ecfg` session configs (MAT files). See [[Developer-Orientation]] for the directory map.
 
 ## Testing and validation
+
+> 🔑 **The smoke tests in `tmp/` are the regression net — extend one whenever you change a subsystem.** There is no formal automated suite, so a change without a matching headless test has nothing standing behind it. Run them as `matlab -batch "run('tmp/smoke_test_<name>.m')"`.
 
 There is **no formal automated test suite**. Validation is layered:
 
@@ -112,6 +118,8 @@ Short pointers; each target page has the full walkthrough.
 **A paradigm (experiment-specific behavior)** — use `cl/` as the pattern: a custom selector, a custom save function (see [[Data-and-Save-Functions]]), and a GUI subclassing `gui.BoxGUI` (copy `examples/customgui/ExampleBoxGUI.m`; only `build(fig)` and the event hooks are yours to write). See [[Building-a-Box-GUI]] and [[GUI-Framework-Internals]].
 
 ## Ground rules recap
+
+> 🔑 **Three rules survive every other detail on this page:** messages go through `vprintf`, components talk through `epsych.Helper` events rather than polling, and an edit under `obj/stimgen/` is a commit in the *stimgen* repository with the pointer bump kept separate.
 
 - Trust the code over stale docs; never invent an API.
 - Prefer editing existing files to creating new ones; documentation additions belong in `documentation/` and are cross-linked, not duplicated (stimgen documents itself in its own repo).

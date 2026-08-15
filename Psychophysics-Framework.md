@@ -41,6 +41,8 @@ obj = MyAnalysis(DATA, 'Depth')              % offline
 
 The destructor removes the `NewData` listener, so deleting an online analyzer never leaves a stale runtime subscription.
 
+> 🔑 **One class, two construction modes — a live runtime or a saved `DATA` array.** That is what makes an analyzer written for the rig also the tool for post-hoc analysis; only the online form attaches a listener. Offline, `Parameter` may be a plain field-name string.
+
 ### What a subclass implements
 
 1. A concrete `Results` property (the abstract base declares it).
@@ -48,6 +50,8 @@ The destructor removes the `NewData` listener, so deleting an online analyzer ne
 3. Optionally `afterRefresh_()`, a post-recompute hook (plot updates, cached display state).
 
 Both public recompute paths — `refresh()` and the `update_data` listener callback — run `recomputeResults_` → `afterRefresh_` → `notifyDataUpdate_`, the last of which fires `NewData` on `obj.Helper` wrapped in `epsych.TrialsData`. That makes every analyzer a secondary event source: GUIs subscribe to `obj.Helper.NewData` instead of the runtime directly (see [[Runtime-and-Events]]).
+
+> 🔑 **Every analyzer is a second event source.** `refresh()` and the `NewData` callback both run `recomputeResults_` → `afterRefresh_` → `notifyDataUpdate_`, which fires `NewData` on `obj.Helper`. GUIs subscribe *there*, not to the runtime, so they can never render a half-updated state.
 
 ### Shared machinery subclasses get for free
 
@@ -69,6 +73,8 @@ Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Ra
 ## Staircase: reversals and thresholds
 
 `psychophysics.Staircase` reconstructs staircase state from trial data — it does not *drive* the staircase (that is the trial selector's job; see [[Trial-Selectors]]).
+
+> ⚠️ **Analysis classes analyze; they never schedule trials or touch hardware.** `Staircase` reconstructs staircase state from the data, and `BestPEST`/`MLP` merely publish `Results.NextLevel`. Applying that level is a [[trial selector|Trial-Selectors]]'s job — nothing in this package will do it for you.
 
 ```matlab
 % Offline, from saved data
@@ -127,3 +133,7 @@ Offline mode accepts a string field name for `Parameter`, and tolerates fields s
 - `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
 - `gui.StaircaseTraining` builds on `psychophysics.Staircase` for the operator-facing training workflow ([[Training-and-Online-Analysis]]).
 - The base class's `Parameter`, `StimulusTrialType`, `CatchTrialType`, `Bits`, and `BitColors` are `SetObservable`, so widgets can react to their `PostSet` events. `Results` is *not* among them — it is declared `SetAccess = protected` and emits no `PostSet`, so listen for the data-update notification instead.
+
+> ⚠️ **`Results` emits no `PostSet`.** It is `SetAccess = protected` and deliberately not `SetObservable` — a widget that wants to know when results changed must listen to `Helper.NewData`, not to the property.
+
+> 🔑 **`psychophysics.Detection` is not a `Psych` subclass.** It is the older, runtime-only design: it owns its own `Helper` and broadcasts `NewData` itself, which is all the display components require. It has no `ExcludedTrials` and no offline construction.

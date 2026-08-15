@@ -26,6 +26,8 @@ EPsych is **not a greenfield framework** with one centralized abstraction. It is
 
 Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.Interface`, `epsych.Protocol`, the event system) is the intended extension surface; the procedural layers (`runtime/timerfcns/`, `helpers/`, `cl/`) are stable, load-bearing code that the OOP layer calls into.
 
+> 🔑 **Extend at the OOP layer; leave the procedural layer alone.** `hw.Interface`, `epsych.TrialSelector`, `psychophysics.Psych`, and `gui.BoxGUI` are the four intended extension points, and a new paradigm should reach the runtime through events rather than by editing `runtime/timerfcns/`. Most extension work lands in exactly one band of the layer map above.
+
 ## Repository map
 
 | Path | Contents |
@@ -47,6 +49,8 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 | [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Protocol-authoring support; the designer itself is `epsych.ProtocolDesigner` |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
+> ⚠️ **`obj/stimgen/` belongs to another repository.** It is a git submodule with no dependency on EPsych: commit changes in [dstolz/stimgen](https://github.com/dstolz/stimgen) and bump the pointer here as a separate, deliberate commit. Never put an `epsych.*` or `hw.*` reference inside it — that is what `obj/+stimbridge/` exists for.
+
 Class inheritance and runtime dependency diagrams live in [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md).
 
 > 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.NE1000` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
@@ -60,6 +64,8 @@ Class inheritance and runtime dependency diagrams live in [Class_Map.md](https:/
 5. A MATLAB timer starts. `ep_TimerFcn_Start` fires once — builds `RUNTIME.TRIALS`, resolves the required trigger parameters into `CORE`, and dispatches the first trial — then `ep_TimerFcn_RunTime` fires on every tick: poll `TrialComplete`, collect and append data, select the next trial, `Runtime.dispatchNextTrial`.
 6. GUIs and analysis objects react to `NewTrial` / `NewData` / `ModeChange` events on `RUNTIME.HELPER` rather than polling.
 7. On Stop, `ep_TimerFcn_Stop` returns hardware to Idle and the configured save function persists the session data.
+
+> 🔑 **Everything downstream of the runtime is event-driven, not polled.** GUIs and analysis objects subscribe to `NewTrial` / `NewData` / `ModeChange` on `RUNTIME.HELPER`. The only real polling loop is the timer callback itself, which is core code you should not need to touch.
 
 Details: [[Runtime-and-Events]] and [[Trial-Lifecycle]].
 

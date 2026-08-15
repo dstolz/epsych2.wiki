@@ -28,6 +28,10 @@ A recompile is requested by the operator, and also by loading a phase — a phas
 
 `selectNext` returns a **row index into `TRIALS.trials`** (the compiled trials matrix). The runtime stores it in `TRIALS.NextTrialID` and dispatches that row's parameter values to hardware before the next trial. See [[Trial-Lifecycle]] for the full per-trial sequence.
 
+> 🔑 **`selectNext` returns a row index, not a set of values.** To vary a stimulus, either return a different row or edit the live trials table through the `runtime_` handle `setRuntime` gave you — the dispatcher sends whatever that row holds at dispatch time.
+
+> ⚠️ **`onRecompile` must reconcile against a table it did not ask to have changed.** Both an operator recompile and a phase load land there at the next safe boundary — and a phase file is a protocol, so the trial *structure* may have changed, not just the values.
+
 ## Configuration: `Options.trialFunc`
 
 The protocol's `Options.trialFunc` field names the selector class. Set it in the ProtocolDesigner's Protocol Options dialog, or programmatically:
@@ -106,6 +110,8 @@ end
 
 Put the class on the MATLAB path, set `Options.trialFunc` to `'MyRandomSelector'`, and the runtime does the rest. Override `onComplete` when the selection should depend on responses.
 
+> 🔑 **One selector is created per subject, and `selectNext` runs inside the trial loop.** Keep it fast — the runtime logs a warning past 0.25 s — and keep per-subject state on the object rather than in globals. Errors are caught and logged, so a selector that throws every trial degrades quietly rather than announcing itself.
+
 ## Built-in: `epsych.DefaultTrialSelector`
 
 Used whenever `trialFunc` is unset. Implementation ([`obj/+epsych/@DefaultTrialSelector/DefaultTrialSelector.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40DefaultTrialSelector/DefaultTrialSelector.m)) keeps two properties:
@@ -125,6 +131,8 @@ obj.TrialCount(nextTrialID) = obj.TrialCount(nextTrialID) + 1;
 ```
 
 `onRecompile` resets counts and mask only when the number of trial rows actually changed.
+
+> 🔑 **The default is balanced, not merely random.** It draws uniformly among the *least-presented* active rows, so no condition can fall more than one presentation behind another. If your paradigm needs plain sampling with replacement, you have to write it — you will not get it by leaving `trialFunc` empty.
 
 ## Reference custom implementation: `cl_AppetitiveStimDetect`
 

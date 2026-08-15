@@ -14,6 +14,10 @@ epsych.RunExpt            % run the session
 
 *An experiment moves left to right: the protocol is designed once, the session is configured and run daily, and the saved data is decoded and analyzed.*
 
+> 🔑 **Clone with `--recurse-submodules`.** Stimulus generation lives in the separate [stimgen](https://github.com/dstolz/stimgen) repository. Without it, protocols containing stimulus parameters load with **silently degraded values** rather than failing — nothing errors, the numbers are just wrong. On an existing clone: `git submodule update --init --recursive`.
+
+> 🔑 **You do not need hardware to learn any of this.** Every new protocol starts with an `hw.Software` backend, so protocols compile and sessions run on a laptop with nothing plugged in.
+
 This wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
 
 ---

@@ -65,6 +65,10 @@ Right-click a subject row:
 
 Which hardware backend runs the session is defined in the protocol file, not chosen in RunExpt. Protocols are validated when loaded and again at **Run**/**Preview**; protocols that need compilation are compiled automatically at start.
 
+> ⚠️ **A protocol edited in the designer is not picked up automatically.** The session holds the copy it loaded. After saving in the Protocol Designer, use **Update to Latest Version** on the row (or **Config → Refresh Config**) — the **Version** column flags rows still on the older file, but it will not reload them for you.
+
+> 🔑 **The protocol chooses the hardware, not this window.** If a connection fails at **Run**, the fix is in the protocol's interface configuration or the device itself — there is no backend setting in RunExpt to change.
+
 ## Session configs (`.ecfg`)
 
 A saved config captures the subject list and protocol associations, the configured callback function names (saving function, add-subject function, timer callbacks), and EPsych version metadata.
@@ -81,6 +85,8 @@ A saved config captures the subject list and protocol associations, the configur
 ![The Self-Test window after a run](images/SelfTest.png)
 
 *A real pre-flight result. The two red rows are the point of the window: the selected one expands below into details and a **What to do** remedy — here, a subject was put in box 2 while the protocol only defines the box-1 trigger parameters, so the run would have aborted at start. The `[!]` groups are the invasive ones, opt-in via the toolbar checkboxes.*
+
+> 🔑 **Run the Self-Test before the first session on a new or edited protocol.** It moves failure discovery to before you press **Run** — a missing `x_NewTrial_<BoxID>` trigger, an unwritable data path, or a stale protocol is found in seconds instead of aborting a session with an animal in the box.
 
 Each check reports `PASS` / `FAIL` / `WARN` / `SKIP` / `INFO`; every failure carries a **What to do** remedy. Three invasive groups (connect hardware, launch the Box GUI, cycle GUI state) are opt-in, marked `[!]`, and refused while a session is running. **Copy Report** / **Save Report...** produce a shareable plain-text report, and every run is fully logged under `.error_logs/`.
 
@@ -104,6 +110,8 @@ Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com
 
 **It never polls.** A read happens only when you ask for one — **Read All** (`F5`), **Read Selected** (`Ctrl+Enter`), or a double-click on a parameter's name. That is what makes it safe to leave open beside a running experiment: it adds no hardware traffic of its own. When you want a value that updates itself, use the polling monitor in your box GUI instead ([[Box-GUI-Components]]).
 
+> 🔑 **The debugger never polls, so it is safe to leave open during a run.** Every read is one you asked for — **Read All** (`F5`), **Read Selected**, or a double-click. Nothing here adds hardware traffic on its own; for a value that updates itself use a polling monitor in the box GUI instead.
+
 **Colour on the Value cell is the read report:**
 
 | Colour | Meaning |
@@ -123,6 +131,8 @@ Two things to know when a value looks wrong:
 
 - **`(offline)`** on a **Last Read** timestamp means the backend was never asked, because that interface is not connected — the value shown is the design-time default the host holds. The count on the right (`13 parameter(s) | 1 of 1 interface(s) live`) says the same thing for the whole source.
 - The **`expr`** and **`per-trial`** flags explain most writes that appear not to stick: an `Expression` is re-evaluated on every dispatch, and a per-trial parameter is rewritten by the trial dispatcher at the start of the next trial.
+
+> ⚠️ **Uncoloured, grey, and `(offline)` do not mean "the value is zero".** Uncoloured means nobody asked; grey means the parameter cannot be read; `(offline)` means the interface was never connected and you are looking at the design-time default. Only a green or blue cell is evidence about what the hardware currently holds.
 
 The window works before a run as well as during one — the **Source** dropdown lists one entry per subject in the session, and marks `- live` the one a run is actually using. Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 
@@ -154,6 +164,8 @@ NOCONFIG → CONFIGLOADED → READY → RUNNING → POSTRUN → STOP
 
 During the session, every completed trial is appended to a per-subject crash-recovery journal (`RUNTIME_DATA_<name>_Box_<nn>_<timestamp>.epj`) in the temporary data directory — a mid-session computer failure loses at most the in-progress trial. The journal is merged into the matching `.mat` when the session stops; after a crash, `epsych.TrialJournal.recover` does the merge instead. See [[Data-and-Save-Functions]].
 
+> 🔑 **Trials are journalled as they complete — a crash costs at most the trial in progress.** The `.epj` journal is merged into the `.mat` at **Stop**; after a crash, run `epsych.TrialJournal.recover` to do the merge instead. **Save Data** is still the step that produces the final file, and it only enables after **Stop**.
+
 After **Stop** (or on error), click the **Save Data** toolbar button. The default saving function, `ep_SaveDataFcn(RUNTIME)`, prompts once per subject for an output `.mat` file. Both the saving function and the suggested data path are configurable — see **Customize → Customize...** and [[Data-and-Save-Functions]] for the data format and how to write a custom saver.
 
 ## Customization
@@ -161,6 +173,8 @@ After **Stop** (or on error), click the **Save Data** toolbar button. The defaul
 Settings are split by **what owns them**. **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button) holds what describes *this machine*; values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (which shared `.esub` roster this rig reads), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
 
 Everything a *paradigm* decides — the box GUI, the saving function, the timer period, the data path, the video and Intan roots — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no box GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Box-GUI]].
+
+> 🔑 **Settings are split by who owns them: the rig or the paradigm.** **Customize** describes *this machine* (data path, log path, roster file, config root) and persists in MATLAB preferences. The **project** carries what the *paradigm* decides (box GUI, saving function, timer period, data path, video and Intan roots) and applies it when that project's animals are committed — so a rig alternating between paradigms gets the right settings from the animals it is running. Nothing a project applies is written back to the rig's preferences.
 
 Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...**, the batch video converter, and the commutator GUI.
 

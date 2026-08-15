@@ -62,6 +62,8 @@ git submodule update --init --recursive
 
 Do not skip this step. Without stimgen, protocols containing stimulus parameters load with **silently degraded values** instead of failing outright. `epsych_startup` checks for the submodule and prints an actionable warning if it is missing — heed it.
 
+> ⚠️ **The submodule failure is silent, not loud.** A missing `obj/stimgen/` does not raise an error when a protocol loads — the stimulus values are simply wrong. If you copied the folder instead of cloning it, or cloned without `--recurse-submodules`, run `git submodule update --init --recursive` before you trust any stimulus parameter.
+
 Clone to a stable folder (for example `C:\src\epsych2`); moving the repository later means redoing the path setup.
 
 ### 2. Set up the MATLAB path
@@ -75,9 +77,13 @@ epsych_startup
 
 `epsych_startup` finds the repository root, rebuilds the EPsych path entries, adds visible subdirectories to the MATLAB path, and verifies the stimgen submodule is present. Run it once each time you open MATLAB (or add it to your `startup.m`).
 
+> 🔑 **`epsych_startup` runs once per MATLAB session, and the repository must stay put.** The path entries are built from wherever the repo currently sits, so moving or renaming the folder after setup means redoing `addpath` — clone somewhere stable such as `C:\src\epsych2`.
+
 ## First-run validation
 
 Validate the MATLAB side in this order — it separates path problems from hardware problems.
+
+> 🔑 **Prove the MATLAB side works before connecting hardware.** Every GUI opens and every protocol compiles with no hardware attached, because a new protocol ships with an `hw.Software` backend. Doing it in this order means a failure at step 2 is a path problem and a failure after step 6 is a hardware problem — never both at once.
 
 ### Step 1: startup runs cleanly
 

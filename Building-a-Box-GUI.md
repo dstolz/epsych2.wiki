@@ -78,11 +78,17 @@ end
 
 No destructor, no close callback, no listener plumbing, no `isfield` guards. Parameter names that do not exist in the loaded protocol are skipped silently, so one build method can serve protocols with differing parameter sets.
 
+> 🔑 **A subclass writes `build(fig)` and nothing else is mandatory.** The base class owns single-instance enforcement, the figure and its saved position, the three event listeners, the component registry, and the Update Parameters wiring. Every hook besides `build` is optional.
+
+> ⚠️ **Unresolved parameter names are skipped silently, by design.** That is what lets one `build` method serve protocols with different parameter sets — and it also means a typo in a parameter name produces a missing widget, not an error. The GUI must tolerate a runtime with no interfaces at all: the pre-flight self-test launches it that way.
+
 ## Attaching the GUI to a session
 
 `epsych.RunExpt` launches the configured box GUI at session start as `feval(FUNCS.BoxFig, RUNTIME)` — one input, no outputs, opens a window. A `gui.BoxGUI` subclass satisfies this contract automatically as long as its constructor accepts the runtime and forwards it to the base.
 
 To point a session at your class, name it on the **project** that runs it: **Subjects → Subjects & Projects**, then **Project → Edit Project...** and the **Box GUI** field. Committing that project's animals into a session is what puts the name on `FUNCS.BoxFig`, so a rig alternating between two paradigms picks up the right GUI from the animals it is running rather than from a per-rig setting. See [[Subjects-and-Projects]] for the three states — inherit, none, or a named GUI.
+
+> 🔑 **The box GUI is named on the project, not on the rig.** Committing that project's animals is what sets `FUNCS.BoxFig`, so a workstation alternating between paradigms gets the right GUI from the animals it is running. Only one box GUI runs per session.
 
 The stock choice is `ep_GenericGUI`, a small `gui.BoxGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). A name that is not on the path yet is still accepted, so you can register the GUI with the project before you have finished writing it.
 
@@ -105,6 +111,8 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 
 By default, edits made in `addControl` widgets are *staged* (highlighted, not applied) until the operator clicks the **Update Parameters** button; pass `autoCommit=true` for immediate writes.
 
+> ⚠️ **Anything you build outside the helpers must go through `register`.** The helpers register what they create; a component you construct yourself does not, and deleting the figure removes only its graphics — the listener or timer behind it leaks. `register(comp)` is what guarantees teardown, and it is why a subclass needs no destructor.
+
 Beyond these helpers there is a whole shelf of components you construct directly and hand to `register` — history tables, performance summaries, scatter plots, clocks, phase selectors. [[Box GUI Components|Box-GUI-Components]] shows each one on its own, with what it is for and how it is wired.
 
 ## Event hooks
@@ -121,6 +129,8 @@ Override any of these protected methods (all optional except `build`):
 | `onFirstTrial(obj, src, event)` | Exactly once, at the first `NewTrial`. |
 
 Hook errors are caught and logged, so a display bug never kills the runtime's event chain.
+
+> 🔑 **A crash in your hook cannot take the session down.** Hook errors are caught and logged rather than propagated — which also means a hook that silently does nothing is worth checking in `.error_logs/` rather than assuming it never ran.
 
 Inside hooks, `obj.RUNTIME` is the live runtime and `obj.P` is a struct of all parameters cached at construction (`RUNTIME.all_parameters(asStruct=true, includeTriggers=true)`), so `obj.P.Depth` is the `hw.Parameter` handle for `Depth`.
 

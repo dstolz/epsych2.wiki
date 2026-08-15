@@ -55,7 +55,11 @@ p.States(end).Transitions(end+1) = teensy.Transition.to("Hit", ...
     teensy.Condition.digitalEdge("Poke", "Rising"));
 ```
 
+> 🔑 **Value classes everywhere except `Program`, `Compiler`, and `Simulator`.** Value semantics make `toStruct`/`fromStruct` an exact round trip, which is what makes the designer's undo exact and a full program snapshot cheap. `Program` is a handle so the document has identity and mutators can cascade in place.
+
 **Renames cascade.** `renameState`, `renameChannel`, and `renameVariable` rewrite every reference to the old name — transition targets, condition channels, action channels, counter sources, and `@Name` references inside every numeric field, including operands nested inside And/Or/Not condition trees. One private traversal (`Program.applyRename_`) holds all the knowledge of where names can hide; splitting that across the mutators is exactly how a cascading rename quietly misses a nested operand.
+
+> ⚠️ **One private traversal owns rename cascading — keep it that way.** `Program.applyRename_` knows every place a name can hide, including operands nested inside And/Or/Not condition trees. Splitting that logic across the individual mutators is precisely how a cascading rename quietly misses one.
 
 ## `"@Name"` variable references
 
@@ -68,6 +72,8 @@ value = program.resolve(ref);          % variable's current value, or NaN (logs,
 ```
 
 A reference compiles to `#<varIdx>` — an index into the board's constant table. That is the mechanism for per-trial variation: the protocol writes the variable by name with an ordinary `SET`/`SETM` between trials, and the running state table picks up the new duration or threshold **without recompiling or re-uploading**.
+
+> 🔑 **`"@Name"` is what makes a paradigm tunable without re-uploading.** A reference compiles to an index into the board's constant table, so the protocol writes the variable by name between trials and the running state table picks up the new duration or threshold in place.
 
 ## Validation
 
@@ -94,9 +100,13 @@ Full specification: [hw_Teensy_Program_Protocol.md](https://github.com/dstolz/ep
 - Action and condition opcodes are the **0-based positions** in `teensy.Action.Kinds` and `teensy.Condition.LeafKinds`. When adding a kind, *append, never insert* — inserting renumbers every later opcode and silently invalidates programs already on boards. The full recipe for adding a kind (model, simulator, designer, firmware) is in the [developer reference](https://github.com/dstolz/epsych2/blob/master/documentation/teensy/teensy_Program_Model.md).
 - Response codes are `epsych.BitMask` values — **1-based bit indices**: bit `b` sets `bitshift(uint32(1), b-1)`, so `Hit` (1) sets `0x1`. `firmware/EPsychTeensy/BitMask.h` must mirror `obj/+epsych/@BitMask/BitMask.m`; an off-by-one here corrupts every response code in a session while looking plausible.
 
+> ⚠️ **Append opcodes, never insert.** Action and condition opcodes are 0-based positions in `teensy.Action.Kinds` / `teensy.Condition.LeafKinds`; inserting a kind renumbers every later opcode and silently invalidates programs already on boards. Likewise `teensy.Compiler.LIMITS` and `firmware/EPsychTeensy/Config.h` must be changed together, and `BitMask.h` must mirror `epsych.BitMask` — an off-by-one there corrupts every response code in a session while looking entirely plausible.
+
 ## `teensy.Simulator`, the normative reference
 
 [obj/+teensy/@Simulator/Simulator.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/%40Simulator/Simulator.m) is the reference implementation of the firmware's execution semantics — tick ordering, first-match-wins transitions, timer reset on entry, debounce, analog hysteresis, terminal latching. When the firmware and the simulator disagree, the simulator (and the protocol doc) is right; it tells the firmware author what to build. It powers the designer's test bench and the headless smoke tests.
+
+> 🔑 **When the firmware and the simulator disagree, the simulator is right.** It is the normative reference for the firmware's execution semantics — tick ordering, first-match-wins transitions, timer reset on entry, debounce, hysteresis, terminal latching — and it tells the firmware author what to build. Probability branches draw from a seeded `RandStream`, never `rand`, so a run replays identically.
 
 ```matlab
 sim = teensy.Simulator(program, TimeStepMs = 0.5, Seed = 42);
@@ -113,6 +123,8 @@ decoded = epsych.BitMask.decode(sim.RespCode);
 ## Mapping onto EPsych, and the `hw.Teensy` backend
 
 `program.parameterSpecs()` describes the resulting `hw.Parameter` set without a live `hw.Module` (previewable, headlessly testable); `program.applyToModule(module)` creates the real parameters, skipping names the module already has so applying twice is idempotent. Every channel — input *and* output — is emitted as a readable parameter, so per-trial DATA records what each sensor and output was doing; a digital output held high for a state's duration doubles as a phase flag that `gui.Parameter_Monitor` renders as a lamp.
+
+> ⚠️ **The three details below look like bugs and are not.** Each one silently breaks sessions if "cleaned up" — the `Access='Any'` triggers, the post-`add_parameter` assignment of `UpdateEveryTrial`, and the inconsistent `~<BoxID>` versus `x_*_<BoxID>` suffixes that `gui.OnlinePlot` looks up literally.
 
 Three details that silently break sessions if "fixed":
 

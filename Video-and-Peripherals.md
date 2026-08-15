@@ -63,6 +63,10 @@ Triggers: `Play`, `Stop`, `Pause` (no-op), `StartRecord`, `StopRecord`.
 
 **VLC's mp4 muxer is broken for dshow capture.** Record to `.avi` or `.ts` instead; `.ts` is the most robust when a capture may be interrupted mid-file. Use absolute output paths to existing directories. Convert to mp4 afterwards with the video converter below.
 
+> ⚠️ **Never record straight to mp4** — record `.ts` (or `.avi`) and transcode afterwards. Use absolute paths to directories that already exist.
+
+> ⚠️ **VLC holds the camera exclusively.** While it is running nothing else can open the device — not another VLC, not MATLAB's own `webcam` preview. That is also why the live-view and record toggles restart VLC and briefly stall the trial loop, and why they are used between trials when timing matters.
+
 ### The setup GUI (gui.VlcRecorderSetup)
 
 ```matlab
@@ -105,6 +109,8 @@ g = c.setupGUI();       % opens gui.VideoConverterSetup
 ```
 
 The GUI shows a file table (Source / Output / Duration / Size / Status / %) with Source, Encoding (five presets plus Custom), Output, and Run panels, plus Scan / Convert / Cancel buttons.
+
+> 🔑 **Converting in place is safe.** Every job encodes to a temporary sidecar and is renamed onto the final path only after ffmpeg exits cleanly, so a killed job never leaves a truncated file where the original was. `DeleteSource` fires only after that rename and only once the output's duration checks out.
 
 Safety points worth knowing:
 
@@ -151,11 +157,15 @@ A per-trial reward is then just a trigger from wherever the contingency lives �
 RUNTIME.Interfaces(k).trigger('Start');   % Rate/Volume already written by the trial table
 ```
 
+> 🔑 **The pump owns the dispense timing.** Set a rate, set a volume, pulse `Start`, and the pump delivers that volume and stops itself — one serial round trip, no timed wait in MATLAB. Because it is a real `hw.Interface`, `Rate` and `Volume` are trial-table columns, which is how reward size varies per trial.
+
 Three things to know before wiring one to an animal:
 
 - **Read differences, not absolutes.** The pump resets its dispensed-volume accumulators on power-up, on any diameter change, and on rollover at 9999. Per-trial *differences* of `VolumeInfused` are the trustworthy quantity.
 - **The syringe diameter sets the units the pump reports in** — µL below 14 mm, mL at or above — independently of the rate units you chose. `DispensedUnits` records what the pump last said.
 - **Teardown stops the pump.** `disconnect`, `delete`, and any transition to Idle/Stop/Error issue `STP`, because the pump keeps executing with no host attached. Purge (`PUR`) is deliberately not exposed — use the keypad, with eyes on the rig.
+
+> ⚠️ **Read dispensed volume as a difference, never as an absolute.** The accumulators reset on power-up, on any diameter change, and on rollover at 9999 — only per-trial differences of `VolumeInfused` are trustworthy. The syringe diameter also decides the units the pump *reports* in (µL below 14 mm, mL at or above), independently of the rate units you chose.
 
 The pump's multi-phase Pumping Program is not modeled; this backend drives it as a single-rate dispenser, which is what reward delivery needs. Its TTL logic interface is untouched, and worth remembering: the pump's `LE` trigger mode pairs directly with a TDT digital output for hardware-timed reward, with no host round trip at all.
 

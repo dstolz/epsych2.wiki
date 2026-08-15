@@ -76,6 +76,10 @@ Programs hardware for the *upcoming* trial (`TRIALS.NextTrialID`), in order:
 5. `CORE.NewTrial.Trigger()` — start the trial.
 6. Broadcast `NewTrial` with an `epsych.TrialsData` payload.
 
+> ⚠️ **Dispatch order is expression-dependency order, not table order.** A parameter whose `Expression` reads another dispatched parameter must be assigned after it, or it evaluates against the *previous* trial's value. `hw.Parameter.orderByDependencies` handles this — code that writes parameters itself, outside `dispatchNextTrial`, does not get it for free.
+
+> 🔑 **`UpdateEveryTrial = false` is what keeps an operator's adjustment alive.** Only parameters with `Access ~= 'Read'` **and** `UpdateEveryTrial == true` are rewritten each trial; the rest are set once and left alone.
+
 ## Phase 3 — Monitoring and completion (`ep_TimerFcn_RunTime`)
 
 Each tick, per subject: read `CORE(i).TrialComplete.Value`; if low, `continue` to the next subject. `TRIALS(i).FORCE_TRIAL = true` bypasses the check for one trial (manual advance), then resets.
@@ -94,6 +98,8 @@ When the trial is over:
 - **Selection**: `NextTrialID = selector.selectNext(TRIALS(i))`, wrapped in try/catch and timed (a warning is logged if selection takes > 0.25 s). The default `epsych.DefaultTrialSelector` picks among the least-used active trials with random tie-break.
 - **Dispatch**: `RUNTIME.dispatchNextTrial(i)` — back to Phase 2.
 
+> 🔑 **A recompile happens only at the between-trials boundary.** `RunExpt.requestRecompile` sets a flag; the loop acts on it after a trial completes and before the next is selected, then `selector.onRecompile` reconciles selector state. On failure the previous state is preserved and the error logged — a bad recompile never leaves a session half-changed.
+
 ## Session stop (`ep_TimerFcn_Stop`)
 
 Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`, and flushes the logger so the run's log is on disk by the time the operator goes looking for it. The recovery `.mat` stays on disk; consolidating and writing the final data file is the job of the configured save function (default `ep_SaveDataFcn`), invoked by RunExpt after the run — see [[Data-and-Save-Functions]].
@@ -109,4 +115,4 @@ Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, del
 | Replace the loop itself | Substitute `FUNCS.TIMERfcn.Start/RunTime/Stop/Error` with your own functions | [[Runtime-and-Events]] |
 | Per-parameter behavior | `hw.Parameter` expressions, `UpdateEveryTrial`, callback chain | [[Hardware-Abstraction-Layer]] |
 
-One analysis gotcha worth repeating: `DATA(k).TrialID` identifies the *condition row* in the compiled trial table; chronological order is the index into `DATA` (equivalently `TrialIndex`). Do not sort by `TrialID` to reconstruct session order.
+> ⚠️ **`DATA(k).TrialID` is the condition row, not the trial number.** Chronological order is the index into `DATA` (equivalently `TrialIndex`). Never sort by `TrialID` to reconstruct session order — see [[Data-and-Save-Functions]].

@@ -90,6 +90,8 @@ For hand-authored shims, `M.add_parameter(name, value, ...)` creates and appends
 
 Conventions to honor so the shipped GUIs behave consistently: `!` prefix marks a trigger (`P.isTrigger = P.Name(1) == '!'`); `_`/`~` (Synapse) or `_~#%` (RPcox) mark hidden parameters. Map backend types onto the `hw.Parameter` `Type` vocabulary (`Float`, `Integer`, `Boolean`, `Buffer`, `Coefficient Buffer`, `String`, `File`, `StimType`, `Undefined`) once, in `setup_interface`. Runtime-critical triggers must use `Access='Any'`, not `'Write'` — runtime lookups filter on `'Read'` access and would never find them.
 
+> ⚠️ **`set_parameter` will be handed a `stimgen.StimType` object, from inside the trial loop.** `double(stim)` and `string(stim)` both throw there. Test `hw.Interface.isStimulusValue(v)` first, then either render it with `hw.Interface.stimulusPayload(v, Fs)` or log it and return `true` if your hardware has nothing to do with a waveform.
+
 Also implement `mode` translation to/from `hw.DeviceState` (a `set.mode`/`get.mode` pair), keep `trigger()` as an explicit pulse (write 1, `pause(0.001)`, write 0) separate from ordinary writes, and make `close_interface()` idle the hardware then release the backend handle. `set_parameter`/`get_parameter` must accept either names or `hw.Parameter` handles, and `get_parameter` must preserve requested name order.
 
 **Handle stimulus values.** Since StimType parameters became available on every backend, `set_parameter` can be handed a `stimgen.StimType` object — and it will be, from inside the trial dispatch loop, where `double(stim)` and `string(stim)` both throw. Test for it first with `hw.Interface.isStimulusValue(v)`, then either render it with `hw.Interface.stimulusPayload(v, P(i).Module.Fs)` (which reconciles the sample rate for you) or log it and return `true` if your hardware has nothing to do with a waveform.
@@ -114,6 +116,8 @@ See [obj/+hw/@Software/Software.m](https://github.com/dstolz/epsych2/blob/master
 
 ## 4. Registration — the part that is easy to miss
 
+> ⚠️ **Four registry sites, no reflection — and the fourth fails silently.** Miss `getAvailableInterfaceSpecs` and the backend never appears; miss `getInterfaceEditState` and **Modify** errors; miss `toStruct` and constructor options vanish from saved files; miss `createInterfaceFromStruct_` and saved protocols **reload as `hw.Software` stubs with no error at all** — every hardware write becomes a silent no-op. Verify with the `class(...)` check in [Testing](#5-testing).
+
 **There is no reflection.** A new backend does not appear anywhere, and does not survive a save/load cycle, until you edit the hardcoded registries outside your class folder. The `hw.Teensy`/`hw.Bpod` integration commit (`2e7e739`) touched exactly these sites and is the worked example; the later `hw.NE1000` commit (`e6e9767`) is a smaller one — a single-module serial device — if you want a diff you can read in one sitting:
 
 | Registry site | What to add | Failure mode if omitted |
@@ -127,6 +131,8 @@ The last row is the dangerous one: `Protocol.createInterfaceFromStruct_` deliber
 
 - Reconstruct with `Connect=false` — opening a saved protocol must never touch hardware.
 - Parameter `Values` are deliberately *not* restored there; `epsych.Protocol.fromStruct` restores them in a single pass after all interfaces exist, so cross-interface `Expression` references resolve regardless of declaration order. Do not "fix" this by restoring values inside your case. See [[Protocol-Internals]].
+
+> ⚠️ **Opening a saved protocol must never touch hardware.** Reconstruct with `Connect=false`, and do not restore parameter `Values` inside your `case` — `fromStruct` does that in a later pass, after every interface exists, so cross-interface `Expression` references resolve regardless of declaration order.
 
 Serial ports and similar machine-specific settings should round-trip as-authored and be corrected at connect time (`AutoDetect`), not validated at load.
 
@@ -146,6 +152,8 @@ prot.save(fullfile(tempdir,'t.eprot'));
 prot2 = epsych.Protocol.load(fullfile(tempdir,'t.eprot'));
 class(prot2.Interfaces(end))             % MUST be hw.YourBackend, not hw.Software
 ```
+
+> 🔑 **`class(prot2.Interfaces(end))` is the regression test for the whole registration table.** If it comes back `hw.Software`, a registry site is missing — that one line catches the failure that produces no error message.
 
 That final `class(...)` check is the regression test for the registration table above. Exercise explicitly: scalar read/write, array read/write if supported, and trigger pulse behavior for `isTrigger` parameters. EPsych has no formal test suite; add a headless smoke test under `tmp/` following [tmp/smoke_test_teensy_protocol.m](https://github.com/dstolz/epsych2/blob/master/tmp/smoke_test_teensy_protocol.m) (round-trips construction options and parameter metadata through save/load).
 

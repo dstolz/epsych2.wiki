@@ -21,6 +21,8 @@ epsych.RunExpt
 
 You do not need hardware for any of this. Every new protocol starts with an `hw.Software` interface — an in-memory backend that stores parameter values MATLAB-side — so you can build, compile, and run a protocol on a laptop with nothing plugged in.
 
+> 🔑 **The whole page runs with nothing plugged in.** `hw.Software` is a real backend, not a stub: the protocol compiles, the timer fires, trials dispatch, and data save. Learn the workflow on a laptop first, then swap the interface for your rig's.
+
 ## Table of contents
 
 - [1. Start MATLAB and EPsych](#1-start-matlab-and-epsych)
@@ -63,6 +65,8 @@ The window is a toolbar over the full-width **Protocol Parameters** table; every
 
 Watch the status bar at the bottom of the window — after every major action it reports what happened and usually what to do next.
 
+> 🔑 **A parameter with more than one value becomes a trial dimension.** That single rule is what turns a parameter table into a trial list: one value is a constant applied every trial, several values are conditions the compiler crosses with every other multi-valued parameter. **Compile** then **Preview...** is how you check the result before an animal sees it.
+
 ![The compiled trial preview](images/CompiledPreview.png)
 
 *The **Preview...** dialog expands the protocol into the actual trial list — here six conditions: five tone levels plus a catch trial. One row per condition, one column per parameter, exportable to the workspace or a file.*
@@ -103,6 +107,8 @@ For a deeper pre-flight, run the Self-Test: **Help → Run Self-Test...** (`Ctrl
 When you click either, RunExpt validates and (if needed) compiles each subject's protocol, connects the hardware interfaces defined in the protocol, starts the trial timer, and launches the behavior GUI if one is configured. During the session, use **Pause** if needed, and **Stop** to end it.
 
 After **Stop**, click **Save Data** on the toolbar — the default saving function prompts once per subject for an output `.mat` file. Every trial was also appended to a crash-recovery file during the session, so a mid-session failure loses at most the in-progress trial.
+
+> ⚠️ **Preview writes data marked as a test; Run writes real data.** Both execute the full session — the difference is the record mode stamped into the saved file, not what the hardware does. Use **Preview** for a dry run, and remember that **Save Data** only becomes available after **Stop**.
 
 ## 6. Save the session config
 

@@ -4,7 +4,7 @@ A box GUI is one of the best things in this toolbox to hand to an AI assistant. 
 
 This is the AI-assisted route to the same destination as [[Building a Box GUI|Building-a-Box-GUI]] — read that page first if you have not built one by hand. You still need to know what the widgets do; the model writes the layout, not the experiment.
 
-> **The rule that makes this safe:** a generated GUI is *reviewed code that drives real hardware*. Every button on it can open a valve, deliver a shock, or start a session. Read what the model wrote, run the headless check below, then run a simulated session — before you put a subject in the box.
+> ⚠️ **The rule that makes this safe:** a generated GUI is *reviewed code that drives real hardware*. Every button on it can open a valve, deliver a shock, or start a session. Read what the model wrote, run the headless check below, then run a simulated session — before you put a subject in the box.
 
 ## Table of contents
 
@@ -80,6 +80,8 @@ x_ResetTrig_1      Float     true   Any
 x_TrialComplete_1  Float     true   Any
 Reward             Float     true   Any
 ```
+
+> ⚠️ **An invented parameter name is a control that silently never appears.** The helpers skip names that do not resolve — safe, but invisible. The real inventory is the one thing the model cannot get from the repository, so paste it into the prompt and check every name in the output against it.
 
 Four columns, and each one tells the model something it needs: `isTrigger` decides button versus control, `Access = Read` decides monitor versus control, `Unit` writes the label, and `Type` decides the widget. Paste the whole block into the prompt.
 
@@ -289,6 +291,8 @@ In the empty-runtime section every name is reported skipped — that is expected
 
 ### Then run it for real
 
+> ⚠️ **A clean headless pass proves the class is well-formed, not that the GUI is correct.** It cannot know that a button is wired to the wrong valve or that a label lies. Run it interactively against a software runtime, then run a full simulated session, before an animal is in the box.
+
 The headless check proves the class is well-formed. It does not prove the GUI is *right*. Two more steps, in order:
 
 1. **Launch it interactively against a software runtime.** Copy [examples/customgui/run_example.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/run_example.m), swap in your parameter names and class, and click every control. This is where you notice that a label is wrong or a column is too narrow.
@@ -335,6 +339,8 @@ Short follow-ups, each assuming the model still has the reference files in conte
 ## What to write yourself
 
 Models are strong on layout and boilerplate and weak on things that live in your rig rather than in the repository. Write these by hand, or at minimum check them line by line:
+
+> 🔑 **A GUI displays state; it must not implement the task.** Contingency and timing belong in a [[trial selector|Trial-Selectors]] or in the rig. If a generated `onNewData` starts deciding trial outcomes, that is the line to move, not to review.
 
 - **Which `epsych.BitMask` bits your rig actually sets.** The model will guess `Hit`/`Miss` conventions from the examples; whether your RPvds circuit or Teensy program sets them is a fact about your hardware.
 - **RPvds tag names and hardware-specific parameter semantics.** Nothing in the repo tells the model what `x_Speaker_2` does in your circuit.

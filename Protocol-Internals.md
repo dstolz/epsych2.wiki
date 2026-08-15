@@ -39,6 +39,8 @@ P.save('MyProtocol.eprot');
 
 Design-time trial levels live on each parameter's `hw.Parameter.Values` (a set of levels), distinct from its live `Value`. `compile()` turns those levels into the trial table. Parameters also carry `Access` (`'Write'`/`'Read'`/`'Any'`), `Visible`, `UpdateEveryTrial`, and optional `Expression` strings that reference other parameters — the designer's expression tooling (`analyzeExpressions`, `dryRunExpressions`, `sweepExpressions`, `dependencyGraph`) statically checks these. See [[Hardware-Abstraction-Layer]] for parameter semantics.
 
+> 🔑 **`Values` are the design-time levels; `Value` is the live one.** `compile()` reads the first and `dispatchNextTrial` writes the second. That separation is why a constant belongs in `Values` and never in an `Expression`, which is re-evaluated on every dispatch.
+
 **Pairing:** a parameter's pair-group name is read from `UserData.Pair` (or `UserData.Buddy`) by `getParameterPairName_`. Parameters sharing a pair name advance **together** through their value lists instead of being cross-multiplied; all members of a group must have the same number of levels or compile fails with `epsych:Protocol:PairMismatch`.
 
 ## Compilation
@@ -63,6 +65,8 @@ COMPILED.compiledAt   % datetime (NaT when empty/invalid)
 
 Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `parameters`/`trials`/`writeparams` into `RUNTIME.TRIALS` and builds `writeParamIdx` from `writeparams` order; `Runtime.updateTrialsFromParameters`, `gui.Parameter_Update`, and paradigm training code all map names to columns through it; the operator recompile path in `ep_TimerFcn_RunTime` swaps `parameters`/`trials` mid-session. Treat changes to `COMPILED`'s fields or column ordering as breaking changes with repository-wide impact ([[Trial-Lifecycle]], [[Runtime-and-Events]]).
 
+> ⚠️ **`COMPILED`'s field set and column order are a repository-wide contract.** `ep_TimerFcn_Start`, `Runtime.updateTrialsFromParameters`, `gui.Parameter_Update`, the mid-session recompile path, and paradigm training code all map names to columns through it. Changing its shape or ordering is a breaking change, not a refactor.
+
 `needsCompile()` reports whether a compile is required; `estimateDuration()` estimates total trial time; `Options.compileAtRuntime` defers compilation to run start.
 
 ## Validation
@@ -76,6 +80,8 @@ Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `
 - **`epsych.Protocol.load(filename)`** (static) — accepts `.eprot`, `.prot`, or `.json`. It handles three MAT layouts: a `protocol` struct, a `protocol_struct`, and a file storing a live `epsych.Protocol` handle object directly.
 - **`fromStruct(struct_in)`** — restores options/info/meta, resets `COMPILED.parameters` to empty, then rebuilds interfaces (below). Parameter `Values` are restored in a **second pass** after every interface exists, because value assignment evaluates `Expression`s that may reference parameters on other interfaces; expression-bearing parameters are re-evaluated to a fixpoint (bounded passes, so cycles terminate). During this pass each interface's `Runtime` back-reference temporarily points at the Protocol itself (which also exposes `.Interfaces`) and is detached afterward, even on error.
 - Missing `COMPILED.parameters` after load are rebuilt by `resolveCompiledParameters_`, which resolves `COMPILED.writeparams` names against the restored interfaces' writable parameters.
+
+> 🔑 **`Values` are restored in a second pass, after every interface exists.** Assignment evaluates `Expression`s that may reference parameters on *other* interfaces, so a single-pass restore would evaluate against parameters that do not exist yet. Expression-bearing parameters are then re-evaluated to a fixpoint over bounded passes, so a cycle terminates instead of hanging.
 
 ### The createInterfaceFromStruct_ registry
 
@@ -92,6 +98,8 @@ switch ifaceType
     otherwise,          interface = hw.Software();   % <-- silent fallback
 end
 ```
+
+> ⚠️ **Omitting a backend's `case` here fails silently.** A saved protocol containing your interface reloads as an `hw.Software` stub — no error, just a protocol whose hardware never connects. This is one of four hardcoded registries with no reflection; work the full checklist in [[Writing-a-Hardware-Backend]].
 
 This is one of the **hardcoded backend registries**: there is no reflection. If you add a hardware backend and omit its `case` here, saved protocols containing it will *silently reload as `hw.Software` stubs* — no error, just a protocol whose hardware never connects. Machine-specific fields (serial ports for Teensy/Bpod) are restored as-authored and corrected at connect time. The full registry checklist is in [[Writing-a-Hardware-Backend]] and the [hw.Interface tutorial](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
 

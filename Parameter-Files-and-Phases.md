@@ -36,6 +36,8 @@ Most editable controls in an EPsych task GUI use **staged commits** (`autoCommit
 2. Clicking **Update Parameters** writes the new values into the trial table (`RUNTIME.TRIALS.trials`), so they apply **from the next trial onward**. For hardware-backed parameters this deliberately does not poke the device mid-trial.
 3. If nothing is pending, the button disables and reads **"Nothing to Update"**.
 
+> 🔑 **Typing a value changes nothing until you click Update Parameters.** The green highlight means *pending*, not applied, and a commit takes effect from the **next trial** — the device is deliberately not poked mid-trial. Once committed there is no undo; `Ctrl+click` (**Reset Parameters**) only discards edits that are still pending.
+
 Two keyboard modifiers change what a click does:
 
 - **Ctrl + Shift + Alt + click** — *immediate* mode: additionally writes the value straight into the underlying `hw.Parameter` (and hence the hardware) right away, rather than waiting for the next trial boundary.
@@ -63,6 +65,8 @@ A **phase file** is a saved parameter set under a name like `1_Shaping.eprot` or
 
 A phase file *is* a protocol file. Saving a phase serializes the whole session protocol, so the file carries not just current values but design-time `Values` lists, `Expression`s, and trial options — which means a phase can change the trial structure, not only the numbers. It opens in `epsych.ProtocolDesigner` like any other `.eprot`.
 
+> 🔑 **A phase file *is* a protocol file.** Saving one serializes the whole session protocol — design-time `Values`, `Expression`s, and trial options, not just the current numbers — so loading a phase can change the trial structure, not only the levels. It opens in the Protocol Designer like any other `.eprot`.
+
 ### What is in a phase file
 
 The phase selector's **Save** button calls `epsych.Runtime.writeParametersProtocol`, which writes `RUNTIME.Protocol.toStruct()` into a MAT file with the `.eprot` extension.
@@ -78,6 +82,8 @@ A JSON phase file is also accepted: one object per parameter — name, value, bo
 - **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
 - **Load** — apply the phase. Values are written to the live parameters and synchronized into the trial table so trials already dispatched use them, and a recompile is requested for the next safe trial boundary so the phase's *trial structure* takes effect too.
 - **Save** — write the current session protocol to a new phase file (you are prompted for a name).
+
+> ⚠️ **Selecting a phase applies nothing — only Load does.** Picking from the dropdown prints a current-vs-proposed comparison to the command window; read it, then click **Load**. Entries in the file that no longer match a live parameter are skipped silently, which is what lets an old phase file survive a protocol change.
 
 Typical workflow:
 

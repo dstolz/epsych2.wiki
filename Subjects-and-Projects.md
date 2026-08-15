@@ -61,6 +61,8 @@ The line turns amber and appends a reason when something is wrong:
 | `(read-only)` | The file cannot be written — unparseable, or written by a newer build |
 | `(folder not found)` | The path is **stale**: the folder it names is gone. A share that moved, a drive not mounted, a folder deleted |
 
+> ⚠️ **`(folder not found)` is not an empty roster.** A moved share or an unmounted drive shows the same empty table a brand-new roster does. Check the path in the header before concluding the lab's animals are gone — the window refuses to write until it is fixed, precisely so a dead folder is not silently re-created and saved into.
+
 That second one matters more than it looks. A stale path is otherwise indistinguishable from a fresh empty roster — same empty table, same silence — which is how a rig can appear to have lost every animal when nothing has been lost at all. The window refuses to write until the path is fixed, and asks for a new one at the first action that would save something. Naming a file inside a folder that *does* exist stays silent: that is the normal way to start a roster.
 
 The toolbar itself carries fifteen tools in five groups, left to right in the order the work happens:
@@ -83,6 +85,8 @@ That prompt has exactly two exits — name a file, or close the window. Cancelli
 
 You can also name the file ahead of time, from **File → Roster File...**, the **Change...** button in the header, or the Paths tab of **Customize**. The file need not exist yet — naming a new shared roster before there is anything to put in it is the normal way to start one.
 
+> 🔑 **There is no default roster location and no fallback.** Until someone names a file, the rig has no roster: the window opens unbound, and only **New Project**, **New Subject**, and **Import** are live — clicking one is what triggers the prompt. Browsing never prompts, and "carry on without one" is never offered.
+
 Why you are asked rather than given a default: the only copy of a lab's animal records should not sit somewhere nobody chose, cannot find, and would not think to back up. Whether that is one shared file on a network drive or a private file per workstation is a decision only the lab can make, and it is worth making once, deliberately.
 
 The path is checked when you choose it, not at the first save, so an unusable one is reported while the file dialog is still in mind: a relative path is stored absolute, a missing parent folder is created, a path naming a *folder* is refused (a save onto a directory would otherwise succeed by putting the file inside it), and a name with no extension gains `.esub`. Clearing the setting leaves the rig with **no** roster.
@@ -104,6 +108,8 @@ The batch is validated before the session is touched at all, because a half-popu
 
 The distinction is intent: an animal with *no* protocol simply is not ready, while a protocol that was named and cannot be loaded means your intent cannot be honoured.
 
+> 🔑 **Committing is all-or-nothing on the failures that matter.** A missing or unloadable protocol, more than 16 boxes, or a running session aborts the whole batch and touches the session not at all — a half-populated session is worse than none. Rows that are merely not ready are skipped individually, and the window stays open so you can read why.
+
 On a clean commit the window closes and the session window comes forward — the next stop is the session, not this table. It stays open whenever there is something to read: a partial commit (so the skipped animals and their reasons are still on screen), or a batch that was refused or aborted, so you can fix the problem without reopening it.
 
 `‹All Subjects›` at the top of the project list is not a project — it shows every animal regardless of membership, and it is how you find one whose project you have forgotten.
@@ -115,6 +121,8 @@ Most specific wins:
 ```
 what it last ran in this project  →  the project's default protocol  →  nothing (you browse)
 ```
+
+> 🔑 **What the animal last ran beats the project default.** The remembered protocol is written back after every successful commit, so tomorrow proposes what actually ran, not what was configured once. Change it with **Set Protocol for This Row...** (the exception) or **Set Protocol for Checked Rows...** (the whole project).
 
 The first is written back after every successful commit, so the next session proposes what actually ran rather than what was configured once. To change it, right-click: **Set Protocol for This Row...** for the exception, **Set Protocol for Checked Rows...** for the common case of one protocol across the whole project.
 
@@ -142,6 +150,10 @@ Updating changes no protocol *content*, and none is needed: a session loads the 
 **Revert restores the pointer, not the bytes.** The dialog lists what the roster recorded and marks each entry with whether going back is exact. It is exact when the entry names a *different* `.eprot` that still holds its recorded version. It is not exact when that file has since been saved over — a v4 that became v5 exists nowhere on disk, since saving keeps no archive — and those entries say so (`[file now holds v5]`). Reverting is itself undoable: the protocol you leave goes onto the history in place of the one restored.
 
 If your lab needs true rollback, revise protocols as **separate files** (`Save As` per revision) rather than saving over one. The roster reverts between separate files exactly.
+
+> ⚠️ **Revert restores the pointer and the recorded version — never the bytes of an overwritten file.** Saving in the Protocol Designer keeps no archive, so a v4 that became v5 exists nowhere on disk and the dialog marks that entry `[file now holds v5]`. The only true rollback is a per-revision `Save As`.
+
+> 🔑 **The roster is the only thing that can notice a protocol edited between sessions.** Because it records the version each animal last ran, the **Version** column, the banner, and **Update All** exist at all. Updating records the version — it changes no protocol content, since a session always loads whatever the `.eprot` currently holds.
 
 ## What a project carries
 
@@ -178,6 +190,8 @@ Each of these is a decision a *paradigm* makes, and a paradigm is what a project
 **Customize** keeps what genuinely describes the machine: the config browser root, the error log path and viewer, the roster file, the add-subject dialog, and the rig's own default data path.
 
 Two rules hold across every field on the tab. **Empty means inherit** — a project that does not name something leaves the session's own value alone. And **nothing is written back to the rig's preferences**: the next session without a project gets the machine's own values back.
+
+> 🔑 **Two rules govern every Session Defaults field: empty means inherit, and nothing is written back to the rig.** A project applies its settings at commit and leaves the workstation's own preferences untouched — so the session follows the animals it is running, and the next session without a project gets the machine's values back.
 
 ### Nothing on that tab opens blank
 
@@ -223,6 +237,8 @@ Three different things, and only one of them loses anything:
 | **Remove from Project** | Drops the membership and that project's protocol memory. The animal and its other projects are untouched | Re-add it, but the memory is gone |
 | **Delete from Roster** | Removes the record entirely. **Saved experiment data is not affected** | No |
 
+> ⚠️ **Only Delete from Roster loses anything, and it loses nothing on disk.** Retire is one click to undo; Remove from Project drops that project's protocol memory; Delete removes the record entirely and cannot be undone. **No saved experiment data is affected by any of the three**, and deleting a project never deletes its subjects.
+
 Delete is menu-only, confirmed, lists every project the animal will vanish from, defaults to Cancel, and is refused while that animal is in the live session. The <kbd>Delete</kbd> key is bound to *Remove from Project* — the reversible one. Deleting a **project** never deletes its subjects.
 
 ## Finding an animal
@@ -247,11 +263,15 @@ A subject's name is a folder name: sessions save into `<DataPath>/<Name>/`, and 
 
 Nothing on disk is ever moved. A typo discovered after the first session is therefore not correctable here, which is a deliberate trade against silently orphaning data.
 
+> ⚠️ **Get the subject name right the first time.** The name is a folder name — sessions save into `<DataPath>/<Name>/` — so a rename is refused as soon as that folder exists, and nothing downstream reads the roster's record of former names.
+
 ## One roster, several rigs
 
 Point every rig at the same file and the lab shares one roster: **File → Roster File...**, or **Subject Roster File** on the Paths tab of **Customize**. Leave it unset and the rig has no roster at all — see [choosing where the roster lives](#the-first-time-choosing-where-the-roster-lives).
 
 The file is a `-mat` `.esub`. Every change re-reads the file if another rig has touched it, applies the change, and writes to a temporary file that is then moved over the target — so a rig writing while another reads never sees a half-written roster, and rig A adding an animal while rig B adds a different one cannot lose either. Two rigs editing *the same record* between reads is the one lossy case: the last writer wins, and the loss is logged.
+
+> 🔑 **One file can serve every rig, because every change re-reads, applies, and writes atomically.** Two rigs adding different animals cannot lose either. The one lossy case is two rigs editing *the same record* between reads — last writer wins, and the loss is logged. There is no file watcher: press <kbd>F5</kbd> when you expect someone else has just changed something.
 
 What the window does when the file is not cooperating:
 

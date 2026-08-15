@@ -31,6 +31,10 @@ Sources: [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master
 | `DataFile`, `TempDataDir`, `dfltDataPath`, `SessionDataFilename` | Crash-recovery file paths, default data directory, and per-subject filenames reserved before the run (so the save function and video recorder agree on one name). |
 | `StartTime` | Session start `datetime`. |
 
+> ⚠️ **The Runtime borrows its interfaces — it does not own them.** `Runtime.delete` tears down only the timer. On Stop the interfaces go to Idle but stay connected so the next run reuses the connection (TDT RPcoX/zBus cannot survive a delete/recreate mid-session); hardware is released when the RunExpt window closes.
+
+> 🔑 **The first assignment to `TRIALS` is the one that does the work.** It resolves `CORE`, caches `P`, records `StartTime`, and dispatches trial #1 for every subject. Later assignments are mid-run syncs and deliberately do *not* re-trigger hardware.
+
 **Ownership:** the Runtime borrows interfaces from `epsych.Protocol`; `Runtime.delete` tears down only the timer. On Stop the interfaces go to Idle but stay connected so the next run reuses the connection (TDT RPcoX/zBus cannot survive a delete/recreate mid-session). Hardware is released when the RunExpt window closes.
 
 ## Program state machine (PRGMSTATE)
@@ -53,6 +57,8 @@ stateDiagram-v2
 ```
 
 `ERROR` is reachable from any state. Note this is *session* state, distinct from the hardware/run mode (`hw.DeviceState`: Record, Preview, Pause, Stop, Idle) broadcast via `ModeChange`.
+
+> ⚠️ **`PRGMSTATE` and `hw.DeviceState` are two different state machines.** `PRGMSTATE` is the *session*'s state (what the GUI enables); `hw.DeviceState` is the *hardware*'s run mode, and it is the one `ModeChange` carries. Code that switches on `event.NewMode` is reading the second, never the first.
 
 ## The timer callback chain
 
@@ -105,6 +111,10 @@ Two rules for listeners:
 1. `RUNTIME.HELPER` is **deleted by `ep_TimerFcn_Stop`** — tolerate the source disappearing and clean listeners up in your GUI's destructor. `gui.BoxGUI` subclasses get this wiring for free ([[Building-a-Box-GUI]]).
 2. If you need *derived* behavioral metrics rather than raw trial storage, subscribe to a psychophysics object's own `Helper.NewData` instead: `psychophysics.Psych` subclasses listen to the runtime, recompute, then rebroadcast `NewData` on a local helper ([[Psychophysics-Framework]]).
 
+> ⚠️ **`ep_TimerFcn_Stop` deletes `RUNTIME.HELPER`.** Any listener you added must tolerate its source disappearing, and must be cleaned up in your own destructor. `gui.BoxGUI` subclasses get that wiring for free — hand-rolled `addlistener` calls do not.
+
+> 🔑 **Subscribe to the psychophysics object, not the runtime, for derived metrics.** `psychophysics` classes listen to the runtime, recompute, then rebroadcast `NewData` on their own `Helper` — so a display fed from there always renders processed results rather than a half-updated state.
+
 ## Runtime helper APIs
 
 All verified in [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych/@Runtime):
@@ -134,6 +144,8 @@ epsych.Runtime.createTemplateJSON('template.json');
 ```
 
 `resolveCoreParameters(subjectIdx)` locates the mandatory triggers by the naming pattern `x_<Trigger>_<BoxID>` (e.g. `x_TrialComplete_1`) and errors immediately if one is missing — every protocol run through the standard timer functions must define all three. `dispatchNextTrial(subjectIdx)` fires `ResetTrig`, writes the selected trial row's values in expression-dependency order (only parameters with `Access ~= 'Read'` and `UpdateEveryTrial = true`), fires `NewTrial` on hardware, then broadcasts the `NewTrial` event — full walkthrough in [[Trial-Lifecycle]].
+
+> ⚠️ **Every protocol must define all three `x_<Trigger>_<BoxID>` parameters.** `resolveCoreParameters` errors immediately if `NewTrial`, `ResetTrig`, or `TrialComplete` is missing for a subject's box — and it does so inside the timer's start callback, which is why the Self-Test checks for them first.
 
 For interactive debugging, RunExpt's **Help → Assign RUNTIME to Command Window** puts the live object in the base workspace.
 

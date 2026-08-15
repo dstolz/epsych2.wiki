@@ -23,6 +23,8 @@ EPsych writes data in two stages:
 1. **A crash-recovery journal, appended every trial.** At session start, a seed `.mat` named `RUNTIME_DATA_<SubjectName>_Box_<NN>_<timestamp>.mat` is created in the runtime's temp data directory holding an `info` struct (subject, start timestamp, EPsych version metadata), and a journal of the same name with the extension `.epj` is created beside it. As each trial completes, that trial's data is appended to the journal as a `data_0001`, `data_0002`, ... record. When the session stops, the journal is merged back into the `.mat`, which ends up with the same `info + data_NNNN` layout it always had.
 2. **The final data file, written by the save function at session end.** When you stop the session, the configured saving function consolidates `RUNTIME.TRIALS(i).DATA` into a permanent `.mat` file per subject.
 
+> 🔑 **Mid-run, the `.mat` holds only `info` — the trials are in the `.epj`.** The journal is merged into the `.mat` at **Stop**; after a crash, `epsych.TrialJournal.recover` does the merge. Reading a journal does not disturb a running session, because it is closed between appends.
+
 The Self-Test's "Data saving" group proves both paths work before you run — it writes, reads back, and deletes probe files, and exercises the same seed → append → merge chain against your configured data directory. See [[Troubleshooting]].
 
 ### Why the journal exists, and how to read one
@@ -57,6 +59,8 @@ A journal write that fails logs once and falls back to appending directly to the
 
 ### TrialID is not chronological order
 
+> ⚠️ **`TrialID` is the schedule row, not the trial number.** This is the most common analysis mistake on this page. Chronological order is the `DATA` array index (equivalently `TrialIndex`); `TrialID` values repeat and appear out of order, because they name *which condition* ran.
+
 This is the most common analysis mistake. **`DATA(k).TrialID` identifies the schedule row — the stimulus condition — not when the trial happened.** The trial selector picks a row of the compiled trials matrix for each trial, so `TrialID` values repeat and appear out of order across a session.
 
 Chronological order is the DATA array index itself (equivalently, `TrialIndex`):
@@ -75,6 +79,8 @@ See [[Trial-Lifecycle]] for how `NextTrialID` is selected and dispatched each tr
 Trial outcomes are stored as a single `uint32` response code where each bit position is a named flag. `epsych.BitMask` is the enumeration that names the bits — outcome flags `Hit (1)`, `Miss (2)`, `CorrectReject (3)`, `FalseAlarm (4)`, `Abort (5)`; contingencies `Reward (6)`, `Punish (7)`; response-window phases; `TrialType_0..5`; `Choice_0..5`; and generic `Option_A..I`.
 
 Note that the enum values are **bit indices** (1-based positions), not powers of two: `Hit = 1` means bit position 1, contributing 2^0 = 1 to the mask.
+
+> ⚠️ **`epsych.BitMask` values are bit *positions*, not powers of two.** `Hit = 1` means bit position 1, contributing 2^0 = 1 to the mask. Comparing a response code against the enum value directly gives wrong answers — decode it with `epsych.BitMask.decode`.
 
 The easiest decode for analysis is `epsych.BitMask.decode`, which turns a vector of response codes into a struct of named logical arrays:
 
@@ -109,6 +115,8 @@ save(fileloc,'Data')
 ```
 
 If you cancel the file dialog, that subject's data is *not* saved to a final file (the crash-recovery `.mat` and its journal still exist in the temp directory).
+
+> ⚠️ **Cancelling the file dialog means that subject gets no final file.** The crash-recovery `.mat` and its journal are still in the temp directory, so nothing is lost — but nothing is saved where you will look for it either. Clear that directory only once the final files exist.
 
 ### Substituting your own
 

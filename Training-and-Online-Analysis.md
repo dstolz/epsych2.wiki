@@ -17,6 +17,8 @@ This page tours the tools an experimenter uses to train subjects and watch perfo
 
 All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects — `psychophysics.Psych` subclasses such as `psychophysics.Staircase`, plus `psychophysics.Detection`, which implements the same `Helper` contract without inheriting from `Psych` — process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.
 
+> 🔑 **Nothing here polls.** Every display is driven by the `NewData` event: the analysis object recomputes, re-broadcasts through its own `Helper`, and the components listening to it redraw. Wire them once in the box GUI's `build` method and they stay live for the rest of the session with no further code.
+
 ## Staircase training: gui.StaircaseTraining
 
 `gui.StaircaseTraining` configures progressive-training step rules around a single `hw.Parameter`: if the subject is doing well, make the task harder; if it is struggling, make it easier.
@@ -49,6 +51,8 @@ The outcome-to-step mapping is configurable: a `StepUpResponse` and a `StepDownR
 
 Switching the toggle **off** restores the saved randomization state, closes the training window, and removes the listener.
 
+> ⚠️ **Training mode suspends the parameter's randomization.** While the toggle is on, the staircase drives the value, not the trial schedule — `isRandom` is saved and forced off, and restored when you switch the toggle back off. Editing the step table alone never moves the parameter; only an applied step does.
+
 Reference: [eval_staircase_training_mode.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/eval_staircase_training_mode.md). Threshold-seeking alternatives to fixed steps (`psychophysics.BestPEST`, `psychophysics.MLP`) are covered in [[Psychophysics-Framework]].
 
 ## Trial history: gui.History
@@ -60,6 +64,8 @@ Reference: [eval_staircase_training_mode.md](https://github.com/dstolz/epsych2/b
 - **Sorting and rearranging**: click a column header to sort (numeric columns sort numerically), drag headers to reorder columns.
 - **Right-click menu**: show/hide parameter columns, reset sort, reset column order.
 - **Persistence**: column selection, order, and sort survive across MATLAB sessions, keyed to the hosting GUI.
+
+> ⚠️ **`TrialID` is a schedule/condition identifier, not a trial number.** Chronological order is the index into the `DATA` array — the history table's own ordering. Sorting by `TrialID` sorts by condition, which is rarely what you want when reading a session back.
 
 ```matlab
 H = gui.History(pObj, panel);                 % pObj = a psychophysics object
@@ -103,6 +109,8 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 - It re-broadcasts through its own `Helper`, which is what the display components listen to — so the displays always render *processed* results, never a half-updated state.
 - The same classes work offline: construct one from a saved `DATA` array to recompute the session's results after the fact.
 - On `psychophysics.Psych` subclasses, `ExcludedTrials` lets you drop trials (by index or logical mask) from the analysis; changing it refreshes everything downstream. `Detection` has no such property.
+
+> 🔑 **The same classes work offline.** Construct a psychophysics object (or `gui.ParameterScatter`) from a saved `DATA` array and every display recomputes a finished session after the fact — the live and post-hoc paths are the same code, so a figure made in analysis matches what the operator saw at the rig.
 
 In a `gui.BoxGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Box-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
 

@@ -52,6 +52,8 @@ In live monitor mode the designer follows a running session — highlighting the
 
 ## The one rule that catches everybody
 
+> ⚠️ **Transitions are tested in order, and the first match wins.** When a paradigm scores something oddly, check the transition order before anything else — the table numbers its rows precisely so you can, and `^`/`v` reorder them.
+
 **Transitions are tested in order, and the first one that matches wins.** In a response window with "poke rises → Hit" and "state timer → Miss", the order decides what happens when the animal pokes on the last tick of the window. The transition table numbers its rows for this reason, and the `^` and `v` buttons reorder them. When a paradigm scores something oddly, check the order before anything else.
 
 ## The workflow
@@ -92,6 +94,8 @@ Building from scratch: channels first, then states (**Set as Start**, **Toggle E
 
 The condition builder covers: state timer expiry, input edges, held levels (optionally for N ms), analog threshold crossings, counter comparisons, global timers, and probability draws — combinable with all-of/any-of nesting. **Edge versus level matters**: "poke rises" fires once; "poke is high" is true the whole time the animal is in the port, so a state whose only exit is a level condition exits immediately on re-entry. Probability transitions reading a variable (e.g. `@P_Catch`) are how you randomize on-device while leaving the host able to override it per trial.
 
+> ⚠️ **Edge and level are not interchangeable.** "poke rises" fires once; "poke is high" is true for as long as the animal is in the port — so a state whose only exit is a level condition exits immediately on re-entry. Equally: give every terminal state its response bits, or it reports `Undefined` and downstream analysis cannot use the trial.
+
 ### 4. Expose variables
 
 Any numeric field (durations, thresholds, probabilities) can follow a variable instead of a literal: pick the variable from the dropdown beside the field, and the program stores an `@Name` reference. On the **Variables** tab, checking **Per Trial** turns the variable into a trial-table column in the [[Protocol Designer|Designing-Protocols]], so a protocol can step it trial by trial. The **Where used** list jumps to every reference.
@@ -106,6 +110,8 @@ The **Test Bench** tab is a virtual box: press **Start**, and each digital input
 
 Then run **Monte Carlo** with a simulated subject — `guessing` responds half the time regardless of stimulus, `impulsive` responds too early, `sluggish` responds late — for a few hundred trials. This finds paradigms that are *valid but behaviorally broken*: a response window that closes before the animal could physically respond, an unreachable outcome state, a contingency where every trial aborts. A good sanity check: a `guessing` subject on a detection task should produce d′ near zero; if it scores well above zero, the paradigm is leaking the answer.
 
+> 🔑 **Monte Carlo finds the paradigms that are valid but behaviorally broken.** Compilation only proves the state machine is well-formed. A few hundred simulated trials is what catches a response window that closes too early, an unreachable outcome, or a contingency that aborts everything. The standing check: a `guessing` subject should score d′ near zero — well above zero means the paradigm is leaking the answer.
+
 ### 6. Validate and compile
 
 **Program > Compile** (or the **Compile** button). The **Compile & Upload** tab shows the validation report tinted by severity — errors block compilation, warnings and notes do not — with **Go To Issue** jumping to the offending state, channel, or variable. Below it: the wire program that would be sent, and a capacity table showing usage of each fixed firmware array (amber past 80%, red at the limit).
@@ -113,6 +119,8 @@ Then run **Monte Carlo** with a simulated subject — `guessing` responds half t
 ### 7. Upload and insert into a protocol
 
 **Upload to Board** sends the program over USB serial; every record is acknowledged individually, so a rejection names the exact record that failed. **Insert Into Protocol...** creates the program's parameters on a Teensy interface in an open Protocol Designer — including the trigger parameters the runtime requires, `RespCode`/`RespLatency`/`TrialType` for the analysis GUIs, and one parameter per variable, input, and counter. If the protocol has no Teensy interface yet, add one first with **Interface > Add Interface** in the Protocol Designer.
+
+> 🔑 **A variable is what lets the host change the paradigm without a re-upload.** Any numeric field can hold an `@Name` reference instead of a literal, and a variable marked **Per Trial** becomes a trial-table column in the Protocol Designer — so durations and probabilities step trial by trial while the state table on the board stays put.
 
 ## Files, undo, shortcuts
 

@@ -42,6 +42,8 @@ The nine groups:
 | Data saving | Proves data and crash-recovery directories writable by actually writing; replicates the per-trial append pattern |
 | GUI wiring & state | Handles, tags, config save/load round trip, event broadcaster reaches listeners |
 
+> 🔑 **The Self-Test runs real checks against what is actually loaded.** It compiles the protocol, drives the selector, and writes and reads back probe files — it is not a static lint. Read-only groups stay available mid-session, which is exactly what you want when a running rig behaves oddly.
+
 Statuses: `PASS`, `FAIL` (would break a run; always carries a remedy), `WARN` (degraded but runnable), `SKIP` (precondition unmet or opt-in check not enabled), `INFO` (inventory, never counts against you).
 
 Three groups are **opt-in** (marked `[!]`) because they cause side effects: connecting every hardware interface, launching the box GUI, and cycling the live GUI state. All three are refused while a session is RUNNING; the read-only checks remain available mid-session and are exactly what you want when something behaves oddly mid-experiment.
@@ -67,6 +69,8 @@ All EPsych messages go through `vprintf` — now a thin façade over the `obj/+e
 That path is the default; the directory is configurable in **Customize → Customize... → Error Log Path** (it must be absolute).
 
 The quickest way to the file is **Help → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `eplog.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
+
+> 🔑 **The log records everything, whatever the console shows.** Console verbosity (`GVerbosity`) and log verbosity are separate gates, and the log's default is "log everything" — so a quiet command window costs you nothing. Reach the file through **Help → Open Current Error Log** (it flushes first) or `eplog.Logger.instance().LogFile`; never rebuild the path by hand.
 
 Each log entry includes the timestamp, the calling function, and the line number — so the log reconstructs what happened even when the console showed nothing. Caught exceptions are logged with identifier, message, and the full stack.
 
@@ -151,6 +155,8 @@ Press **Read All** (`F5`) and read the answer off the colours and the **Last Rea
 - **The `expr` flag** means the parameter has an `Expression`, which `set.Value` re-evaluates on every dispatch and which overrides anything you assign. **`per-trial`** means the trial dispatcher rewrites it at the start of each trial. Between them these explain most writes that appear not to stick — and the fix is in the protocol, not in the hardware.
 - **Pale red** is a read or write that threw; the status line quotes the first failure and the exception itself is in the log.
 
+> ⚠️ **Most "the value did not stick" reports are `expr` or `per-trial`, and the fix is in the protocol.** A non-empty `Expression` is re-evaluated on every dispatch and overrides what you assigned; a per-trial parameter is rewritten by the dispatcher at the start of each trial. Neither is a hardware fault.
+
 Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 
 ### Session fails right after pressing Run
@@ -167,6 +173,8 @@ Validate in this order — it separates MATLAB path problems from hardware probl
 4. Only then connect and test hardware.
 
 ## Reporting issues
+
+> 🔑 **Reproduce at `GVerbosity = 3` before collecting the log.** A report with version metadata, a detailed log, and a saved Self-Test report is usually diagnosable without a second round trip; one without them rarely is.
 
 File issues at [https://github.com/dstolz/epsych2/issues](https://github.com/dstolz/epsych2/issues). Include:
 

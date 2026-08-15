@@ -6,6 +6,8 @@ Period covered: 2019-05-14 through 2026-08-10
 
 Only months with recorded commits are listed below.
 
+> ⚠️ **This is a history, not a description of the current system.** Classes named below may since have been renamed, folded into others, or removed — `psychophysics.Detect` and `OnlinePlotBM` among them. Use it to understand *why* something is the way it is, and the subsystem references for what is true today.
+
 ## Table of contents
 
 - [2026](#2026)

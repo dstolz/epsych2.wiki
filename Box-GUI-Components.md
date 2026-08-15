@@ -53,12 +53,18 @@ obj.register(gui.History(obj.Psych, panel));                   % native construc
 
 Forgetting `register` does not break the display — it leaks the listener and any timer the component owns when the GUI closes.
 
+> ⚠️ **A forgotten `register` fails invisibly.** The component works; it just never gets torn down, leaving a listener or a timer alive against a dead session. If it did not come from an `add*` helper, it must go through `register`.
+
 ### Conventions the components share
 
 - **Data sources are polymorphic.** Display components accept an `epsych.Runtime`, a `psychophysics` object, or a plain per-trial `DATA` struct array. The last form is what makes them usable offline, on a saved session file, with no runtime at all.
 - **Preferences are keyed by `PreferenceTag`.** Column selections, sort order, chosen metrics, trial windows, and window positions persist across sessions via `getpref`/`setpref`. The default key is the hosting figure's `Tag` — which for a `gui.BoxGUI` subclass is that GUI's own `PreferenceTag`, so two different box GUIs remember their settings separately without you doing anything.
 - **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
 - **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
+
+> ⚠️ **A saved preference outranks your constructor argument.** `XParameter=`, `Metrics=`, `Fields=` and friends apply only the *first* time a component is built under a given `PreferenceTag`; afterwards the operator's choice wins. Changing the argument then appears to do nothing until the preference is cleared — this catches nearly everyone once.
+
+> 🔑 **Every display component takes a saved `DATA` struct array as its source.** That single convention is what makes the components that run the rig also review yesterday's file, with no runtime present.
 
 <br>
 
@@ -81,6 +87,8 @@ The binding layer over [[Hardware-Abstraction-Layer]]: these are the components 
 **Implementation.** `Type` is `auto` by default and inferred from the parameter's metadata; you can force `editfield`, `range`, `dropdown`, `checkbox`, `toggle`, `momentary` (calls `Parameter.Trigger` instead of writing `Value`), `readonly`, or `stimtype`. `BoundProperty` retargets the binding away from `Value` to any other parameter property — `isRandom`, `Min`, `Max`, `Expression` — which is how one class serves both "set the level" and "randomize the ITI" controls.
 
 Edits are **staged** by default (`autoCommit=false`): the widget recolors and sets `ValueUpdated`, and nothing reaches hardware until a `gui.Parameter_Update` commits it. With `autoCommit=true` a user edit writes through immediately — programmatic `obj.Value = ...` assignments deliberately do not, so a display refresh never fires a hardware write. Pass the `Runtime` (as `addControl` does for you) and an auto-committing edit also lands in the trial table, instead of being reverted by the next dispatch.
+
+> 🔑 **`BoundProperty` is what makes one class serve every knob.** The binding does not have to be `Value` — point it at `isRandom`, `Min`, `Max`, or `Expression` and the same control becomes "randomize the ITI" instead of "set the level".
 
 The control listens to its parameter's parent interface `mode` and disables itself when the system is not in a state that accepts edits. An optional `EvaluatorFcn` validates or coerces input and flashes an error color on rejection.
 
@@ -443,6 +451,8 @@ Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/
 Its own timer polls the volume accumulators and status at 4 Hz, through a single cached `DIS` round trip. Settings write through immediately — `p.Rate = 1.2` moves the control *and* the pump — and a write the pump refuses (a diameter change while running, a rate out of range for the syringe) tints the control and explains itself on the status line rather than throwing out of a callback.
 
 Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is only hiding: a hidden control keeps its bindings and is still settable from the right-click **Set Value** menu. And the panel puts the interface into the units it displays (`RateUnits`, µL/min by default) rather than converting into them, because the pump's command grammar allows only four digits and a decimal point — it relabels the `Rate` parameter to match, so the trial table and any monitor showing it stay honest.
+
+> ⚠️ **The pump panel changes the interface's units rather than converting into them.** `RateUnits` relabels the `Rate` parameter itself, so a protocol column writing `Rate` means those units too — which is why a units change is refused while the pump is running. It is also the one component that will construct its own hardware interface when the session has no pump, so the box GUI still opens.
 
 Preferences follow this page's rule with one twist: what the *operator* changes (layout, port, diameter, rate, direction) is remembered per `PreferenceTag`, but what a *paradigm* sets from code is not — that is the paradigm's to reassert. Which is why the options carry no defaults in the `arguments` block: an option nobody passed is *absent*, so the saved configuration can fill it in.
 

@@ -31,6 +31,8 @@ end
 
 The GUI is created *after* the runtime timer starts, so parameters already carry live values — but it must also open cleanly against a runtime with **no** interfaces, because the pre-flight self-test launches it that way. The base guarantees this: `addControl`/`addButton` silently skip parameter names that do not resolve.
 
+> ⚠️ **Your GUI must open against a runtime with no interfaces at all.** The self-test launches it that way. The helpers cover you by skipping unresolved names, but any code touching `obj.P.Something` directly — typically in `createPsych` — needs an `isfield` guard.
+
 ### Constructor sequence
 
 `obj@gui.BoxGUI(RUNTIME, ...)` accepts `Name`, `DefaultPosition`, `PreferenceTag` (defaults to the class name; keys the figure `Tag`, single-instance lookup, and `getpref`/`setpref` position group), and `Visible` (set `false` for headless tests). The sequence is:
@@ -42,6 +44,8 @@ The GUI is created *after* the runtime timer starts, so parameters already carry
 5. **`build(fig)`** — the subclass lays out components.
 6. **Update-button wiring** — `wireUpdateButtons_` fills each registered `gui.Parameter_Update`'s `watchedHandles` with every registered non-trigger, non-autoCommit control, regardless of creation order.
 7. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.HELPER`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
+
+> 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Helper`, not `RUNTIME.HELPER`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead.
 
 ### Hooks and event dispatch
 
@@ -57,6 +61,8 @@ Events route through private dispatchers (`dispatchNewTrial_`, `dispatchNewData_
 ### Component registry and teardown
 
 Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `controlColumn`) registers what it creates; `register(comp)` adds anything built with a native constructor (`gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure, ...). The destructor then: disables and deletes the three event listeners → deletes every registered component **in reverse order** → deletes the psych object → deletes the figure. This matters because deleting a figure alone only removes graphics — component handle objects (and their timers and listeners) would leak otherwise. A subclass normally needs no destructor; if it owns unregistered resources, it adds one and ends with `delete@gui.BoxGUI(obj)`. The figure close button routes through `closeGUI`, which saves the window position and deletes the object.
+
+> ⚠️ **Deleting the figure is not teardown.** The destructor deletes the listeners, then every registered component **in reverse order**, then the psych object, then the figure — because a figure delete removes graphics only, leaving component timers and listeners alive. Anything not built by an `add*` helper must be handed to `register`, and a subclass that adds its own destructor must end with `delete@gui.BoxGUI(obj)`.
 
 ### Statics
 
@@ -91,6 +97,8 @@ gui.ParameterDebugger(RUNTIME.Interfaces)
 ```
 
 — or open it from a session with `RX.OpenParameterDebugger` (**Help > Parameter Debugger...**, `Ctrl+E`). It is the deliberate inverse of `Parameter_Monitor`: **no timer, no auto-refresh**, so it costs the backend nothing while it sits open. Sources come from `CONFIG(i).PROTOCOL.Interfaces` rather than `RUNTIME`, which is why it works with a config merely loaded; the table is deliberately unsortable, because every callback translates a row index back into an `hw.Parameter` and a sorted view makes that translation a place to write to the wrong parameter on live hardware. Values typed into it are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
+
+> ⚠️ **The debugger's table is deliberately unsortable.** Every callback translates a row index back into an `hw.Parameter`; a sorted view would make that translation a place to write to the wrong parameter on live hardware. For the same reason, typed values are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
 
 Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md), [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md), [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md), [gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 

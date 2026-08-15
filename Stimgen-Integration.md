@@ -34,6 +34,8 @@ git submodule update --remote obj/stimgen   # pull latest stimgen main
 git add obj/stimgen && git commit           # record the new pin in epsych2
 ```
 
+> ⚠️ **Nothing inside `obj/stimgen/` may name an EPsych type.** stimgen must stay usable standalone, so every `epsych.*` / `hw.*` reference belongs in `obj/+stimbridge/`. And an edit under `obj/stimgen/` is a commit in the *stimgen* repository — bumping the pointer here is a separate, deliberate commit.
+
 If the submodule is not checked out, `epsych_startup` warns — and this matters, because protocols containing `'StimType'` parameters then load with silently degraded placeholder structs rather than failing outright.
 
 ## Pinned-commit release discipline
@@ -42,6 +44,8 @@ The submodule pins an exact commit, and stimgen releases independently. Two mech
 
 - **`epsych.SelfTest` check A3** ([obj/+epsych/@SelfTest/checkEnvironment.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SelfTest/checkEnvironment.m)) verifies the pinned stimgen still satisfies the stimbridge contract: it fails if stimgen has added an abstract method that `stimbridge.RuntimeHost`, `stimbridge.InterfaceAdapter`, or `stimbridge.LogBridge` does not yet implement — the situation where every construction would fail at runtime. The log-seam half of the check is guarded on the pinned stimgen actually defining `stimgen.LogSink`, so a commit predating that seam still passes.
 - **`EPsychInfo.stimgenChksum`** ([helpers/@EPsychInfo/EPsychInfo.m](https://github.com/dstolz/epsych2/blob/master/helpers/%40EPsychInfo/EPsychInfo.m)) records the pinned commit, and `EPsychInfo.meta.StimgenChecksum` carries it into saved session metadata alongside the EPsych checksum — so any dataset can be traced to the exact stimulus-generation code that produced it.
+
+> ⚠️ **A new abstract method on a `stimgen` contract makes the `stimbridge` subclass unconstructable.** Anything added to `stimgen.HardwareHost`, `stimgen.calibration.HwAdapter`, or `stimgen.LogSink` must be concrete with a safe default, or every construction fails at runtime. Self-Test check A3 is the tripwire; run it after bumping the submodule pointer.
 
 Because stimgen is pinned and documented in its own repo, this wiki does not duplicate its class inventory or per-class docs; use `stimgen.StimType.list` or the [stimgen documentation index](https://github.com/dstolz/stimgen/tree/main/documentation).
 
@@ -90,7 +94,7 @@ epsych.calibrate                          % opens with host attached, no hardwar
 epsych.calibrate('MyExperiment.eprot')    % loads, connects, sets Preview
 ```
 
-Everything else in EPsych consumes stimgen as a plain library: `hw.Parameter`, `epsych.Protocol`, and the Protocol Designer treat `stimgen.StimType` as a first-class parameter value type (`Type='StimType'`, `hw.Software` parents only — see [[Hardware-Abstraction-Layer]]).
+Everything else in EPsych consumes stimgen as a plain library: `hw.Parameter`, `epsych.Protocol`, and the Protocol Designer treat `stimgen.StimType` as a first-class parameter value type (`Type='StimType'`, supported on every backend — see [[Hardware-Abstraction-Layer]]).
 
 ## The StimType signal pipeline
 
@@ -105,6 +109,8 @@ update_signal()            subclass generates the raw waveform into Signal
 ```
 
 **Calibration precedes gating deliberately.** `apply_calibration` renormalizes the (possibly filtered) waveform before scaling it to the lookup-table voltage — if the gate ramp had already been applied, that renormalization would undo it. The EQ filter is applied group-delay-aligned to the *ungated* signal, and the gate then runs last, guaranteeing the delivered waveform still starts and ends on clean cos² ramps. This order is owned by stimgen; treat [its documentation](https://github.com/dstolz/stimgen/tree/main/documentation) as authoritative.
+
+> ⚠️ **Calibration must precede gating.** `apply_calibration` renormalizes the (possibly filtered) waveform before scaling it to the lookup-table voltage — applying the gate first means that renormalization undoes the ramp. Reordering this pipeline silently changes what comes out of the speaker; the order is owned by stimgen.
 
 Two safety behaviors inside `apply_calibration` are worth knowing when debugging: it warns when the computed output voltage exceeds 10 V, and filter-based calibration refuses to run at a sample rate the filter was not designed for — dropping `Signal` entirely rather than letting a half-processed, uncalibrated waveform be played.
 
