@@ -2,7 +2,7 @@
 
 A condensed end-to-end first session: build a minimal protocol, load it into the session GUI, preview the trials, and run. This page is for new users who have already completed [[Installation and Setup|Installation-and-Setup]].
 
-![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.png)
+![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.svg)
 
 *This page walks stages 1–3; stage 4 is [[Data and Save Functions|Data-and-Save-Functions]] and [[Training and Online Analysis|Training-and-Online-Analysis]].*
 

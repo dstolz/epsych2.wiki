@@ -1,4 +1,4 @@
-<img src="images/logo-64.png" width="22" height="22" alt=""> **[[Home]]**
+<img src="images/favicon-16.svg" width="22" height="22" alt=""> **[[Home]]**
 
 ---
 

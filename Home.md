@@ -1,4 +1,4 @@
-![EPsych2 — design, run, and analyze behavioral experiments in MATLAB](images/banner.png)
+![EPsych2 — design, run, and analyze behavioral experiments in MATLAB](images/banner.svg)
 
 **EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior-box GUIs, and new hardware backends all plug into a stable core.
 
@@ -10,7 +10,7 @@ epsych.ProtocolDesigner   % design the experiment
 epsych.RunExpt            % run the session
 ```
 
-![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.png)
+![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.svg)
 
 *An experiment moves left to right: the protocol is designed once, the session is configured and run daily, and the saved data is decoded and analyzed.*
 
@@ -80,7 +80,7 @@ Wiki mirrors of the repository's [documentation/overviews/](https://github.com/d
 
 ## How the pieces fit
 
-![The GUI layer sits on the EPsych core, stimgen, and psychophysics packages, which all reach hardware through the single hw.Interface contract](images/architecture-diagram.png)
+![The GUI layer sits on the EPsych core, stimgen, and psychophysics packages, which all reach hardware through the single hw.Interface contract](images/architecture-diagram.svg)
 
 *The GUIs drive the core; the core reaches every rig through one backend contract. Stimulus generation lives in the separate [stimgen](https://github.com/dstolz/stimgen) submodule and is wired in through the `stimbridge` seam — see [[Stimgen-Integration]]. Backend maturity varies: TDT and the software shim are stable, Teensy / Bpod / Intan RHX are 🚧 under development.*
 
