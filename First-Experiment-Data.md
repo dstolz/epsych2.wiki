@@ -50,7 +50,7 @@ at trial end: the read-backs the box GUI wrote (`RespCode`, `RT_ms`,
 S = load(datafile);
 M = epsych.BitMask.decode(uint32([S.Data.RespCode]));
 mean(M.Hit([S.Data.TrialType] == 0))     % your overall hit rate
-[S.Data.RT_ms]                            % reaction times; NaN = no press
+[S.Data.RT_ms]                            % reaction times; -1 = no press
 ```
 
 `decode` returns one logical array per outcome (`M.Hit`, `M.Miss`,
@@ -61,11 +61,21 @@ analysis a matter of logical indexing.
 > compiled condition table that was presented. Iterate and sort by the array
 > index; use `TrialID` only to ask *which condition* a trial was.
 
+> ⚠️ **A parameter cannot hold `NaN`**, which is why "no response" is recorded
+> as `-1`. Numeric writes are clamped with `max(value, Min)`, and MATLAB's
+> `max` ignores `NaN` — so a `NaN` silently arrives as `Min`, `-Inf` by
+> default. Nothing errors; the value is just quietly not what you wrote. Pick
+> a real number as your missing-data marker and filter on it (`rt >= 0`).
+
 ## Where to go from here
 
 You have now touched every stage of an EPsych experiment: a protocol, a box
-GUI, a live session, and decoded data. Three directions:
+GUI, a live session, and decoded data. Four directions:
 
+- **The other kind of task** — [[Two-AFC Task|Two-AFC-Task]] is the follow-on
+  tutorial: a two-choice discrimination where guessing scores 50%, conditions
+  are crossed rather than paired, and the analysis measures your bias as well
+  as your threshold.
 - **Same task, more machinery** — the
   [worked detection example](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
   adds a custom trial selector and online psychometrics, with a simulated

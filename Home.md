@@ -32,6 +32,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 |---|---|
 | [[Installation and Setup\|Installation-and-Setup]] | Get MATLAB, the toolbox, and (optionally) TDT software working |
 | [[Your First Experiment\|Your-First-Experiment]] | Hands-on tutorial: run a complete experiment with yourself as the subject |
+| [[Two-AFC Task\|Two-AFC-Task]] | The follow-on tutorial: two-choice discrimination, choice curves, and bias |
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
 | [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |

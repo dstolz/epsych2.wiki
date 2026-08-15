@@ -1,0 +1,156 @@
+# Two-AFC Task
+
+The companion tutorial to [[Your First Experiment|Your-First-Experiment]],
+covering the other major family of psychophysical task. Two rectangles flash
+together, one brighter than the other; you report which side was brighter by
+clicking **LEFT** / **RIGHT** or pressing an arrow key. A choice is
+compulsory — there is no "withhold" response — which is what *forced choice*
+means, and it changes what the data can tell you.
+
+Do the [[first tutorial|Your-First-Experiment]] first if you have not: this
+page assumes you know how a protocol, a box GUI, and a session fit together,
+and concentrates on what a two-alternative task does differently.
+
+![The 2AFC box GUI during a stimulus presentation](images/TwoAFCBoxGUI.png)
+
+*Mid-stimulus on trial 8: both fields are lit and the left one is brighter, so
+LEFT is the correct answer. The operator panel shows percent correct, d′ and
+the criterion, with the live choice curve as a table underneath. The flash
+duration is set to 2500 ms in this shot so the stimulus is visible in a still
+image — the default is 150 ms, brief enough that you have to be watching.*
+
+> 🔑 **Guessing scores 50%, not 0%.** In a Go/No-Go task a subject who does
+> nothing scores no hits. In a 2AFC a subject who answers at random is right
+> half the time, so accuracy alone cannot tell you whether they learned
+> anything near chance — which is why this tutorial's analysis reports the
+> **choice curve** and **bias** alongside percent correct.
+
+## Run it
+
+```matlab
+addpath('C:\path\to\epsych2'); epsych_startup
+addpath('examples/two_afc')
+
+run_2afc_experiment            % 64 trials, saves automatically
+explore_2afc_data              % choice curve, accuracy, PSE, d'
+```
+
+The session runs on the real timer loop, exactly as the first tutorial's does.
+To run it through the session GUI instead, follow
+[[Run the Session|First-Experiment-Running]] and set the project's **Box GUI**
+to `TwoAFCBoxGUI` and its **Default Protocol** to `TwoAFC.eprot`.
+
+Answer with the buttons or the **left/right arrow keys** — the keys let you
+keep your eyes on the stimulus instead of hunting for a button, which matters
+when the flash lasts 150 ms. If you do not answer within the response window
+the trial **aborts**: it is recorded, but excluded from accuracy, because a
+trial the subject never answered is not evidence about their perception.
+
+![The 2AFC box GUI showing CORRECT feedback](images/TwoAFCBoxGUI_feedback.png)
+
+*Just after a correct answer on trial 11. Both response buttons have
+disarmed, the fields are dark again, and the choice table has updated — it is
+the psychometric function being built one trial at a time, from "% chose
+right" at each signed contrast.*
+
+## What is different from the first tutorial
+
+| | First experiment (Go/No-Go) | This tutorial (2AFC) |
+|---|---|---|
+| Response | One button: press or withhold | Two buttons (or arrow keys); answering is compulsory |
+| Conditions | **Paired** parameters — 5 conditions | **Crossed** parameters: side × difficulty — 8 conditions |
+| No response | Scored as Miss / Correct Reject | Scored as **Abort**, excluded from accuracy |
+| Chance | 0% | 50% |
+| Measures | Hit rate, d′ | Accuracy, choice curve, **PSE** (bias), JND |
+
+### Crossed conditions
+
+The first tutorial paired its parameters with a `UserData.Pair` group so they
+advanced together. Here `TrialType` (which side is correct) and `Contrast`
+(difficulty) are deliberately left **unpaired**, so the compiler crosses them
+into every combination: 2 sides × 4 contrasts = 8 conditions.
+
+That cross *is* the experimental design. It counterbalances side against
+difficulty, so a subject who favours one hand cannot inflate their score at
+any one contrast. Pair or cross is the main decision in any protocol —
+[[Designing Protocols|Designing-Protocols]] covers both.
+
+### Scoring two alternatives
+
+A 2AFC has no "signal absent" trial, so the familiar detection outcome names
+have to be recast. This tutorial treats **left as the yes-response**:
+
+| Correct side | You chose | Recorded as |
+|---|---|---|
+| left | left | Hit + Reward |
+| left | right | Miss + Punish |
+| right | right | Correct Reject + Reward |
+| right | left | False Alarm + Punish |
+| either | nothing | Abort |
+
+Every answered trial also records a **choice bit** — `Choice_0` for left,
+`Choice_1` for right — saying *what* was chosen independently of whether it
+was correct. That separation is what the choice curve needs.
+
+> 🔑 **Keep `Hit` on the same trial type the analysis expects.** Scoring left
+> trials as Hit/Miss and right trials as Correct Reject/False Alarm matches the
+> defaults of `psychophysics.Detection` and `psychophysics.SessionMetrics`, so
+> percent correct, d′, and criterion all come out right with **no
+> configuration at all**. Score both correct answers as `Hit` instead — the
+> intuitive choice — and the catch denominator collapses: false-alarm rate, d′
+> and percent correct all become `NaN`.
+
+## Reading your data
+
+`explore_2afc_data` runs two analyses of the same file and they agree — one
+computed by hand from the decoded bits, one straight from
+`psychophysics.SessionMetrics(DATA)` with no arguments:
+
+- **Accuracy per contrast** — should climb from near 50% at the hardest
+  contrast toward 100% at the easiest.
+- **The choice curve** — P(chose right) against *signed* contrast (negative =
+  left brighter). This is the classic 2AFC psychometric function, and the
+  tutorial fits it with a cumulative Gaussian.
+- **PSE**, the point of subjective equality — where the curve crosses 50%,
+  i.e. the stimulus you find genuinely ambiguous. A PSE away from zero is a
+  **side bias**: you needed extra evidence on one side before choosing it.
+- **JND**, the just-noticeable difference — the fitted width, the contrast
+  step that takes you to about 84% correct. This is your threshold.
+- **d′ and criterion** from the toolbox, where the criterion is the same side
+  bias measured a different way (negative when you favour left).
+
+Most people discover a small but real side bias, and a JND that improves over
+the first few dozen trials as they work out what to look for.
+
+## Files
+
+Everything is in
+[examples/two_afc/](https://github.com/dstolz/epsych2/tree/master/examples/two_afc):
+
+| File | Purpose |
+|---|---|
+| `create_2afc_protocol.m` | Builds `TwoAFC.eprot` — crossed conditions, randomized ITI, read-back parameters, core triggers |
+| `TwoAFCBoxGUI.m` | The box GUI: stimulus fields, LEFT/RIGHT plus arrow keys, live choice table, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
+| `run_2afc_experiment.m` | One-command session on the real timer loop |
+| `explore_2afc_data.m` | Decoding, the choice-curve fit, and the toolbox cross-check |
+
+Two details in the code are worth knowing before you write your own paradigm:
+
+- **A parameter cannot hold `NaN`.** Both tutorials mark "no response" with
+  `-1`. Numeric writes are clamped with `max(value, Min)`, and MATLAB's `max`
+  ignores `NaN`, so a `NaN` silently lands as `Min` (`-Inf` by default).
+  Nothing errors — the value is just quietly wrong.
+- **A stimulus field is a `uipanel`, not a `uilamp`.** A lamp is drawn as a
+  shaded sphere, and the gradient swamps the luminance difference the task is
+  built on. A panel's `BackgroundColor` renders as the flat, uniform field a
+  brightness judgement needs.
+
+## Where to go next
+
+- [[Trial Selectors|Trial-Selectors]] — this tutorial uses the default
+  balanced selector; staircases and adaptive procedures live here
+- [[Training and Online Analysis|Training-and-Online-Analysis]] — staircases,
+  performance plots, and the psychophysics classes in depth
+- [[Building a Box GUI|Building-a-Box-GUI]] — write your own
+- [Two_AFC_Walkthrough.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Two_AFC_Walkthrough.md)
+  — the reference version of this page, including the encoding rationale

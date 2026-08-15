@@ -73,11 +73,13 @@ data.
 
 ## Where this leads
 
-After this tutorial, the
+[[Two-AFC Task|Two-AFC-Task]] is the direct follow-on: the same hands-on
+format, but a two-alternative discrimination — two fields, a compulsory
+choice, crossed conditions, and an analysis that measures your bias as well
+as your threshold. After that, the
 [worked detection-task example](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
-is the natural next step: the same task family, but with a custom trial
-selector, live psychometrics, and a simulated observer replacing you. From
-there, [[Building a Box GUI|Building-a-Box-GUI]] and
+adds a custom trial selector, live psychometrics, and a simulated observer in
+place of a human. From there, [[Building a Box GUI|Building-a-Box-GUI]] and
 [[Designing Protocols|Designing-Protocols]] cover building your own.
 
 Next: [[The Protocol|First-Experiment-Protocol]]

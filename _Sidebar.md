@@ -9,6 +9,7 @@
 - [[2. The Box GUI|First-Experiment-Box-GUI]]
 - [[3. Run the Session|First-Experiment-Running]]
 - [[4. Your Data|First-Experiment-Data]]
+- [[Next: a 2AFC task|Two-AFC-Task]]
 
 ---
 
