@@ -2,6 +2,8 @@
 
 A condensed end-to-end first session: build a minimal protocol, load it into the session GUI, preview the trials, and run. This page is for new users who have already completed [[Installation and Setup|Installation-and-Setup]].
 
+Prefer to learn by *doing* an experiment? [[Your First Experiment|Your-First-Experiment]] is the guided version of this page: a ready-made flash-detection task in which you are the subject, from protocol to analyzing your own data.
+
 ![Design a protocol, configure subjects, run the session, analyze the data](images/workflow-diagram.svg)
 
 *This page walks stages 1–3; stage 4 is [[Data and Save Functions|Data-and-Save-Functions]] and [[Training and Online Analysis|Training-and-Online-Analysis]].*
@@ -122,6 +124,7 @@ epsych.RunExpt("C:\path\to\mySession.ecfg")
 
 The repository ships demo assets in [examples/](https://github.com/dstolz/epsych2/tree/master/examples):
 
+- [examples/first_experiment/](https://github.com/dstolz/epsych2/tree/master/examples/first_experiment) — the [[Your First Experiment|Your-First-Experiment]] tutorial's files: a Go/No-Go flash-detection task in which **you are the subject**, responding by button in an interactive box GUI while a real session records your data
 - [examples/detection_task/](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — a complete simulated Go/No-Go tone detection task that runs with **no hardware**: it builds its protocol in code (`create_detection_protocol.m`), supplies a custom trial selector and box GUI, runs a session (`run_detection_session.m`), and decodes the saved data (`explore_saved_data.m`). Walked through end to end in [Detection_Task_Walkthrough.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md) — the best next step after this page.
 - [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols and session configs (`StimGen.prot` / `StimGen.ecfg`, plus the newer `StimGen_TDTCalibration.eprot`) and the RPvds circuits for TDT-based stimulus playback and calibration
 - [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui) — a template box GUI (`ExampleBoxGUI.m`) and a `run_example.m` driver; see [[Building-a-Box-GUI]]

@@ -18,6 +18,8 @@ epsych.RunExpt            % run the session
 
 > 🔑 **You do not need hardware to learn any of this.** Every new protocol starts with an `hw.Software` backend, so protocols compile and sessions run on a laptop with nothing plugged in.
 
+> 🎓 **New to EPsych?** [[Your First Experiment|Your-First-Experiment]] is a hands-on tutorial that walks you through your first complete session — protocol, box GUI, live run, and data analysis — with **you as the subject**, pressing a RESPOND button when a lamp flashes. No hardware, about half an hour.
+
 This wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
 
 ---
@@ -29,6 +31,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | Start here | Then |
 |---|---|
 | [[Installation and Setup\|Installation-and-Setup]] | Get MATLAB, the toolbox, and (optionally) TDT software working |
+| [[Your First Experiment\|Your-First-Experiment]] | Hands-on tutorial: run a complete experiment with yourself as the subject |
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
 | [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |

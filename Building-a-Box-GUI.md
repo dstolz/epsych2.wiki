@@ -152,6 +152,8 @@ Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, 
 
 *After 150 simulated trials. `createPsych` returned a `psychophysics.Detection`, so the d′ plot and the per-level table update themselves; `onNewTrial` writes the header line, `onNewData` the running tally, `onModeChange` the red **Mode: Stop**. Run it yourself with `run_detection_session` — no hardware needed.*
 
+A second worked subclass, [examples/first_experiment/FirstExperimentBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/first_experiment/FirstExperimentBoxGUI.m), goes one step further: it plays the **rig's** role too, scoring human button presses and completing trials through the real timer loop. [[First-Experiment-Box-GUI]] walks it; it is the pattern to copy when a GUI must run the trial contingency itself (a software-only rig, or piloting a task before the hardware exists).
+
 ## Common additions
 
 - **Trial history table**: `obj.register(gui.History(obj.Psych, panel))` — see [[Training-and-Online-Analysis]].

@@ -2,6 +2,16 @@
 
 ---
 
+**🎓 Your First Experiment**
+
+- [[Start Here|Your-First-Experiment]]
+- [[1. The Protocol|First-Experiment-Protocol]]
+- [[2. The Box GUI|First-Experiment-Box-GUI]]
+- [[3. Run the Session|First-Experiment-Running]]
+- [[4. Your Data|First-Experiment-Data]]
+
+---
+
 **🧪 Using EPsych**
 
 - [[Installation and Setup|Installation-and-Setup]]
