@@ -51,7 +51,9 @@ MAT rather than JSON for one decisive reason: `jsonencode(NaN)` emits `null` and
 
 `formatVersion` is a gate rather than a label: a file written by a newer build opens **read-only**, so this build cannot save it back having dropped fields it does not understand.
 
-There is **no default location and no fallback** — `configuredFile` returns `''` until an operator answers, and a roster built with no path is *unbound*: empty, `IsBound` false, `IsWritable` false, and `mutate_` **throws** `epsych:SubjectRoster:NoFile`. It throws rather than returning false because the CRUD methods mint an ID and report success without consulting a return value. See [[Subjects and Projects|Subjects-and-Projects]] for why the old `prefdir` fallback was removed, and what the window does about it.
+There is **no default location and no fallback** — `configuredFile` returns `''` until an operator answers, and a roster built with no path is *unbound*: empty, `IsBound` false, `IsWritable` false, and `mutate_` **throws** `epsych:SubjectRoster:NoFile`. It throws rather than returning false because the CRUD methods mint an ID and report success without consulting a return value. See [[Subjects and Projects|Subjects-and-Projects]] for what the window does about it.
+
+`setConfiguredFile` validates at the moment of choosing rather than at the first save: the path is made absolute, one naming a folder is refused, a missing extension gains `.esub`, and the parent folder is created. A **stale** path — one whose folder has since gone — is a state of its own, because `saveAtomic_` creates a missing folder and would otherwise resurrect a dead share and save into it. `gui.SubjectManager` marks it `(folder not found)`, refuses to write, and prompts for a new path at the first mutation.
 
 ## One file, several rigs
 
@@ -112,7 +114,7 @@ Applied by `assignToSession` **after** the subjects are committed:
 | `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
 | `BoxGUI` | `RunExpt.FUNCS.BoxFig` — `''` inherits, `BOXGUI_NONE` runs none, a name is `feval`'d at run start |
 
-Two invariants hold across all of them. **Empty means inherit**, which is the only reading a roster written before these fields existed can have. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — the recording roots used to be read from `getpref` at the point of use, which left a project no way to override them for one session only.
+Two invariants hold across all of them. **Empty means inherit**, so a project that names nothing leaves the session's own value alone. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
 
 ## Protocol versions
 
@@ -138,9 +140,9 @@ Three sites, plus one rule that is easy to get wrong:
 2. `addProject` — the `arguments` block.
 3. `updateProject`'s field list — which coerces with `char(string(...))`, so a non-char field needs its own branch (`TimerPeriod` is the worked example).
 
-**Every default must mean what a file written before the field meant.** `normalize_` fills new fields in from the template when an older file is read, so no investigator, no links, and not archived are all correct readings of a roster that predates them — exactly as `BoxGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
+**Every default must mean what a file written without the field meant.** `normalize_` fills new fields in from the template when a file lacking them is read, so no investigator, no links, and not archived all have to be correct readings of such a roster — exactly as `BoxGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
 
-New fields are **additive**, which is why `FORMAT_VERSION` stays at 1. A rig on an older build that writes the file back drops them — losing a version memory the next commit re-records, rather than losing data. Bumping the format instead would open every new file read-only on every rig not yet updated, which for a shared network roster is much the worse failure.
+Keep new fields **additive** and `FORMAT_VERSION` at 1. A rig running a build without the field writes the file back and drops it — losing a version memory the next commit re-records, rather than losing data. Bumping the format instead opens every new file read-only on every rig not yet updated, which for a shared network roster is much the worse failure.
 
 `normalize_` shapes the outer record only, so `reload` gives a project's nested `Links` array its own pass — deliberately **without** validation, because one operator's typo must never make the shared file unreadable for the whole lab. Addresses are checked on the way in (`isSafeUrl`: `http`, `https`, `mailto`, `file`, plus local and UNC paths) and again at the click, in `openLink`. A roster is a shared file, so a `matlab:` address in one would make an `.esub` executable on every rig that clicked it.
 

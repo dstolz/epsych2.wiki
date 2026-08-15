@@ -40,12 +40,11 @@ This document is a high-level map of the EPsych repository for developers who ne
 
 ## Design goals reflected in the codebase
 
-EPsych is not a greenfield framework with a single centralized abstraction. It is an evolved toolbox that combines:
+EPsych is not a greenfield framework with a single centralized abstraction. It is a working laboratory toolbox that combines:
 
-- legacy procedural MATLAB code
-- GUIDE-era GUIs
+- object-oriented runtime, hardware, and GUI components
+- procedural MATLAB code and figure-based GUIs
 - TDT ActiveX integration utilities
-- newer object-oriented runtime components
 - experiment-specific helper functions and utilities
 
 That mixed structure is the key architectural fact to understand before making changes.
@@ -99,7 +98,7 @@ Detailed references: [hw/](https://github.com/dstolz/epsych2/tree/master/documen
 
 Reusable GUI components live here. These are generally instantiated by `RunExpt`, task GUIs, or experiment-specific workflows.
 
-Key components: `gui.OnlinePlot`, `gui.Performance`, `gui.PsychPlot`, `gui.SlidingWindowPerformancePlot`, `gui.History`, `gui.StaircaseTraining`, `gui.PhaseSelector` (JSON parameter phase switching), `gui.ModeIndicator`, `gui.StatusBar`, `gui.Triggers`, `gui.ElapsedTrialTimer`, `gui.FilenameValidator`, `gui.BasicGUI`, and parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`.
+Key components: `gui.OnlinePlot`, `gui.Performance`, `gui.PsychPlot`, `gui.SlidingWindowPerformancePlot`, `gui.History`, `gui.StaircaseTraining`, `gui.PhaseSelector` (JSON parameter phase switching), `gui.ModeIndicator`, `gui.StatusBar`, `gui.Triggers`, `gui.ElapsedTrialTimer`, `gui.FilenameValidator`, `gui.BasicGUI`, parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`, and the standalone `gui.ParameterDebugger` window (every protocol parameter, read and written on demand).
 
 Detailed references: [gui/](https://github.com/dstolz/epsych2/tree/master/documentation/gui/)
 
@@ -181,9 +180,9 @@ Almost all code should call `vprintf` rather than this package directly. Detaile
 
 ### `design/`
 
-Legacy protocol authoring utilities. Protocol design now happens in `epsych.ProtocolDesigner`; this directory retains migration and support tools:
+Protocol-authoring support. Protocol design itself happens in `epsych.ProtocolDesigner`; this directory holds migration and support tools:
 
-- `ep_AddSubject.m` — backward-compatible wrapper that forwards to the modern `epsych.DefaultSubject.open` dialog
+- `ep_AddSubject.m` — wrapper that forwards to the `epsych.DefaultSubject.open` dialog
 
 ### `runtime/`
 

@@ -43,7 +43,7 @@ epsych.TrialJournal.recover('...\RUNTIME_DATA_M001_Box_01_260813084500.epj')
 
 Reading a journal does not disturb a running session, since it is closed between appends. The `.epj` is deliberately left in place after the merge — it costs a second copy in the temp directory and buys a recovery path if the merge itself is interrupted; delete it along with the `.mat` when you clear that directory.
 
-A journal write that fails logs once and falls back to the old append path for the rest of the session, and a custom Start function that predates the journal simply keeps the old path — losing the recovery channel must never abort a live experiment. Full reference: [epsych_TrialJournal.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialJournal.md).
+A journal write that fails logs once and falls back to appending directly to the `.mat` for the rest of the session, and a custom Start function that never opens a journal keeps that path throughout — losing the recovery channel must never abort a live experiment. Full reference: [epsych_TrialJournal.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialJournal.md).
 
 ## The per-trial DATA struct array
 

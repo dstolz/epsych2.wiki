@@ -51,7 +51,7 @@ Both public recompute paths — `refresh()` and the `update_data` listener callb
 
 ### Shared machinery subclasses get for free
 
-- `responseCodes` — reads `DATA.ResponseCode`, falling back to legacy `DATA.RespCode`, as `uint32`.
+- `responseCodes` — reads `DATA.ResponseCode`, falling back to `DATA.RespCode`, as `uint32`.
 - `trialTypeMask_(bit)` — logical mask for a trial type, from `DATA.TrialType` when present or decoded via `epsych.BitMask.decode`, filtered through the excluded-trial mask.
 - `parameterFieldName_` / `dataFieldValues_` — resolve the tracked parameter's `DATA` field (via `Parameter.validName`) and extract values, unwrapping saved `Value` containers.
 - `ExcludedTrials` — settable as a logical mask or index vector; setting it triggers a full `refresh()`.
@@ -118,7 +118,7 @@ alphaHat = mlp.Results.AlphaEstimate;   % populated immediately in offline mode
 S.ExcludedTrials = [1 4 7];             % drop warmup trials; triggers refresh
 ```
 
-Offline mode accepts a string field name for `Parameter`, and tolerates fields stored as `Value`-wrapper containers as well as the legacy `RespCode` field name.
+Offline mode accepts a string field name for `Parameter`, and tolerates fields stored as `Value`-wrapper containers as well as the `RespCode` field name.
 
 ## How GUIs consume these objects
 

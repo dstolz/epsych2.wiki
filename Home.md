@@ -27,7 +27,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Installation and Setup\|Installation-and-Setup]] | Get MATLAB, the toolbox, and (optionally) TDT software working |
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
-| [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop |
+| [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |
 | [[Subjects and Projects\|Subjects-and-Projects]] 🚧 | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
@@ -38,7 +38,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
-| [[Troubleshooting]] | Self-Test diagnostics, logs, and common fixes |
+| [[Troubleshooting]] | Self-Test diagnostics, the Parameter Debugger, logs, and common fixes |
 
 ## 🔧 I extend the software
 

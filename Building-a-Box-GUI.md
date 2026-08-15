@@ -82,7 +82,7 @@ No destructor, no close callback, no listener plumbing, no `isfield` guards. Par
 
 `epsych.RunExpt` launches the configured box GUI at session start as `feval(FUNCS.BoxFig, RUNTIME)` — one input, no outputs, opens a window. A `gui.BoxGUI` subclass satisfies this contract automatically as long as its constructor accepts the runtime and forwards it to the base.
 
-To point a session at your class, name it on the **project** that runs it: **Subjects → Subjects & Projects**, then **Project → Edit Project...** and the **Box GUI** field. Committing that project's animals into a session is what puts the name on `FUNCS.BoxFig`, so a rig alternating between two paradigms picks up the right GUI from the animals it is running rather than from a per-rig setting. (This used to be **Customize → Box GUI Function**; see [[Subjects-and-Projects]] for the three states — inherit, none, or a named GUI.)
+To point a session at your class, name it on the **project** that runs it: **Subjects → Subjects & Projects**, then **Project → Edit Project...** and the **Box GUI** field. Committing that project's animals into a session is what puts the name on `FUNCS.BoxFig`, so a rig alternating between two paradigms picks up the right GUI from the animals it is running rather than from a per-rig setting. See [[Subjects-and-Projects]] for the three states — inherit, none, or a named GUI.
 
 The stock choice is `ep_GenericGUI`, a small `gui.BoxGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). A name that is not on the path yet is still accepted, so you can register the GUI with the project before you have finished writing it.
 

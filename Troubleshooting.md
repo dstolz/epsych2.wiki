@@ -12,6 +12,7 @@ How to diagnose problems with an EPsych installation or session: the built-in Se
   - [stimgen submodule missing](#stimgen-submodule-missing)
   - [The GUI opens, but TDT hardware control does not work](#the-gui-opens-but-tdt-hardware-control-does-not-work)
   - [Teensy, Bpod, Intan RHX, or the NE-1000 pump misbehaves 🚧](#teensy-bpod-intan-rhx-or-the-ne-1000-pump-misbehaves-)
+  - [A parameter is not the value you set](#a-parameter-is-not-the-value-you-set)
   - [Session fails right after pressing Run](#session-fails-right-after-pressing-run)
   - [Isolating installation problems](#isolating-installation-problems)
 - [Reporting issues](#reporting-issues)
@@ -137,6 +138,20 @@ These backends (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, `hw.NE1000`) are **under
 3. Raise the verbosity level (2 or higher) and re-read the log. These backends report failed commands with the reply they got back, plus short reads and timeouts on the serial/TCP link — usually enough to tell "the device never answered" from "the device answered something unexpected".
 4. On the serial devices, rule out the two dull causes first: a baud rate that does not match the device's own setting, and a port another program (or a stale MATLAB session) still holds open. For the pump, `hw.NE1000('', AutoDetect=true)` reports whether *any* port has one answering.
 5. If it looks like a genuine gap rather than a bug, say so in the issue; these integrations are actively being built and reports shape them.
+
+### A parameter is not the value you set
+
+Open **Help > Parameter Debugger...** (`Ctrl+E`). It lists every parameter the loaded protocol defines — including the ones no box GUI exposes — and reads or writes any of them on demand. It polls nothing, so it is safe to leave open beside a running session.
+
+Press **Read All** (`F5`) and read the answer off the colours and the **Last Read** column:
+
+- **`(offline)` timestamps** mean that interface was never asked, because it is not connected. The values on screen are the design-time defaults the host holds, not what any device contains — the single most common reason a whole table looks like it is stuck at the protocol's values.
+- **An uncoloured row** was never read. That is deliberately distinct from a read that came back empty.
+- **Amber on a value you wrote** means it went in and read back as something else. Clamping to `Min`/`Max`, an `Expression`, or a coarse hardware quantiser all do this legitimately; the note column shows both numbers.
+- **The `expr` flag** means the parameter has an `Expression`, which `set.Value` re-evaluates on every dispatch and which overrides anything you assign. **`per-trial`** means the trial dispatcher rewrites it at the start of each trial. Between them these explain most writes that appear not to stick — and the fix is in the protocol, not in the hardware.
+- **Pale red** is a read or write that threw; the status line quotes the first failure and the exception itself is in the log.
+
+Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 
 ### Session fails right after pressing Run
 

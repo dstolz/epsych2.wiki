@@ -133,7 +133,7 @@ The other tools install alongside the session window rather than separately: onc
 
 **Protocols load with wrong or empty stimulus values.** Almost always a missing stimgen submodule — run `git submodule update --init --recursive` and restart MATLAB.
 
-**Older MATLAB needs MEX components.** Legacy setups may require `mex -setup`; build only the specific missing component. Legacy build notes are no longer shipped with the repository.
+**A MEX component is missing.** Configure `mex -setup` and build only the specific missing component.
 
 ## Where to go next
 

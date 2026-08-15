@@ -19,11 +19,10 @@ This document covers practical setup for running EPsych on a Windows MATLAB work
   - [Step 2: open the main runtime GUI](#step-2-open-the-main-runtime-gui)
   - [Step 3: open the protocol designer](#step-3-open-the-protocol-designer)
 - [Recommended setup sequence for a new lab machine](#recommended-setup-sequence-for-a-new-lab-machine)
-- [Legacy installation notes](#legacy-installation-notes)
 - [Common setup issues](#common-setup-issues)
   - [MATLAB cannot find EPsych functions](#matlab-cannot-find-epsych-functions)
   - [The GUI opens, but hardware control does not work](#the-gui-opens-but-hardware-control-does-not-work)
-  - [Older MATLAB setup requires extra build tools](#older-matlab-setup-requires-extra-build-tools)
+  - [A MEX component is missing](#a-mex-component-is-missing)
 - [Next documents to read](#next-documents-to-read)
 
 ## Overview
@@ -192,12 +191,6 @@ Expected result:
 
 This order matters because it separates MATLAB path problems from hardware or driver problems.
 
-## Legacy installation notes
-
-Legacy setup notes previously included with older distributions covered rebuilding MEX components, configuring Microsoft SDK 7.1, and other older Windows MATLAB environment setup steps. Those notes are no longer included in the current repository.
-
-If you are maintaining an older Windows MATLAB environment and encounter problems with missing MEX components or legacy dependencies, configure `mex -setup` and build only the specific missing component.
-
 ## Common setup issues
 
 ### MATLAB cannot find EPsych functions
@@ -228,11 +221,11 @@ What to do:
 2. Confirm the required TDT software is installed
 3. Test the TDT side independently before debugging EPsych runtime behavior
 
-### Older MATLAB setup requires extra build tools
+### A MEX component is missing
 
 Likely cause:
 
-- a legacy MEX dependency was never built for the local machine
+- a MEX dependency was never built for the local machine
 
 What to do:
 

@@ -17,15 +17,14 @@ This page is the entry point for programmers who want to extend or modify EPsych
 
 ## The key architectural fact
 
-EPsych is **not a greenfield framework** with one centralized abstraction. It is an evolved, actively used laboratory toolbox that combines:
+EPsych is **not a greenfield framework** with one centralized abstraction. It is an actively used laboratory toolbox that combines:
 
-- legacy procedural MATLAB code
-- GUIDE-era GUIs
+- object-oriented runtime, hardware, and GUI components (packages under `obj/`)
+- procedural MATLAB code and figure-based GUIs
 - TDT ActiveX integration utilities
-- newer object-oriented runtime components (packages under `obj/`)
 - experiment-specific helper functions
 
-Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`, `hw.Interface`, `epsych.Protocol`, the event system) is the intended extension surface; the procedural layers (`runtime/timerfcns/`, `helpers/`, `cl/`) are stable, load-bearing code that the OOP layer calls into. The repository's evolution — RPvds-first, then stimulus generation and calibration, then Synapse, then the general hardware abstraction and the protocol-centric rebuild of 2026 — is summarized in [CommitHistoryOverview.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/CommitHistoryOverview.md).
+Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.Interface`, `epsych.Protocol`, the event system) is the intended extension surface; the procedural layers (`runtime/timerfcns/`, `helpers/`, `cl/`) are stable, load-bearing code that the OOP layer calls into.
 
 ## Repository map
 
@@ -40,12 +39,12 @@ Understand that mix before making changes. The newer OOP layer (`epsych.Runtime`
 | [`obj/+eplog/`](https://github.com/dstolz/epsych2/tree/master/obj/+eplog) | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf` |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
-| [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Standalone device control outside the `hw` hierarchy: the older syringe-pump controller (`PumpCom` — superseded by `hw.NE1000` for protocol-managed sessions), motorized commutator (`NanoMotorControl`) |
+| [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Standalone device control outside the `hw` hierarchy: a direct syringe-pump controller (`PumpCom`; use `hw.NE1000` for protocol-managed sessions), motorized commutator (`NanoMotorControl`) |
 | [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base box GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
 | [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
 | [`cl/`](https://github.com/dstolz/epsych2/tree/master/cl) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
-| [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Legacy protocol-authoring support (design now lives in `epsych.ProtocolDesigner`) |
+| [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Protocol-authoring support; the designer itself is `epsych.ProtocolDesigner` |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
 Class inheritance and runtime dependency diagrams live in [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md).

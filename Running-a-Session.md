@@ -10,6 +10,7 @@ How to use the `epsych.RunExpt` session GUI to configure subjects, attach protoc
   - [Working with protocols](#working-with-protocols)
 - [Session configs (`.ecfg`)](#session-configs-ecfg)
 - [The pre-flight Self-Test](#the-pre-flight-self-test)
+- [The Parameter Debugger](#the-parameter-debugger)
 - [Running](#running)
   - [Run vs. Preview](#run-vs-preview)
   - [Program states](#program-states)
@@ -93,6 +94,38 @@ disp(st.formatReport(res))
 
 Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/RunExpt_SelfTest.md).
 
+## The Parameter Debugger
+
+**Help → Parameter Debugger...** (`Ctrl+E`) lists every parameter the loaded protocol defines — including the ones no box GUI exposes — in one table you can read and write by hand. It answers the question a box GUI cannot: *is the hardware actually holding what I think it is?*
+
+![The Parameter Debugger over a detection protocol](images/components/ParameterDebugger.png)
+
+*A detection protocol's thirteen parameters after **Read All** — every Value cell green, because every read came back. The trigger rows have no value to show; the legend along the bottom decodes the tints, and the count on the right (`1 of 1 interface(s) live`) says the backend really was connected.*
+
+**It never polls.** A read happens only when you ask for one — **Read All** (`F5`), **Read Selected** (`Ctrl+Enter`), or a double-click on a parameter's name. That is what makes it safe to leave open beside a running experiment: it adds no hardware traffic of its own. When you want a value that updates itself, use the polling monitor in your box GUI instead ([[Box-GUI-Components]]).
+
+**Colour on the Value cell is the read report:**
+
+| Colour | Meaning |
+|---|---|
+| pale green | the read came back |
+| blue | this window wrote the value, and it read back as written |
+| amber | it was written, but reads back as something else |
+| pale red | the read or the write threw, or the text could not be parsed |
+| grey | cannot be read — write-only, or a buffer the sweep skipped |
+| uncoloured | never read |
+
+Amber is not an error: clamping to `Min`/`Max`, an `Expression`, and a coarse hardware quantiser all legitimately change a written value, and the note column shows both numbers (`wrote 5.4, read 5`). Uncoloured matters just as much — a row nobody has asked about never looks like one that came back empty.
+
+To write, type into the **Value** cell; every write is followed immediately by a read-back, because on live hardware that is the only proof it landed. Numeric text is checked against a numeric-literal pattern before it is evaluated, so a cell pointed at live hardware cannot run arbitrary code. Triggers are fired with **Fire Trigger** rather than by typing.
+
+Two things to know when a value looks wrong:
+
+- **`(offline)`** on a **Last Read** timestamp means the backend was never asked, because that interface is not connected — the value shown is the design-time default the host holds. The count on the right (`13 parameter(s) | 1 of 1 interface(s) live`) says the same thing for the whole source.
+- The **`expr`** and **`per-trial`** flags explain most writes that appear not to stick: an `Expression` is re-evaluated on every dispatch, and a per-trial parameter is rewritten by the trial dispatcher at the start of the next trial.
+
+The window works before a run as well as during one — the **Source** dropdown lists one entry per subject in the session, and marks `- live` the one a run is actually using. Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
+
 ## Running
 
 ### Run vs. Preview
@@ -125,9 +158,9 @@ After **Stop** (or on error), click the **Save Data** toolbar button. The defaul
 
 ## Customization
 
-Everything lives in **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button); values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (the shared `.esub`; empty means a per-user file under `prefdir`), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
+Settings are split by **what owns them**. **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button) holds what describes *this machine*; values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (which shared `.esub` roster this rig reads), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
 
-**The box GUI is no longer here.** It belongs to the *project* — set it in **Subjects → Subjects & Projects → Project → Edit Project...**, and it is applied to the session when that project's animals are committed. A rig alternating between two paradigms then picks up the right GUI from the animals it is running instead of from a per-rig setting; Customize keeps a grey line where the old field was, pointing there. A project can name no GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Box-GUI]].
+Everything a *paradigm* decides — the box GUI, the saving function, the timer period, the data path, the video and Intan roots — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no box GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Box-GUI]].
 
 Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...**, the batch video converter, and the commutator GUI.
 
@@ -138,7 +171,7 @@ Video recording (the **Record video** toolbar toggle) and the live webcam view a
 - **Customize** — Customize... (all settings above).
 - **Utilities** — the standalone tools, launched from the session window instead of the command line: Protocol Designer... (`Ctrl+P`), Teensy Trial Designer..., a **StimGen** submenu (Stimulus Player..., Stimulus Inspector..., Calibration GUI... — see [[Stimuli-and-Calibration]]), Commutator GUI (`Ctrl+G`), and a **Video** submenu (Webcam Recorder Setup... `Ctrl+W`, Live Webcam View (No Recording), Batch Video Converter...). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session.
 - **View** — Always On Top (also the pushpin toolbar toggle) and Version Info (`Ctrl+I`), which names the toolbox version, the git commit, and the worktree when the session is running from one.
-- **Help** — Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Assign RUNTIME to Command Window, Verbosity..., and links to the repository, the documentation, and the commit-history overview.
+- **Help** — Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Parameter Debugger... (`Ctrl+E`), Assign RUNTIME to Command Window, Verbosity..., and links to the repository, the documentation, and the commit-history overview.
 
 Keyboard: `Ctrl+0`–`Ctrl+4` set message verbosity; menu accelerators are shown next to each item.
 
@@ -148,6 +181,7 @@ Keyboard: `Ctrl+0`–`Ctrl+4` set message verbosity; menu accelerators are shown
 - **Save Data is intentionally post-run** — it enables after Stop (and on error).
 - **Hardware comes from the protocol** — if a connection fails, check the protocol's interface configuration and the device, not RunExpt.
 - **Check before you run** — the Self-Test catches a missing trigger parameter, an unwritable data path, or a stale protocol before the session starts rather than partway through.
+- **A value that looks wrong may never have been read** — the Parameter Debugger marks a disconnected interface `(offline)`, which is the difference between hardware holding the wrong value and hardware never having been asked.
 
 More in [[Troubleshooting]].
 

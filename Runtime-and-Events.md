@@ -129,8 +129,7 @@ RUNTIME.updateTrialsFromParameters(RUNTIME.all_parameters(Access='All'));
 RUNTIME.writeParametersProtocol('phase_A.eprot');
 P = RUNTIME.readParameters('phase_A.eprot');   % logs into dynamic RUNTIME.Phase
 
-% Legacy JSON phases still load; writeParametersJSON/readParametersJSON remain
-% for back-compat (readParametersJSON just forwards to readParameters)
+% JSON phases also load; readParametersJSON forwards to readParameters
 epsych.Runtime.createTemplateJSON('template.json');
 ```
 

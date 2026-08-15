@@ -39,7 +39,7 @@ P.save('MyProtocol.eprot');
 
 Design-time trial levels live on each parameter's `hw.Parameter.Values` (a set of levels), distinct from its live `Value`. `compile()` turns those levels into the trial table. Parameters also carry `Access` (`'Write'`/`'Read'`/`'Any'`), `Visible`, `UpdateEveryTrial`, and optional `Expression` strings that reference other parameters — the designer's expression tooling (`analyzeExpressions`, `dryRunExpressions`, `sweepExpressions`, `dependencyGraph`) statically checks these. See [[Hardware-Abstraction-Layer]] for parameter semantics.
 
-**Pairing:** a parameter's pair-group name is read from `UserData.Pair` (legacy `UserData.Buddy`) by `getParameterPairName_`. Parameters sharing a pair name advance **together** through their value lists instead of being cross-multiplied; all members of a group must have the same number of levels or compile fails with `epsych:Protocol:PairMismatch`.
+**Pairing:** a parameter's pair-group name is read from `UserData.Pair` (or `UserData.Buddy`) by `getParameterPairName_`. Parameters sharing a pair name advance **together** through their value lists instead of being cross-multiplied; all members of a group must have the same number of levels or compile fails with `epsych:Protocol:PairMismatch`.
 
 ## Compilation
 
@@ -73,7 +73,7 @@ Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `
 
 - **`save(filename)`** — `.eprot` is a MAT file containing a single struct variable `protocol` produced by `toStruct()`; a `.json` extension delegates to `toJSON`. Saving updates `meta.lastModified` and, unless `IncrementVersion=false`, bumps `meta.protocolVersion` to `v(N+1).YYMMDD`. `epsych.RunExpt` compares this version against the file on disk to flag subjects running an out-of-date protocol.
 - **`toStruct()`** — emits meta fields, `Options`, `Info`, `COMPILED` **with the `parameters` handle array removed** (handles cannot be serialized), and `InterfaceData`: one struct per interface with `Type`, `ClassName`, backend-specific connection fields (`Server`, `ConnectionType`, `Host`, `Port`, `BaudRate`, `AutoDetect`, ...), and nested module/parameter structs.
-- **`epsych.Protocol.load(filename)`** (static) — accepts `.eprot`, legacy `.prot`, or `.json`. It handles three MAT layouts: the current `protocol` struct, an older `protocol_struct`, and legacy files that stored a live `epsych.Protocol` handle object directly.
+- **`epsych.Protocol.load(filename)`** (static) — accepts `.eprot`, `.prot`, or `.json`. It handles three MAT layouts: a `protocol` struct, a `protocol_struct`, and a file storing a live `epsych.Protocol` handle object directly.
 - **`fromStruct(struct_in)`** — restores options/info/meta, resets `COMPILED.parameters` to empty, then rebuilds interfaces (below). Parameter `Values` are restored in a **second pass** after every interface exists, because value assignment evaluates `Expression`s that may reference parameters on other interfaces; expression-bearing parameters are re-evaluated to a fixpoint (bounded passes, so cycles terminate). During this pass each interface's `Runtime` back-reference temporarily points at the Protocol itself (which also exposes `.Interfaces`) and is detached afterward, even on error.
 - Missing `COMPILED.parameters` after load are rebuilt by `resolveCompiledParameters_`, which resolves `COMPILED.writeparams` names against the restored interfaces' writable parameters.
 

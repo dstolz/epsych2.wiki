@@ -61,7 +61,7 @@ Use it to:
 
 ## Why calibrate
 
-Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file**. Legacy `.sgc` files are *not* loadable — the engine rejects them with `stimgen:calibration:Engine:wrongFormat` and you must recalibrate. When a stimulus loads a `.esgc` file, requested dB SPL levels are converted to the correct drive voltages automatically.
+Calibration measures the relationship between the voltage your hardware outputs and the SPL it produces at the speaker or earphone. Without it, there is no reliable way to know what level a stimulus is actually delivered at. A calibration session produces a **`.esgc` file**. `.sgc` files are *not* loadable — the engine rejects them with `stimgen:calibration:Engine:wrongFormat` and you must recalibrate. When a stimulus loads a `.esgc` file, requested dB SPL levels are converted to the correct drive voltages automatically.
 
 You need:
 

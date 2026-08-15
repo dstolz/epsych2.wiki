@@ -104,7 +104,7 @@ Each callback has a matching enable flag (`PreUpdateFcnEnabled`, `EvaluatorFcnEn
 
 ### Metadata
 
-- `Access`: `'Read' | 'Write' | 'Any'` (legacy `'Read / Write'` normalizes to `'Any'`).
+- `Access`: `'Read' | 'Write' | 'Any'` (`'Read / Write'` is also accepted and normalizes to `'Any'`).
 - `Type`: `'Float' | 'Integer' | 'Boolean' | 'Buffer' | 'Coefficient Buffer' | 'String' | 'File' | 'StimType' | 'Undefined'`. `'StimType'` holds a `stimgen.StimType` object and is supported on every backend — the object itself is handed to `set_parameter`, and backends recognize it via `hw.Interface.isStimulusValue` / `hw.Interface.stimulusPayload`. See [[Stimgen-Integration]].
 - `FullName` (dependent) is `'ModuleName.ParamName'`; `validName` is a MATLAB-safe identifier derived from `Name`.
 - `isTrigger` marks event parameters; `p.Trigger()` delegates to `Parent.trigger(p)` and defaults `UpdateEveryTrial` to false.

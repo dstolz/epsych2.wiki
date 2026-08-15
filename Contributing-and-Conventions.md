@@ -32,7 +32,7 @@ Coding standards, testing practice, and git workflow for EPsych v2 contributors.
 
 ## Messaging: vprintf, not fprintf
 
-All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m). It is a thin façade: it checks the verbosity gate, parses the legacy calling convention, and hands one record to `eplog.Logger`, which timestamps it, attributes it to the calling function, and dispatches it to the console and to a daily log file. That log defaults to `.error_logs/error_log_ddMMMyyyy.txt` under the repository root, but the directory is configurable (**Customize → Customize... → Error Log Path**, or `eplog.setLogDir`), so never rebuild the path by hand — `eplog.Logger.instance().LogFile` names the current file.
+All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m). It is a thin façade: it checks the verbosity gate, parses the calling convention, and hands one record to `eplog.Logger`, which timestamps it, attributes it to the calling function, and dispatches it to the console and to a daily log file. That log defaults to `.error_logs/error_log_ddMMMyyyy.txt` under the repository root, but the directory is configurable (**Customize → Customize... → Error Log Path**, or `eplog.setLogDir`), so never rebuild the path by hand — `eplog.Logger.instance().LogFile` names the current file.
 
 ```matlab
 vprintf(verbose_level, msg, ...)        % normal
@@ -79,7 +79,7 @@ obj/+packagename/@ClassName/
   methodName.m    % optional separate method files
 ```
 
-One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocols (legacy `.prot` still loadable), `.ecfg` session configs (MAT files). See [[Developer-Orientation]] for the directory map.
+One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocols (`.prot` also loads), `.ecfg` session configs (MAT files). See [[Developer-Orientation]] for the directory map.
 
 ## Testing and validation
 

@@ -4,7 +4,7 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 
 ![The Subjects & Projects window: a project selected with its members listed, the stale-protocol banner open above the table, and two subjects checked ready to commit](images/SubjectManager.png)
 
-*A project selected on the left with its summary beneath it, three of its four animals a version behind the protocol on disk — the banner and the orange **Version** cells — and two rows checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`.*
+*The roster file's full path across the top, with **Change...** beside it. A project is selected on the left with its summary beneath it; three of its four animals are a version behind the protocol on disk — the banner and the orange **Version** cells — and two rows are checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`.*
 
 > 🚧 **Under development.** The roster and its window are new and still being validated on rigs. Nothing here touches saved experiment data, and the roster file is written atomically, but treat it as a convenience layer rather than a system of record until it has a few months of use behind it.
 
@@ -52,7 +52,16 @@ gui.SubjectManager      % standalone, with no session open
 
 The window opens in every session state, including during a run — an animal's notes stay readable mid-session. It is the *commit* into the session that refuses while an experiment is running.
 
-Under the toolbar, one line names the roster file in effect. It turns amber and says `(read-only)` when the file cannot be written, and its tooltip is the full path — worth a glance whenever two rigs disagree about what exists.
+Under the toolbar, one line shows the **full path** of the roster file in effect, with a **Change...** button beside it. Two rigs can be pointed at different rosters and everything below acts on this one, so where the records live is a question the window answers before it is asked — worth a glance whenever two rigs disagree about what exists. The button is deliberately redundant with the toolbar tool and **File → Roster File...**: those are where the action belongs, this is where you look when the path is not the one you expected.
+
+The line turns amber and appends a reason when something is wrong:
+
+| Marker | Meaning |
+|---|---|
+| `(read-only)` | The file cannot be written — unparseable, or written by a newer build |
+| `(folder not found)` | The path is **stale**: the folder it names is gone. A share that moved, a drive not mounted, a folder deleted |
+
+That second one matters more than it looks. A stale path is otherwise indistinguishable from a fresh empty roster — same empty table, same silence — which is how a rig can appear to have lost every animal when nothing has been lost at all. The window refuses to write until the path is fixed, and asks for a new one at the first action that would save something. Naming a file inside a folder that *does* exist stays silent: that is the normal way to start a roster.
 
 The toolbar itself carries fifteen tools in five groups, left to right in the order the work happens:
 
@@ -70,15 +79,13 @@ Everything is also a menu item, and the common actions are buttons beside the wi
 
 **EPsych keeps no default location for the roster, and there is no fallback.** On a rig that has never been pointed at one, the window opens *unbound*: the header reads `Roster: (no file chosen)`, an explanation of the choice sits where the table would be, and every action is switched off **except New Project, New Subject, and Import**. Clicking one of those three is how you are asked.
 
-That prompt has exactly two exits — name a file, or close the window. Cancelling the file browser asks again, and nothing offers to carry on without one, because that would mean filling in an animal with nowhere to save it. Browsing is never interrupted: a roster is only demanded by an action that writes.
+That prompt has exactly two exits — name a file, or close the window. Cancelling the file browser asks again, and nothing offers to carry on without one, because that would mean filling in an animal with nowhere to save it. Browsing is never interrupted: a roster is only demanded by an action that writes. The same prompt fires for a stale path, for the reason above.
 
-You can also name the file ahead of time, from **File → Roster File...** or the Paths tab of **Customize**. The file need not exist yet — naming a new shared roster before there is anything to put in it is the normal way to start one.
+You can also name the file ahead of time, from **File → Roster File...**, the **Change...** button in the header, or the Paths tab of **Customize**. The file need not exist yet — naming a new shared roster before there is anything to put in it is the normal way to start one.
 
-Why you are asked rather than given a default: older builds fell back to `<prefdir>/epsych/subjects.esub`, which is the wrong place for the only copy of a lab's animal records on two counts. `prefdir` is **release-specific**, so upgrading MATLAB silently produced an empty roster; and nothing about it is anywhere you would think to look, back up, or point a second rig at. Choosing between one shared file on a network drive and a private file per workstation is a decision only the lab can make.
+Why you are asked rather than given a default: the only copy of a lab's animal records should not sit somewhere nobody chose, cannot find, and would not think to back up. Whether that is one shared file on a network drive or a private file per workstation is a decision only the lab can make, and it is worth making once, deliberately.
 
-**Upgrading a rig does not lose its animals.** The first file ever chosen through the window or the Roster File dialog adopts whatever an older build accumulated under `prefdir` — searching the current release's folder *and its siblings*, newest first, since the roster built under last year's MATLAB is exactly the one worth keeping. It is a **copy**: the original stays where it was, as a backup. It happens once, only when no roster has ever been configured, so re-pointing a working rig at a new empty file is a deliberate fresh start rather than something that silently refills.
-
-The path is checked when you choose it, not at the first save, so an unusable one is reported while the file dialog is still in mind: a relative path is stored absolute, a missing parent folder is created, a path naming a *folder* is refused (a save onto a directory would otherwise succeed by putting the file inside it), and a name with no extension gains `.esub`. Clearing the setting leaves the rig with **no** roster — not a private one.
+The path is checked when you choose it, not at the first save, so an unusable one is reported while the file dialog is still in mind: a relative path is stored absolute, a missing parent folder is created, a path naming a *folder* is refused (a save onto a directory would otherwise succeed by putting the file inside it), and a name with no extension gains `.esub`. Clearing the setting leaves the rig with **no** roster.
 
 ## Putting animals in a session
 
@@ -95,7 +102,9 @@ The batch is validated before the session is touched at all, because a half-popu
 | **The whole batch aborts**, nothing is committed | a named protocol is missing or fails to load; more than 16 boxes would be needed; a session is running; no session window is open |
 | **That row is skipped**, the rest go in | the animal is already in the session, its typed box is taken, or no protocol can be resolved for it at all |
 
-The distinction is intent: an animal with *no* protocol simply is not ready, while a protocol that was named and cannot be loaded means your intent cannot be honoured. Skips are reported by name and reason; the window stays open with the committed rows unticked, so adding six animals across two projects does not mean reopening it.
+The distinction is intent: an animal with *no* protocol simply is not ready, while a protocol that was named and cannot be loaded means your intent cannot be honoured.
+
+On a clean commit the window closes and the session window comes forward — the next stop is the session, not this table. It stays open whenever there is something to read: a partial commit (so the skipped animals and their reasons are still on screen), or a batch that was refused or aborted, so you can fix the problem without reopening it.
 
 `‹All Subjects›` at the top of the project list is not a project — it shows every animal regardless of membership, and it is how you find one whose project you have forgotten.
 
@@ -164,11 +173,11 @@ Whatever is set shows in the read-only summary under the project list, so you ca
 
 ### Why these are on the project and not on the rig
 
-Most of that second tab used to be **Customize**, a per-rig dialog. That meant a rig alternating between two paradigms had to be re-pointed by hand between sessions — and when nobody did, it quietly ran the second study with the first one's saving function, timer period, and recording roots. These are decisions a *paradigm* makes, and a paradigm is what a project is. The session now follows the animals it is running.
+Each of these is a decision a *paradigm* makes, and a paradigm is what a project is. Put them on the rig instead and a workstation alternating between two studies has to be re-pointed by hand between sessions — and when nobody does, it quietly runs the second study with the first one's saving function, timer period, and recording roots. The session follows the animals it is running.
 
-What stayed in **Customize** is what genuinely describes the machine: the config browser root, the error log path and viewer, the roster file, the add-subject dialog, and the rig's own default data path. Both tabs of Customize keep a grey line where each moved field was, naming where it went.
+**Customize** keeps what genuinely describes the machine: the config browser root, the error log path and viewer, the roster file, the add-subject dialog, and the rig's own default data path.
 
-Two rules hold across every field on the tab. **Empty means inherit** — a project that does not name something leaves the session's own value alone, which is the only reading a roster written before these fields existed can have. And **nothing is written back to the rig's preferences**: the next session without a project gets the machine's own values back.
+Two rules hold across every field on the tab. **Empty means inherit** — a project that does not name something leaves the session's own value alone. And **nothing is written back to the rig's preferences**: the next session without a project gets the machine's own values back.
 
 ### Nothing on that tab opens blank
 
@@ -180,11 +189,11 @@ The Intan paths are refused if they contain spaces, and the saving function is t
 
 ### The box GUI belongs to the project
 
-It used to be **Customize → Box GUI Function**, for the reasons above. A behavior GUI belongs to a paradigm, and a paradigm is what a project is.
+A behavior GUI is part of a paradigm, for the same reasons as everything else on that tab.
 
 | Choice | What the session gets |
 |---|---|
-| `(session default)` | Untouched — whatever the session already has. The default for a new project, and what every existing roster means |
+| `(session default)` | Untouched — whatever the session already has. The default for a new project |
 | `(none)` | No box GUI at all. The session still runs; you just get no live performance window |
 | a function or class name | That one, launched at run start |
 
@@ -234,7 +243,7 @@ From the session window's subject list, **Show in Subject Manager** goes the oth
 
 ## Names cannot be changed once data exists
 
-A subject's name is a folder name: sessions save into `<DataPath>/<Name>/`, and nothing downstream knows the animal used to be called something else. So a rename is refused as soon as that folder exists anywhere the roster can see — under the session data root or any project's default data path — and the error names the folder it found.
+A subject's name is a folder name: sessions save into `<DataPath>/<Name>/`, and nothing downstream reads the roster's record of former names. So a rename is refused as soon as that folder exists anywhere the roster can see — under the session data root or any project's default data path — and the error names the folder it found.
 
 Nothing on disk is ever moved. A typo discovered after the first session is therefore not correctable here, which is a deliberate trade against silently orphaning data.
 
@@ -250,6 +259,7 @@ What the window does when the file is not cooperating:
 |---|---|
 | No file chosen | An unbound, empty window that explains the choice and asks at the first action that would save something. Nothing has failed — the question has simply not been answered |
 | File named but not created yet | An empty roster, writable. It is written on the first change, so merely opening the window leaves nothing on disk |
+| The file's **folder** is gone | The header says `(folder not found)` and the window refuses to save, asking for a new path at the first change. Otherwise a moved share looks exactly like a fresh empty roster, and the next save would re-create the dead folder and write into it |
 | File unreadable | An empty roster that **refuses to save**, with the reason. A corrupt file is never overwritten with whatever was salvageable |
 | Written by a newer EPsych | Opens read-only, so this build cannot save it back having dropped fields it does not understand |
 | The share goes away mid-session | Changes refuse and log; what is already loaded keeps working. A file-server hiccup never stops a running session |

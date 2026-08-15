@@ -67,7 +67,7 @@ Full reference: [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsy
 
 ## Reference subclass and siblings
 
-- [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default BoxFig, a ~95-line `BoxGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its legacy position-pref statics are back-compatible shims onto the `BoxGUI` statics.
+- [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default BoxFig, a ~95-line `BoxGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its own position-pref statics are thin shims onto the `BoxGUI` statics.
 - [`gui.BasicGUI`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) — a separate, *protocol-driven* prototyping GUI (not a `BoxGUI` subclass): one tab per `hw.Interface`, one panel per `hw.Module`, a `Parameter_Control` per visible writable parameter, a monitor table, and an update button when a `RUNTIME` is supplied. Useful for exercising a protocol before writing a real GUI.
 
 ![DetectionBoxGUI, a BoxGUI subclass in use](images/DetectionBoxGUI.png)
@@ -82,7 +82,17 @@ Three loose classes in `obj/+gui/` form the binding layer over the [[Hardware-Ab
 - **`gui.Parameter_Update`** ([Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/Parameter_Update.m)) owns the "Update Parameters" button. It watches the `ValueUpdated` flags of its `watchedHandles` and, on click, commits staged values into `RUNTIME.TRIALS.trials` via `RUNTIME.TRIALS.writeParamIdx` and `Parameter.validName` (so new values apply from the next trial). Ctrl+Shift+Alt-click additionally writes `P.Value` immediately; Ctrl-click becomes "Reset Parameters" and calls each control's `reset_value()` to discard staged edits. Caveats: single-subject only, and it installs `WindowKeyPressFcn`/`WindowKeyReleaseFcn` on the owning figure.
 - **`gui.Parameter_Monitor`** ([obj/+gui/@Parameter_Monitor/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/%40Parameter_Monitor)) is the read side: a timer polls parameters and renders as a sortable `uitable`, a `graphical` lamp/label/gauge dashboard, or plain text. Visible set, order, sorts, and column arrangement persist via `getpref`/`setpref` keyed by `PreferenceTag`. Hidden parameters are skipped by the poll entirely; the monitor deletes itself (stopping its timer) when its container is destroyed.
 
-Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md), [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md), [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md).
+Alongside those three, **`gui.ParameterDebugger`** ([obj/+gui/@ParameterDebugger/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/%40ParameterDebugger)) is a window rather than an embeddable widget: it takes an `epsych.Protocol`, an `epsych.Runtime`, or a bare `hw.Interface` array and exposes every `hw.Parameter` beneath it in one table. Construct it against anything that owns interfaces —
+
+```matlab
+gui.ParameterDebugger                     % binds to the open session, if any
+gui.ParameterDebugger(myProtocol)
+gui.ParameterDebugger(RUNTIME.Interfaces)
+```
+
+— or open it from a session with `RX.OpenParameterDebugger` (**Help > Parameter Debugger...**, `Ctrl+E`). It is the deliberate inverse of `Parameter_Monitor`: **no timer, no auto-refresh**, so it costs the backend nothing while it sits open. Sources come from `CONFIG(i).PROTOCOL.Interfaces` rather than `RUNTIME`, which is why it works with a config merely loaded; the table is deliberately unsortable, because every callback translates a row index back into an `hw.Parameter` and a sorted view makes that translation a place to write to the wrong parameter on live hardware. Values typed into it are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
+
+Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md), [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md), [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md), [gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 
 ## Component inventory (obj/+gui/)
 
@@ -98,11 +108,12 @@ Verified against the package directory. [[Box GUI Components|Box-GUI-Components]
 | `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
 | `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
 | `@NextTrial` | Upcoming-trial table driven by `NewTrial` ([gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)) |
-| `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank (legacy `RUNTIME.HW`/`TDT` structures) |
+| `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank (reads the `RUNTIME.HW`/`TDT` structures, so it is TDT-specific) |
 | `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
+| `@ParameterDebugger` | Standalone window over every parameter a protocol defines, read and written on demand; reads nothing on its own ([gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md)) |
 | `@Parameter_Monitor` | Timer-driven polling display (table/graphical/text) |
 | `@Performance` | Per-stimulus-value performance table fed by a psych object |
-| `@PhaseSelector` | Phase selection widget — a phase is a protocol file (`.eprot`); legacy JSON parameter snapshots load but are no longer written ([[Parameter-Files-and-Phases]]) |
+| `@PhaseSelector` | Phase selection widget — a phase is a protocol file (`.eprot`); JSON parameter snapshots also load ([[Parameter-Files-and-Phases]]) |
 | `@PopOut` | Abstract mixin adding "Open in Separate Window" to a display component ([gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)) |
 | `@PsychPlot` | Psychometric plot fed by `psychophysics.Detection` |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |

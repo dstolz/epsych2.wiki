@@ -211,7 +211,7 @@ RunExpt session configurations are stored in MAT-files with the extension `*.ecf
 
 ## 7) Customization
 
-Settings are split by **what owns them**. This dialog — **Customize → Customize...** — holds what describes *this machine*; everything a *paradigm* decides lives on the project instead, in **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**, and is applied to the session when that project's subjects are added. A rig alternating between two studies used to be re-pointed by hand between sessions; now it follows the animals it is running.
+Settings are split by **what owns them**. This dialog — **Customize → Customize...** — holds what describes *this machine*; everything a *paradigm* decides lives on the project instead, in **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**, and is applied to the session when that project's subjects are added, so a rig alternating between two studies follows the animals it is running rather than needing to be re-pointed by hand between sessions.
 
 ### 7.1 Machine settings — Customize → Customize...
 
@@ -230,7 +230,7 @@ The Functions and Paths tabs each keep a grey line where the moved fields were, 
 
 ### 7.2 Project settings — Edit Project → Session Defaults
 
-Each of these is applied to the live session by `epsych.SubjectRoster.assignToSession`, and only when the project names it: an empty field leaves the session's own value alone. Projects made through the dialog are never empty — every field arrives pre-filled from the value last used there, else from this machine's own setting — so "empty" in practice means an older roster or a project built by a script. Nothing here is written back to the machine's preferences.
+Each of these is applied to the live session by `epsych.SubjectRoster.assignToSession`, and only when the project names it: an empty field leaves the session's own value alone. Projects made through the dialog are never empty — every field arrives pre-filled from the value last used there, else from this machine's own setting — so an empty field in practice means a project built by a script. Nothing here is written back to the machine's preferences.
 
 | Setting | Purpose | Default |
 | --- | --- | --- |
@@ -255,7 +255,7 @@ The recording paths in force for a session live on `RunExpt.PATHS`, seeded from 
 - **Subjects**: everything about who is in the session and who exists in the lab.
   - Subjects & Projects... (`Ctrl+B`) — the [[Subjects-and-Projects]] window. Available in every state, including during a run, so an animal's notes stay readable mid-session.
   - Remove Selected Subject — takes the selected row out of the session; the roster is untouched.
-  - Roster File... — chooses the `.esub` roster this rig uses. Point several rigs at one file on a shared drive to share a roster. There is no default location and no fallback: until this is answered once — here, or when Subjects & Projects asks at the first project — the rig has no roster. The first file named adopts the roster older builds kept under `prefdir`, by copy.
+  - Roster File... — chooses the `.esub` roster this rig uses. Point several rigs at one file on a shared drive to share a roster. There is no default location and no fallback: until this is answered once — here, or when Subjects & Projects asks at the first project — the rig has no roster.
 - **Customize**: Customize... (the machine settings in [7.1](#71-machine-settings--customize--customize)).
 - **Utilities**: the standalone tools that ship with the toolbox, opened from the session window instead of the command line. Each opens its own window with its own lifecycle; RunExpt keeps no handle on it, and a tool that fails to open reports on the status bar rather than interrupting the session.
   - Protocol Designer... (`Ctrl+P`) — opens an empty designer for building a new protocol (`epsych.ProtocolDesigner`). To edit the protocol a subject is already using, right-click that subject instead (see [Working with protocols](#4-working-with-protocols)). See [[Designing-Protocols|Designing Protocols]].
@@ -276,6 +276,7 @@ The recording paths in force for a session live on `RunExpt.PATHS`, seeded from 
   - Open Current Error Log — flushes the logger and opens today's EPsych error log file, creating it if nothing has been logged yet. The file opens through the operating system's `.txt` association.
   - Open Current Error Log (External Viewer) — the same file, handed to the application named in **Customize → Paths → Error Log Viewer** (`notepad.exe` by default on Windows). Use this on machines where MATLAB owns the `.txt` association and the item above would put the log in the MATLAB editor. The log's location follows **Customize → Paths → Error Log Path**.
   - Run Self-Test... (`Ctrl+D`) — pre-flight checks against the loaded session: protocol compilation, required trigger parameters, trial selection, data paths, hardware, and GUI wiring. Each check reports pass/fail with what to do about it. See [[RunExpt-SelfTest]].
+  - Parameter Debugger... (`Ctrl+E`) — every parameter the loaded protocol defines, in one table, with a Read All button, a per-parameter read on double-clicking its name, and an editable Value column for the writable ones. Colour on the value says whether the read came back, whether a write was confirmed, and whether the backend was even connected. Like the self-test it stays available while a session is running, and it reads nothing on its own, so having it open changes nothing. See [gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
   - Assign RUNTIME to Command Window — exports the live `RUNTIME` object to the base workspace for inspection (enabled while hardware is active).
   - Verbosity... — sets how much detail EPsych prints to the command window. Everything at or below the chosen level is also written to the daily log; see [eplog Logging](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md).
   - GitHub Repository / Documentation / Commit History Overview — online resources.

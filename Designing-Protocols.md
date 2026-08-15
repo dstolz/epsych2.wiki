@@ -141,7 +141,7 @@ A `StimType` parameter stores actual `stimgen.StimType` stimulus objects as its 
 
 Three constraints are worth knowing up front:
 
-- **Any backend, not just `hw.Software`.** StimType parameters used to be restricted to the software interface; they are now supported on every backend, and are written like any other type — `set_parameter` receives the `stimgen.StimType` object itself. What the backend does with it varies: `hw.TDT_RPcox` writes the generated waveform to the parameter's RPvds tag at the module's sample rate, while the others log it and keep it host-side for your trial function, custom GUI, or save function to use.
+- **Any backend, not just `hw.Software`.** StimType parameters are supported on every backend and are written like any other type — `set_parameter` receives the `stimgen.StimType` object itself. What the backend does with it varies: `hw.TDT_RPcox` writes the generated waveform to the parameter's RPvds tag at the module's sample rate, while the others log it and keep it host-side for your trial function, custom GUI, or save function to use.
 - **stimgen must be checked out.** `obj/stimgen` is a git submodule. Without it, MATLAB cannot resolve the class and substitutes a placeholder struct when loading a saved protocol — quietly, without an error. `epsych_startup` warns when the submodule is missing; heed it. See [[Stimgen-Integration]].
 
 To edit the levels, double-click the `Value` cell (or use **Edit Selected Value**). The designer opens a `stimgen.StimPlayer` window alongside a small companion dialog. Build the stimulus set in StimPlayer — add, configure, audition — or click **Load Saved Bank...** to pull in a saved `.spl` bank, then click **Apply Current Bank**. Every stimulus in the bank becomes one trial level of the parameter, in bank order. The companion dialog stays open while you work, and **Cancel** leaves the parameter untouched.
@@ -202,7 +202,7 @@ Validation also happens outside the designer: `epsych.Protocol.validate()` runs 
 
 The **File** menu edits the protocol info text, loads and saves protocols, and can open the current protocol as JSON for inspection. Saving writes an `.eprot` file (a MAT file under the hood); each save increments the `protocolVersion` stamp, which is how RunExpt detects that a subject's loaded protocol is older than the file on disk.
 
-Legacy `.prot` files remain loadable — both the designer's load dialog and RunExpt's protocol pickers accept `*.eprot` and `*.prot` (the designer also loads `.json`).
+Both the designer's load dialog and RunExpt's protocol pickers also accept `*.prot` files; the designer additionally loads `.json`.
 
 ## Troubleshooting
 
