@@ -13,7 +13,6 @@ Both need the toolbox on the path first (once per MATLAB session):
 ```matlab
 addpath('C:\path\to\epsych2')   % your clone
 epsych_startup
-addpath('examples/first_experiment')
 ```
 
 ## Path A: one command
