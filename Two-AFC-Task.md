@@ -8,10 +8,10 @@ compulsory — there is no "withhold" response — which is what *forced choice*
 means, and it changes what the data can tell you.
 
 Do the [[first tutorial|Your-First-Experiment]] first if you have not: this
-page assumes you know how a protocol, a box GUI, and a session fit together,
+page assumes you know how a protocol, a behavior GUI, and a session fit together,
 and concentrates on what a two-alternative task does differently.
 
-![The 2AFC box GUI during a stimulus presentation](images/TwoAFCBoxGUI.png)
+![The 2AFC behavior GUI during a stimulus presentation](images/TwoAFCBehaviorGUI.png)
 
 *Mid-stimulus on trial 8: both fields are lit and the left one is brighter, so
 LEFT is the correct answer. The operator panel shows percent correct, d′ and
@@ -37,8 +37,8 @@ explore_2afc_data              % choice curve, accuracy, PSE, d'
 
 The session runs on the real timer loop, exactly as the first tutorial's does.
 To run it through the session GUI instead, follow
-[[Run the Session|First-Experiment-Running]] and set the project's **Box GUI**
-to `TwoAFCBoxGUI` and its **Default Protocol** to `TwoAFC.eprot`.
+[[Run the Session|First-Experiment-Running]] and set the project's **Behavior GUI**
+to `TwoAFCBehaviorGUI` and its **Default Protocol** to `TwoAFC.eprot`.
 
 Answer with the buttons or the **left/right arrow keys** — the keys let you
 keep your eyes on the stimulus instead of hunting for a button, which matters
@@ -46,7 +46,7 @@ when the flash lasts 150 ms. If you do not answer within the response window
 the trial **aborts**: it is recorded, but excluded from accuracy, because a
 trial the subject never answered is not evidence about their perception.
 
-![The 2AFC box GUI showing CORRECT feedback](images/TwoAFCBoxGUI_feedback.png)
+![The 2AFC behavior GUI showing CORRECT feedback](images/TwoAFCBehaviorGUI_feedback.png)
 
 *Just after a correct answer on trial 11. Both response buttons have
 disarmed, the fields are dark again, and the choice table has updated — it is
@@ -100,6 +100,32 @@ was correct. That separation is what the choice curve needs.
 > intuitive choice — and the catch denominator collapses: false-alarm rate, d′
 > and percent correct all become `NaN`.
 
+## Watching it live
+
+The operator panel's third box is a `gui.ParameterScatter` — every answered
+and aborted trial as its own point, `SignedContrast` against `ChoiceSide`,
+colored by the decoded outcome. It is the per-trial complement to the binned
+**Choices by Signed Contrast** table below it: the table answers "what
+fraction chose right at this contrast so far", the scatter shows every trial
+that went into that fraction, as it happens.
+
+![The Signed Contrast by Chosen Side scatter after 24 trials](images/TwoAFCBehaviorGUI_scatter.png)
+
+*24 trials in: two columns of points at `ChoiceSide` 0 and 1, colored Hit
+(dark blue), CorrectReject (light blue), or FalseAlarm (green). A subject
+with no side bias would show negative `SignedContrast` clustering at 0 and
+positive clustering at 1 — column and sign lining up is the "getting it
+right" pattern to look for while the session is still running. The X, Y, and
+Color dropdowns can be re-aimed at any other recorded field, live, the same
+as every other `gui.ParameterScatter` in the toolbox.*
+
+`SignedContrast` is a genuine `Access='Read'` protocol parameter (not just
+something `explore_2afc_data` computes after the fact): `TwoAFCBehaviorGUI`
+writes `Contrast * (2*TrialType - 1)` into it alongside `ChoiceSide` and
+`RT_ms` at the end of every trial, which is what makes it selectable in a
+scatter plot in the first place — `gui.ParameterScatter` only offers fields
+that are actually recorded into `DATA`.
+
 ## Reading your data
 
 `explore_2afc_data` runs two analyses of the same file and they agree — one
@@ -129,8 +155,8 @@ Everything is in
 
 | File | Purpose |
 |---|---|
-| `create_2afc_protocol.m` | Builds `TwoAFC.eprot` — crossed conditions, randomized ITI, read-back parameters, core triggers |
-| `TwoAFCBoxGUI.m` | The box GUI: stimulus fields, LEFT/RIGHT plus arrow keys, live choice table, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
+| `create_2afc_protocol.m` | Builds `TwoAFC.eprot` — crossed conditions, randomized ITI, read-back parameters (including `SignedContrast`), core triggers |
+| `TwoAFCBehaviorGUI.m` | The behavior GUI: stimulus fields, LEFT/RIGHT plus arrow keys, a live `gui.ParameterScatter` plus choice table, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
 | `run_2afc_experiment.m` | One-command session on the real timer loop |
 | `explore_2afc_data.m` | Decoding, the choice-curve fit, and the toolbox cross-check |
 
@@ -151,6 +177,6 @@ Two details in the code are worth knowing before you write your own paradigm:
   balanced selector; staircases and adaptive procedures live here
 - [[Training and Online Analysis|Training-and-Online-Analysis]] — staircases,
   performance plots, and the psychophysics classes in depth
-- [[Building a Box GUI|Building-a-Box-GUI]] — write your own
+- [[Building a Behavior GUI|Building-a-Behavior-GUI]] — write your own
 - [Two_AFC_Walkthrough.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Two_AFC_Walkthrough.md)
   — the reference version of this page, including the encoding rationale
