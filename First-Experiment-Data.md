@@ -39,7 +39,7 @@ measure — and reaction times shortening as flashes get longer.
 Each element of `Data` is one trial, in **presentation order** — the array
 index is chronological. Alongside the runtime's bookkeeping (`TrialIndex`,
 `computerTimestamp`, `isTest`) each record carries every readable parameter
-at trial end: the read-backs the box GUI wrote (`RespCode`, `RT_ms`,
+at trial end: the read-backs the behavior GUI wrote (`RespCode`, `RT_ms`,
 `InTrial`) and the dispatched values (`FlashDur`, `TrialType`, the drawn
 `ITI`, ...).
 
@@ -80,8 +80,8 @@ GUI, a live session, and decoded data. Four directions:
   [worked detection example](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
   adds a custom trial selector and online psychometrics, with a simulated
   observer standing in for you.
-- **Your own GUI** — [[Building a Box GUI|Building-a-Box-GUI]] and the
-  [[component parts list|Box-GUI-Components]].
+- **Your own GUI** — [[Building a Behavior GUI|Building-a-Behavior-GUI]] and the
+  [[component parts list|Behavior-GUI-Components]].
 - **Real hardware** — [[Designing Protocols|Designing-Protocols]] for
   protocols against a TDT rig, and [[Stimuli and Calibration|Stimuli-and-Calibration]]
   for making the stimulus a calibrated sound instead of a lamp.

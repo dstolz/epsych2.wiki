@@ -1,11 +1,11 @@
 # GUI Framework Internals
 
-How the `obj/+gui/` component layer works under the hood: the `gui.BoxGUI` base class lifecycle, parameter-widget binding to `hw.Parameter`, and the full component inventory. This page is for backend programmers extending the framework; the step-by-step how-to for writing a paradigm GUI is [[Building-a-Box-GUI]], and the illustrated per-component catalogue is [[Box GUI Components|Box-GUI-Components]].
+How the `obj/+gui/` component layer works under the hood: the `gui.BehaviorGUI` base class lifecycle, parameter-widget binding to `hw.Parameter`, and the full component inventory. This page is for backend programmers extending the framework; the step-by-step how-to for writing a paradigm GUI is [[Building-a-Behavior-GUI]], and the illustrated per-component catalogue is [[Behavior GUI Components|Behavior-GUI-Components]].
 
 ## Table of contents
 
-- [gui.BoxGUI: the abstract base for BoxFig GUIs](#guiboxgui-the-abstract-base-for-boxfig-guis)
-  - [The BoxFig contract](#the-boxfig-contract)
+- [gui.BehaviorGUI: the abstract base for behavior GUIs](#guibehaviorgui-the-abstract-base-for-behavior-guis)
+  - [The BehaviorGUI contract](#the-behaviorgui-contract)
   - [Constructor sequence](#constructor-sequence)
   - [Hooks and event dispatch](#hooks-and-event-dispatch)
   - [Component registry and teardown](#component-registry-and-teardown)
@@ -14,17 +14,17 @@ How the `obj/+gui/` component layer works under the hood: the `gui.BoxGUI` base 
 - [How parameter widgets bind to hw.Parameter](#how-parameter-widgets-bind-to-hwparameter)
 - [Component inventory (obj/+gui/)](#component-inventory-objgui)
 
-## gui.BoxGUI: the abstract base for BoxFig GUIs
+## gui.BehaviorGUI: the abstract base for behavior GUIs
 
-[`obj/+gui/@BoxGUI/BoxGUI.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BoxGUI/BoxGUI.m) owns everything a paradigm GUI needs except its layout: single-instance enforcement, figure creation with position persistence, runtime event listeners, a teardown-guaranteed component registry, and automatic `gui.Parameter_Update` wiring. A subclass implements exactly one required method — `build(fig)` — and optionally overrides protected hooks.
+[`obj/+gui/@BehaviorGUI/BehaviorGUI.m`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorGUI/BehaviorGUI.m) owns everything a paradigm GUI needs except its layout: single-instance enforcement, figure creation with position persistence, runtime event listeners, a teardown-guaranteed component registry, and automatic `gui.Parameter_Update` wiring. A subclass implements exactly one required method — `build(fig)` — and optionally overrides protected hooks.
 
-### The BoxFig contract
+### The BehaviorGUI contract
 
-`epsych.RunExpt` launches the configured box GUI as `feval(FUNCS.BoxFig, RUNTIME)`: one input, no outputs, opens a window. A `BoxGUI` subclass satisfies this as long as its constructor accepts the runtime and forwards it:
+`epsych.RunExpt` launches the configured behavior GUI as `feval(FUNCS.BehaviorGUI, RUNTIME)`: one input, no outputs, opens a window. A `BehaviorGUI` subclass satisfies this as long as its constructor accepts the runtime and forwards it:
 
 ```matlab
 function obj = MyTaskGUI(RUNTIME)
-    obj@gui.BoxGUI(RUNTIME, Name='My Task');
+    obj@gui.BehaviorGUI(RUNTIME, Name='My Task');
     if nargout == 0, clear obj; end
 end
 ```
@@ -35,7 +35,7 @@ The GUI is created *after* the runtime timer starts, so parameters already carry
 
 ### Constructor sequence
 
-`obj@gui.BoxGUI(RUNTIME, ...)` accepts `Name`, `DefaultPosition`, `PreferenceTag` (defaults to the class name; keys the figure `Tag`, single-instance lookup, and `getpref`/`setpref` position group), and `Visible` (set `false` for headless tests). The sequence is:
+`obj@gui.BehaviorGUI(RUNTIME, ...)` accepts `Name`, `DefaultPosition`, `PreferenceTag` (defaults to the class name; keys the figure `Tag`, single-instance lookup, and `getpref`/`setpref` position group), and `Visible` (set `false` for headless tests). The sequence is:
 
 1. **Single-instance replacement** — an existing window with the same `PreferenceTag` has its position saved, then is fully torn down (`closeExistingInstance_`).
 2. **Parameter cache** — `obj.P = RUNTIME.all_parameters(asStruct=true, includeTriggers=true)`, a struct of `hw.Parameter` handles keyed by valid name. All name-based helpers resolve against it.
@@ -43,9 +43,9 @@ The GUI is created *after* the runtime timer starts, so parameters already carry
 4. **Figure creation** — a `uifigure` at the saved position (or `DefaultPosition`).
 5. **`build(fig)`** — the subclass lays out components.
 6. **Update-button wiring** — `wireUpdateButtons_` fills each registered `gui.Parameter_Update`'s `watchedHandles` with every registered non-trigger, non-autoCommit control, regardless of creation order.
-7. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.HELPER`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
+7. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.EVENTS`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
 
-> 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Helper`, not `RUNTIME.HELPER`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead.
+> 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Helper`, not `RUNTIME.EVENTS`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead.
 
 ### Hooks and event dispatch
 
@@ -60,25 +60,25 @@ Events route through private dispatchers (`dispatchNewTrial_`, `dispatchNewData_
 
 ### Component registry and teardown
 
-Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `controlColumn`) registers what it creates; `register(comp)` adds anything built with a native constructor (`gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure, ...). The destructor then: disables and deletes the three event listeners → deletes every registered component **in reverse order** → deletes the psych object → deletes the figure. This matters because deleting a figure alone only removes graphics — component handle objects (and their timers and listeners) would leak otherwise. A subclass normally needs no destructor; if it owns unregistered resources, it adds one and ends with `delete@gui.BoxGUI(obj)`. The figure close button routes through `closeGUI`, which saves the window position and deletes the object.
+Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `controlColumn`) registers what it creates; `register(comp)` adds anything built with a native constructor (`gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure, ...). The destructor then: disables and deletes the three event listeners → deletes every registered component **in reverse order** → deletes the psych object → deletes the figure. This matters because deleting a figure alone only removes graphics — component handle objects (and their timers and listeners) would leak otherwise. A subclass normally needs no destructor; if it owns unregistered resources, it adds one and ends with `delete@gui.BehaviorGUI(obj)`. The figure close button routes through `closeGUI`, which saves the window position and deletes the object.
 
-> ⚠️ **Deleting the figure is not teardown.** The destructor deletes the listeners, then every registered component **in reverse order**, then the psych object, then the figure — because a figure delete removes graphics only, leaving component timers and listeners alive. Anything not built by an `add*` helper must be handed to `register`, and a subclass that adds its own destructor must end with `delete@gui.BoxGUI(obj)`.
+> ⚠️ **Deleting the figure is not teardown.** The destructor deletes the listeners, then every registered component **in reverse order**, then the psych object, then the figure — because a figure delete removes graphics only, leaving component timers and listeners alive. Anything not built by an `add*` helper must be handed to `register`, and a subclass that adds its own destructor must end with `delete@gui.BehaviorGUI(obj)`.
 
 ### Statics
 
 - `classifyParameters(params)` — splits an `hw.Parameter` array into trigger-style, writable, and read-only visible groups (`isTrigger` or a `~`/`!` name prefix marks a trigger). This is how `ep_GenericGUI` auto-builds itself.
 - `getSavedFigurePosition(prefTag, default)` / `saveFigurePosition(prefTag, pos)` — position-preference helpers keyed by `PreferenceTag`.
 
-Full reference: [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md); concepts in [Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md); runnable template in [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui).
+Full reference: [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md); concepts in [Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md); runnable template in [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui).
 
 ## Reference subclass and siblings
 
-- [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default BoxFig, a ~95-line `BoxGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its own position-pref statics are thin shims onto the `BoxGUI` statics.
-- [`gui.BasicGUI`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) — a separate, *protocol-driven* prototyping GUI (not a `BoxGUI` subclass): one tab per `hw.Interface`, one panel per `hw.Module`, a `Parameter_Control` per visible writable parameter, a monitor table, and an update button when a `RUNTIME` is supplied. Useful for exercising a protocol before writing a real GUI.
+- [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default behavior GUI, a ~95-line `BehaviorGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its own position-pref statics are thin shims onto the `BehaviorGUI` statics.
+- [`gui.BasicGUI`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) — a separate, *protocol-driven* prototyping GUI (not a `BehaviorGUI` subclass): one tab per `hw.Interface`, one panel per `hw.Module`, a `Parameter_Control` per visible writable parameter, a monitor table, and an update button when a `RUNTIME` is supplied. Useful for exercising a protocol before writing a real GUI.
 
-![DetectionBoxGUI, a BoxGUI subclass in use](images/DetectionBoxGUI.png)
+![DetectionBehaviorGUI, a BehaviorGUI subclass in use](images/DetectionBehaviorGUI.png)
 
-*What the sequence above produces. `createPsych` returned a `psychophysics.Detection`, so the d′ axes and the per-level table are driven by `Psych.Helper` rather than `RUNTIME.HELPER`; the "Nothing to Update" button is a `Parameter_Update` whose `watchedHandles` were filled by `wireUpdateButtons_` after `build` returned. Source: [examples/detection_task/DetectionBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBoxGUI.m).*
+*What the sequence above produces. `createPsych` returned a `psychophysics.Detection`, so the d′ axes and the per-level table are driven by `Psych.Helper` rather than `RUNTIME.EVENTS`; the "Nothing to Update" button is a `Parameter_Update` whose `watchedHandles` were filled by `wireUpdateButtons_` after `build` returned. Source: [examples/detection_task/DetectionBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBehaviorGUI.m).*
 
 ## How parameter widgets bind to hw.Parameter
 
@@ -104,14 +104,14 @@ Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/docum
 
 ## Component inventory (obj/+gui/)
 
-Verified against the package directory. [[Box GUI Components|Box-GUI-Components]] shows most of these in use, one screenshot each.
+Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-Components]] shows most of these in use, one screenshot each.
 
 | Component | One-liner |
 |---|---|
 | `@BasicGUI` | Auto-built protocol-driven prototyping GUI (tabs per interface, controls per parameter) |
-| `@BoxGUI` | Abstract base for custom BoxFig GUIs (this page) |
+| `@BehaviorGUI` | Abstract base for custom behavior GUIs (this page) |
 | `@ElapsedTrialTimer` | Elapsed-time display driven by trial events; usable headlessly for its `ElapsedTime` alone |
-| `@FilenameValidator` | Data-filename validation UI used by session setup and box GUIs |
+| `@FilenameValidator` | Data-filename validation UI used by session setup and behavior GUIs |
 | `@Helper` | Shared GUI utilities (e.g. `timed_color_change`) |
 | `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
 | `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
@@ -136,4 +136,4 @@ Verified against the package directory. [[Box GUI Components|Box-GUI-Components]
 | `GenericTimer.m`, `MicrophonePlot.m` | Small utility timer and mic-level plot |
 | `eval_staircase_training_mode.m`, `eval_dependent_parameter_randomization.m` | Runtime evaluation helpers used by training modes |
 
-Plot-style components consume analyzers from the [[Psychophysics-Framework]]; the widgets bind to `hw.Parameter` objects from the [[Hardware-Abstraction-Layer]]. Headless validation pattern: `matlab -batch "run('tmp/smoke_test_boxgui.m')"`.
+Plot-style components consume analyzers from the [[Psychophysics-Framework]]; the widgets bind to `hw.Parameter` objects from the [[Hardware-Abstraction-Layer]]. Headless validation pattern: `matlab -batch "run('tmp/smoke_test_behaviorgui.m')"`.

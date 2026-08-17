@@ -65,7 +65,7 @@ catch ME
 end
 ```
 
-- Do **not** guard property/field access with `isprop`/`isfield` — assume they exist unless there is a specific, documented reason to check. (Framework code that must tolerate absence provides its own affordances, e.g. `gui.BoxGUI.addControl` skipping unresolvable parameter names.)
+- Do **not** guard property/field access with `isprop`/`isfield` — assume they exist unless there is a specific, documented reason to check. (Framework code that must tolerate absence provides its own affordances, e.g. `gui.BehaviorGUI.addControl` skipping unresolvable parameter names.)
 
 > ⚠️ **No `isprop`/`isfield` guards, and no blanket `try/catch`.** Assume properties and fields exist unless there is a specific, documented reason to check; use `try/catch` only for *expected* errors you actually handle, and log them with `vprintf(0,1,ME)`. Framework code that must tolerate absence provides its own affordance instead.
 
@@ -91,7 +91,7 @@ One class per `@ClassName` directory. Procedural functions are loose `.m` files 
 
 There is **no formal automated test suite**. Validation is layered:
 
-- **Smoke tests in `tmp/`** — headless scripts run as `matlab -batch "run('tmp/smoke_test_boxgui.m')"`. The directory holds ~40 of them (`smoke_test_parameter_monitor.m`, `smoke_test_teensy.m`, `smoke_test_dispatch_order.m`, ...) plus mock hardware classes (`Bpod_Mock.m`, `Intan_RHX_Mock.m`, `FakeScatterRuntime.m`). When you add or change a subsystem, add or extend a smoke test alongside it — this is the project's regression net.
+- **Smoke tests in `tmp/`** — headless scripts run as `matlab -batch "run('tmp/smoke_test_behaviorgui.m')"`. The directory holds ~40 of them (`smoke_test_parameter_monitor.m`, `smoke_test_teensy.m`, `smoke_test_dispatch_order.m`, ...) plus mock hardware classes (`Bpod_Mock.m`, `Intan_RHX_Mock.m`, `FakeScatterRuntime.m`). When you add or change a subsystem, add or extend a smoke test alongside it — this is the project's regression net.
 - **`epsych.Protocol.validate()`** — structural checks on a protocol before it reaches the runtime ([[Protocol-Internals]]).
 - **"View Trials"** in the RunExpt GUI — previews compiled trials before running ([[Running-a-Session]]).
 - **`epsych.SelfTest`** — headless pre-flight diagnostics for a configured session (9 check groups), also available from RunExpt's Help menu.
@@ -111,16 +111,16 @@ Short pointers; each target page has the full walkthrough.
 
 **A stimulus type** — subclass `stimgen.StimType` *in the stimgen repo* (`obj/stimgen/+stimgen/`); implement `update_signal()` plus the `IsMultiObj`/`CalibrationType`/`Normalization` properties; the base handles gating, normalization, and calibration. Test via `stimgen.StimPlayer`. See [[Stimgen-Integration]].
 
-**An online analysis tool** — subclass `psychophysics.Psych` in `obj/+psychophysics/`; declare a concrete `Results`, implement `recomputeResults_`; online mode subscribes to `RUNTIME.HELPER.NewData` automatically. Optionally add a GUI in `obj/+gui/`. See [[Psychophysics-Framework]].
+**An online analysis tool** — subclass `psychophysics.Psych` in `obj/+psychophysics/`; declare a concrete `Results`, implement `recomputeResults_`; online mode subscribes to `RUNTIME.EVENTS.NewData` automatically. Optionally add a GUI in `obj/+gui/`. See [[Psychophysics-Framework]].
 
 **A trial selector** — subclass `epsych.TrialSelector`; implement `initialize`, `selectNext`, `onRecompile`; set `Options.trialFunc` to the class name. See [[Trial-Selectors]].
 
-**A paradigm (experiment-specific behavior)** — use `cl/` as the pattern: a custom selector, a custom save function (see [[Data-and-Save-Functions]]), and a GUI subclassing `gui.BoxGUI` (copy `examples/customgui/ExampleBoxGUI.m`; only `build(fig)` and the event hooks are yours to write). See [[Building-a-Box-GUI]] and [[GUI-Framework-Internals]].
+**A paradigm (experiment-specific behavior)** — use `paradigms/` as the pattern: a custom selector, a custom save function (see [[Data-and-Save-Functions]]), and a GUI subclassing `gui.BehaviorGUI` (copy `examples/customgui/ExampleBehaviorGUI.m`; only `build(fig)` and the event hooks are yours to write). See [[Building-a-Behavior-GUI]] and [[GUI-Framework-Internals]].
 
 ## Ground rules recap
 
-> 🔑 **Three rules survive every other detail on this page:** messages go through `vprintf`, components talk through `epsych.Helper` events rather than polling, and an edit under `obj/stimgen/` is a commit in the *stimgen* repository with the pointer bump kept separate.
+> 🔑 **Three rules survive every other detail on this page:** messages go through `vprintf`, components talk through `epsych.EventHub` events rather than polling, and an edit under `obj/stimgen/` is a commit in the *stimgen* repository with the pointer bump kept separate.
 
 - Trust the code over stale docs; never invent an API.
 - Prefer editing existing files to creating new ones; documentation additions belong in `documentation/` and are cross-linked, not duplicated (stimgen documents itself in its own repo).
-- Keep the runtime event contract intact: components communicate through `epsych.Helper` events (`NewData`, `NewTrial`, `ModeChange`), not polling ([[Runtime-and-Events]]).
+- Keep the runtime event contract intact: components communicate through `epsych.EventHub` events (`NewData`, `NewTrial`, `ModeChange`), not polling ([[Runtime-and-Events]]).

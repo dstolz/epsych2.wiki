@@ -64,7 +64,7 @@ sw.add_parameter('RespWinDur', 1500, Unit = 'ms');
 so no two intertrial intervals are alike — without that, you could time your
 button presses instead of watching the lamp. `RespWinDelay` and `RespWinDur`
 are single-valued, so they do not add conditions; they are dispatched every
-trial and editable live from the box GUI's Session Controls panel.
+trial and editable live from the behavior GUI's Session Controls panel.
 
 The response window opens at the same fixed delay on go and catch trials
 alike. If it opened right after the flash ended, a window that opened early
@@ -101,7 +101,7 @@ The runtime refuses to start without `x_NewTrial_<BoxID>`,
 `x_ResetTrig_<BoxID>`, and `x_TrialComplete_<BoxID>`. On TDT hardware these
 are RPvds tags; on a software rig, plain trigger parameters.
 `x_TrialComplete_1` is the important one for this tutorial: **it is the one
-thing the runtime polls to know a trial ended**, and the box GUI raises it.
+thing the runtime polls to know a trial ended**, and the behavior GUI raises it.
 The `p.Value = 0` seeds matter — an unset value would make the very first
 timer tick misread the trial as already complete.
 
@@ -124,4 +124,4 @@ shows what to do when that policy is not enough.
 > RunExpt's **View Trials** — is how you check the design before a subject
 > ever sees it.
 
-Next: [[The Box GUI|First-Experiment-Box-GUI]]
+Next: [[The Behavior GUI|First-Experiment-Behavior-GUI]]

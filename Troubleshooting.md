@@ -46,7 +46,7 @@ The nine groups:
 
 Statuses: `PASS`, `FAIL` (would break a run; always carries a remedy), `WARN` (degraded but runnable), `SKIP` (precondition unmet or opt-in check not enabled), `INFO` (inventory, never counts against you).
 
-Three groups are **opt-in** (marked `[!]`) because they cause side effects: connecting every hardware interface, launching the box GUI, and cycling the live GUI state. All three are refused while a session is RUNNING; the read-only checks remain available mid-session and are exactly what you want when something behaves oddly mid-experiment.
+Three groups are **opt-in** (marked `[!]`) because they cause side effects: connecting every hardware interface, launching the behavior GUI, and cycling the live GUI state. All three are refused while a session is RUNNING; the read-only checks remain available mid-session and are exactly what you want when something behaves oddly mid-experiment.
 
 You can also run it headlessly:
 
@@ -145,7 +145,7 @@ These backends (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, `hw.NE1000`) are **under
 
 ### A parameter is not the value you set
 
-Open **Help > Parameter Debugger...** (`Ctrl+E`). It lists every parameter the loaded protocol defines — including the ones no box GUI exposes — and reads or writes any of them on demand. It polls nothing, so it is safe to leave open beside a running session.
+Open **Help > Parameter Debugger...** (`Ctrl+E`). It lists every parameter the loaded protocol defines — including the ones no behavior GUI exposes — and reads or writes any of them on demand. It polls nothing, so it is safe to leave open beside a running session.
 
 Press **Read All** (`F5`) and read the answer off the colours and the **Last Read** column:
 

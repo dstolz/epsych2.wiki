@@ -15,9 +15,9 @@ This page tours the tools an experimenter uses to train subjects and watch perfo
 
 ## How these tools stay live
 
-All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects — `psychophysics.Psych` subclasses such as `psychophysics.Staircase`, plus `psychophysics.Detection`, which implements the same `Helper` contract without inheriting from `Psych` — process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a box GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Box-GUI]] for the wiring.
+All of these components subscribe to session events rather than polling. When a trial completes, the runtime broadcasts a `NewData` event; analysis objects — `psychophysics.Psych` subclasses such as `psychophysics.Staircase`, plus `psychophysics.Detection`, which implements the same `Helper` contract without inheriting from `Psych` — process the trial and re-broadcast through their own `Helper`, and the display components listening to that refresh themselves. You wire them up once — usually in a behavior GUI's `build` method — and they update for the rest of the session with no further code. See [[Runtime-and-Events]] for the event system and [[Building-a-Behavior-GUI]] for the wiring.
 
-> 🔑 **Nothing here polls.** Every display is driven by the `NewData` event: the analysis object recomputes, re-broadcasts through its own `Helper`, and the components listening to it redraw. Wire them once in the box GUI's `build` method and they stay live for the rest of the session with no further code.
+> 🔑 **Nothing here polls.** Every display is driven by the `NewData` event: the analysis object recomputes, re-broadcasts through its own `Helper`, and the components listening to it redraw. Wire them once in the behavior GUI's `build` method and they stay live for the rest of the session with no further code.
 
 ## Staircase training: gui.StaircaseTraining
 
@@ -76,7 +76,7 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 
 ![History, Performance, and PsychPlot side by side](images/OnlineAnalysis.png)
 
-*The three trial-outcome displays after 150 trials of the [detection example](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — walked through step by step in [Detection_Task_3_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_3_BoxGUI.md) — all fed from the same session. `gui.History` is newest-first and colored by decoded response; `gui.Performance` tabulates d′ and hit rate per level; `gui.PsychPlot` draws the psychometric function those numbers describe.*
+*The three trial-outcome displays after 150 trials of the [detection example](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — walked through step by step in [Detection_Task_3_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_3_BehaviorGUI.md) — all fed from the same session. `gui.History` is newest-first and colored by decoded response; `gui.Performance` tabulates d′ and hit rate per level; `gui.PsychPlot` draws the psychometric function those numbers describe.*
 
 ## Performance and psychometric displays
 
@@ -88,7 +88,7 @@ These live in `obj/+gui/` and attach to a psychophysics object the same way:
 - **`gui.ParameterScatter`** — a generic scatter plot comparing any two per-trial parameters, with an optional third mapped to marker color. X/Y/color dropdowns can be changed at any time; `Trial Number` (chronological) is always offered; categorical (text) parameters get labeled integer positions and discrete colors. Right-click the axes for marker style, size, opacity, colormap, log axes, and grid — all selections persist across sessions per GUI.
 
 ```matlab
-% In a box GUI's build method:
+% In a behavior GUI's build method:
 obj.register(gui.Performance(obj.Psych, panelPerf));
 obj.register(gui.PsychPlot(obj.Psych, uiaxes(panelPsych)));
 obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
@@ -112,7 +112,7 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 > 🔑 **The same classes work offline.** Construct a psychophysics object (or `gui.ParameterScatter`) from a saved `DATA` array and every display recomputes a finished session after the fact — the live and post-hoc paths are the same code, so a figure made in analysis matches what the operator saw at the rig.
 
-In a `gui.BoxGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Box-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
+In a `gui.BehaviorGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Behavior-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
 
 ## A typical training progression
 
@@ -124,6 +124,6 @@ In a `gui.BoxGUI` subclass you create this object once in the `createPsych` hook
 
 - [[Running-a-Session]] — session workflow around these tools
 - [[Parameter-Files-and-Phases]] — phases and manual parameter adjustment
-- [[Building-a-Box-GUI]] — embedding these components in your task GUI
+- [[Building-a-Behavior-GUI]] — embedding these components in your task GUI
 - [[Psychophysics-Framework]] — the analysis classes in depth
 - [[Data-and-Save-Functions]] — what ends up in the saved DATA array

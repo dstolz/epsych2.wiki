@@ -26,7 +26,7 @@ Membership is many-to-many — one animal can be in several studies — **and** 
 | Array | Holds |
 |---|---|
 | `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `ImportedFrom`, `Created`, `Modified` |
-| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BoxGUI`, `Links`, `Archived`, `Created`, `Modified` |
+| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `Links`, `Archived`, `Created`, `Modified` |
 | `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified` |
 
 `Active` is the **per-project** archive flag, which is what makes retiring reversible in one click and `deleteSubject` a last resort: `setActive(s, p, false)` retires a subject from that project only, leaving it active elsewhere with its protocol memory intact.
@@ -87,7 +87,7 @@ There is no file watcher: the roster re-reads on construction, on `reload`, and 
 R = epsych.SubjectRoster;                        % the configured roster
 p = R.addProject('Tone Detection', ...
                  DefaultProtocol='D:\protocols\tone.eprot', ...
-                 BoxGUI='cl_ToneDetect_BoxGUI');
+                 BehaviorGUI='cl_ToneDetect_BehaviorGUI');
 s = R.addSubject(struct('Name','M001','Sex','Male','Species','Gerbil'));
 R.assign(s, p);
 
@@ -112,11 +112,11 @@ Applied by `assignToSession` **after** the subjects are committed:
 
 | Project field | Applied to |
 |---|---|
-| `DefaultDataPath` | `RunExpt.dfltDataPath` |
+| `DefaultDataPath` | `RunExpt.DefaultDataPath` |
 | `SavingFcn` | `RunExpt.FUNCS.SavingFcn` |
 | `TimerPeriod` | `RunExpt.FUNCS.TimerPeriod` (`NaN` inherits; read by `CreateTimer` at run start) |
 | `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
-| `BoxGUI` | `RunExpt.FUNCS.BoxFig` — `''` inherits, `BOXGUI_NONE` runs none, a name is `feval`'d at run start |
+| `BehaviorGUI` | `RunExpt.FUNCS.BehaviorGUI` — `''` inherits, `BEHAVIORGUI_NONE` runs none, a name is `feval`'d at run start |
 
 > 🔑 **Empty means inherit, and nothing is written back to the preferences.** Both invariants hold across every project-applied setting: a project that names nothing leaves the session's value alone, and a session follows its study while the rig keeps its own defaults. `RunExpt.PATHS` exists to serve the second rule.
 
@@ -148,7 +148,7 @@ Three sites, plus one rule that is easy to get wrong:
 
 > ⚠️ **A new field's default must be a correct reading of every older file.** `normalize_` fills missing fields from the template on read, so "no investigator", "no links", and "not archived" all have to mean what a roster written before those fields meant. A default that changes behaviour silently rewrites the past on first read. Keep fields additive and leave `FORMAT_VERSION` at 1 — bumping it opens every new file read-only on every rig not yet updated.
 
-**Every default must mean what a file written without the field meant.** `normalize_` fills new fields in from the template when a file lacking them is read, so no investigator, no links, and not archived all have to be correct readings of such a roster — exactly as `BoxGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
+**Every default must mean what a file written without the field meant.** `normalize_` fills new fields in from the template when a file lacking them is read, so no investigator, no links, and not archived all have to be correct readings of such a roster — exactly as `BehaviorGUI = ''` means "inherit". A default that changed behaviour would silently rewrite the past on first read.
 
 Keep new fields **additive** and `FORMAT_VERSION` at 1. A rig running a build without the field writes the file back and drops it — losing a version memory the next commit re-records, rather than losing data. Bumping the format instead opens every new file read-only on every rig not yet updated, which for a shared network roster is much the worse failure.
 
@@ -178,7 +178,7 @@ matlab -batch "cd('tmp'); smoke_test_subject_roster"
 matlab -batch "cd('tmp'); smoke_test_subject_manager"
 ```
 
-The roster test covers the file round trip (including that a `NaN` weight stays `NaN`), many-to-many membership, per-project retire, the protocol fallback chain, the rename block, two rosters writing one file concurrently, an unwritable target leaving the good file byte-identical, the `BoxID` seam, the batch commit passing self-test group D, both all-or-nothing refusals, a repeated import linking rather than duplicating, and all three `BoxGUI` states reaching `FUNCS.BoxFig`.
+The roster test covers the file round trip (including that a `NaN` weight stays `NaN`), many-to-many membership, per-project retire, the protocol fallback chain, the rename block, two rosters writing one file concurrently, an unwritable target leaving the good file byte-identical, the `BoxID` seam, the batch commit passing self-test group D, both all-or-nothing refusals, a repeated import linking rather than duplicating, and all three `BehaviorGUI` states reaching `FUNCS.BehaviorGUI`.
 
 ## See also
 

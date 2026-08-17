@@ -1,10 +1,10 @@
-# First Experiment — The Box GUI
+# First Experiment — The Behavior GUI
 
 Part 2 of [[Your First Experiment|Your-First-Experiment]].
-Example file: [FirstExperimentBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/first_experiment/FirstExperimentBoxGUI.m).
+Example file: [FirstExperimentBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/first_experiment/FirstExperimentBehaviorGUI.m).
 
-`FirstExperimentBoxGUI` is a subclass of `gui.BoxGUI`, the base class every
-custom behavior-box GUI builds on ([[Building a Box GUI|Building-a-Box-GUI]]).
+`FirstExperimentBehaviorGUI` is a subclass of `gui.BehaviorGUI`, the base class every
+custom behavior GUI builds on ([[Building a Behavior GUI|Building-a-Behavior-GUI]]).
 The base class provides the window, runtime event listeners, position memory,
 and teardown; the subclass lays out its controls in one `build(fig)` method
 and reacts to trials in a few event hooks. This one does two jobs at once:
@@ -14,7 +14,7 @@ and reacts to trials in a few event hooks. This one does two jobs at once:
   tells the runtime the trial is over, which is what the hardware does in a
   real experiment.
 
-![The tutorial box GUI showing HIT feedback](images/FirstExperimentBoxGUI_feedback.png)
+![The tutorial behavior GUI showing HIT feedback](images/FirstExperimentBehaviorGUI_feedback.png)
 
 *Just after a go trial: the RESPOND button has disarmed and the outcome —
 HIT, in the toolbox-wide outcome color — shows beneath it. The feedback stays
@@ -73,7 +73,7 @@ it.
 ## The operator panel
 
 The right column is built almost entirely from reusable
-[[box GUI components|Box-GUI-Components]]:
+[[behavior GUI components|Behavior-GUI-Components]]:
 
 - **Session Controls** — `addControl` rows for `RespWinDelay` and
   `RespWinDur`, committed together by an `addUpdateButton`. Edit them

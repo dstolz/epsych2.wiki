@@ -19,7 +19,7 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 - [What a project carries](#what-a-project-carries)
   - [Why these are on the project and not on the rig](#why-these-are-on-the-project-and-not-on-the-rig)
   - [Nothing on that tab opens blank](#nothing-on-that-tab-opens-blank)
-  - [The box GUI belongs to the project](#the-box-gui-belongs-to-the-project)
+  - [The behavior GUI belongs to the project](#the-behavior-gui-belongs-to-the-project)
   - [Links](#links)
   - [Archiving a project](#archiving-a-project)
 - [Retiring, removing, deleting](#retiring-removing-deleting)
@@ -38,7 +38,7 @@ A session needs three things per animal: a name, a box, and a protocol file. Bef
 The roster remembers instead. It holds:
 
 - **Subjects** — name, species, sex, weight, notes.
-- **Projects** — a study: its default protocol, its data path, its box GUI, and its bookkeeping.
+- **Projects** — a study: its default protocol, its data path, its behavior GUI, and its bookkeeping.
 - **Memberships** — which subject is in which project, and *what protocol it last ran there, at which version*.
 
 Membership is many-to-many on purpose: one animal can run in two studies at once, be finished in one and active in the other, and use a different protocol in each. That is why the manager shows a project list beside a subject table rather than a tree — a two-project animal would otherwise appear twice, with ambiguous checkbox state.
@@ -97,7 +97,7 @@ The path is checked when you choose it, not at the first save, so an unusable on
 2. Tick the animals running today.
 3. Press **Add Checked to Session**.
 
-Each ticked animal gets the lowest free box and the protocol it last ran, and the project's box GUI is applied to the session — so a four-box session is two clicks rather than four dialogs and four file browsers. Type a number in the **Box** column to override an assignment; leave it blank for "the lowest free one".
+Each ticked animal gets the lowest free box and the protocol it last ran, and the project's behavior GUI is applied to the session — so a four-box session is two clicks rather than four dialogs and four file browsers. Type a number in the **Box** column to override an assignment; leave it blank for "the lowest free one".
 
 The batch is validated before the session is touched at all, because a half-populated session is worse than none:
 
@@ -112,7 +112,7 @@ The distinction is intent: an animal with *no* protocol simply is not ready, whi
 
 On a clean commit the window closes and the session window comes forward — the next stop is the session, not this table. It stays open whenever there is something to read: a partial commit (so the skipped animals and their reasons are still on screen), or a batch that was refused or aborted, so you can fix the problem without reopening it.
 
-`‹All Subjects›` at the top of the project list is not a project — it shows every animal regardless of membership, and it is how you find one whose project you have forgotten.
+`‹All Projects›` at the top of the project list is not a project — it shows every animal regardless of membership, and it is how you find one whose project you have forgotten.
 
 ## Which protocol an animal gets
 
@@ -175,7 +175,7 @@ If your lab needs true rollback, revise protocols as **separate files** (`Save A
 | **Default Protocol** | The fallback for a member with nothing remembered |
 | **Data Save Path** | The root this study's data is written under, `<path>\<subject>\` |
 | **Saving Function** | Called after Stop or an error, `SavingFcn(RUNTIME)` |
-| **Box GUI** | The behavior GUI this paradigm runs — see below |
+| **Behavior GUI** | The behavior GUI this paradigm runs — see below |
 | **Timer Period** | The trial loop's callback period, 0.001–1 s |
 | **Video Recording Path** | Root for webcam recordings; falls back to the data path |
 | **Intan Recording Path** | Root for Intan RHX recordings; **no spaces**, since RHX commands cannot express them |
@@ -201,19 +201,19 @@ Every session default arrives already filled in — from the value you last used
 
 The Intan paths are refused if they contain spaces, and the saving function is tinted pale red if it does not resolve on the path or does not take `(RUNTIME)` and return nothing.
 
-### The box GUI belongs to the project
+### The behavior GUI belongs to the project
 
 A behavior GUI is part of a paradigm, for the same reasons as everything else on that tab.
 
 | Choice | What the session gets |
 |---|---|
 | `(session default)` | Untouched — whatever the session already has. The default for a new project |
-| `(none)` | No box GUI at all. The session still runs; you just get no live performance window |
+| `(none)` | No behavior GUI at all. The session still runs; you just get no live performance window |
 | a function or class name | That one, launched at run start |
 
-The dropdown is editable, and its list comes from the box GUIs other projects **in this roster** already use, plus `ep_GenericGUI` — not from a per-rig list of recent functions. So a rig that has never run a paradigm still proposes its GUI, and the dialog works with no session open. A name that does not resolve on the path is tinted but still accepted, because a lab may add its GUI to the path later.
+The dropdown is editable, and its list comes from the behavior GUIs other projects **in this roster** already use, plus `ep_GenericGUI` — not from a per-rig list of recent functions. So a rig that has never run a paradigm still proposes its GUI, and the dialog works with no session open. A name that does not resolve on the path is tinted but still accepted, because a lab may add its GUI to the path later.
 
-Only one box GUI runs per session, so committing two projects into one session leaves the last one's GUI in place. See [[Building-a-Box-GUI]] for writing one.
+Only one behavior GUI runs per session, so committing two projects into one session leaves the last one's GUI in place. See [[Building-a-Behavior-GUI]] for writing one.
 
 ### Links
 
@@ -308,12 +308,12 @@ Everything the window does is a method call, so a lab can automate the morning s
 R = epsych.SubjectRoster;                        % the configured roster
 p = R.addProject('Tone Detection', ...
                  DefaultProtocol='D:\protocols\tone.eprot', ...
-                 BoxGUI='cl_ToneDetect_BoxGUI');
+                 BehaviorGUI='cl_ToneDetect_BehaviorGUI');
 s = R.addSubject(struct('Name','M001','Sex','Male','Species','Gerbil'));
 R.assign(s, p);
 
 ids = {R.subjectsInProject(p).SubjectID};
-R.assignToSession(runExpt, ids, ProjectID=p);    % boxes, protocols, box GUI applied
+R.assignToSession(runExpt, ids, ProjectID=p);    % boxes, protocols, behavior GUI applied
 
 st = R.protocolStatus(ids, p);                   % current / outdated / differs / ...
 R.updateProtocol(ids, p);                        % record the version now on disk
@@ -326,7 +326,7 @@ R.updateProtocol(ids, p);                        % record the version now on dis
 ## See also
 
 - [[Running-a-Session]] — the session window these animals land in
-- [[Building-a-Box-GUI]] — writing the box GUI a project names
+- [[Building-a-Behavior-GUI]] — writing the behavior GUI a project names
 - [[Designing-Protocols]] — the `.eprot` files whose versions the roster tracks
 - [[Data-and-Save-Functions]] — where a session's data ends up, and why the subject name matters
 - [gui_SubjectManager.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md) — full window reference

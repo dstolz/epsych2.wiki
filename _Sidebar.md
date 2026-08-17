@@ -6,7 +6,7 @@
 
 - [[Start Here|Your-First-Experiment]]
 - [[1. The Protocol|First-Experiment-Protocol]]
-- [[2. The Box GUI|First-Experiment-Box-GUI]]
+- [[2. The Behavior GUI|First-Experiment-Behavior-GUI]]
 - [[3. Run the Session|First-Experiment-Running]]
 - [[4. Your Data|First-Experiment-Data]]
 - [[Next: a 2AFC task|Two-AFC-Task]]
@@ -22,9 +22,9 @@
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
-- [[Building a Box GUI|Building-a-Box-GUI]]
-- [[Box GUI Components|Box-GUI-Components]]
-- [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]]
+- [[Building a Behavior GUI|Building-a-Behavior-GUI]]
+- [[Behavior GUI Components|Behavior-GUI-Components]]
+- [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]]
 - [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]
 - [[Data and Save Functions|Data-and-Save-Functions]]

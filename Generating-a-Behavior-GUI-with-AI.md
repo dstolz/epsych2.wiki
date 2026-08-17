@@ -1,8 +1,8 @@
-# <img src="images/icons/box-gui.svg" width="26" height="26" alt=""> Generating a Box GUI with AI
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> Generating a Behavior GUI with AI
 
-A box GUI is one of the best things in this toolbox to hand to an AI assistant. The contract is tiny — subclass `gui.BoxGUI`, write one `build(fig)` method — the helpers are documented in one file, there are two working reference implementations in the repository, and the whole thing can be verified headlessly in about ten seconds. This page is the recipe: what context to give the model, what to ask for, what good output looks like, and how to check it before it ever runs an animal.
+A behavior GUI is one of the best things in this toolbox to hand to an AI assistant. The contract is tiny — subclass `gui.BehaviorGUI`, write one `build(fig)` method — the helpers are documented in one file, there are two working reference implementations in the repository, and the whole thing can be verified headlessly in about ten seconds. This page is the recipe: what context to give the model, what to ask for, what good output looks like, and how to check it before it ever runs an animal.
 
-This is the AI-assisted route to the same destination as [[Building a Box GUI|Building-a-Box-GUI]] — read that page first if you have not built one by hand. You still need to know what the widgets do; the model writes the layout, not the experiment.
+This is the AI-assisted route to the same destination as [[Building a Behavior GUI|Building-a-Behavior-GUI]] — read that page first if you have not built one by hand. You still need to know what the widgets do; the model writes the layout, not the experiment.
 
 > ⚠️ **The rule that makes this safe:** a generated GUI is *reviewed code that drives real hardware*. Every button on it can open a valve, deliver a shock, or start a session. Read what the model wrote, run the headless check below, then run a simulated session — before you put a subject in the box.
 
@@ -24,7 +24,7 @@ This is the AI-assisted route to the same destination as [[Building a Box GUI|Bu
 
 ## Why this works well
 
-`gui.BoxGUI` was designed with a small surface, and that surface happens to be what an AI assistant needs:
+`gui.BehaviorGUI` was designed with a small surface, and that surface happens to be what an AI assistant needs:
 
 - **One required method.** Everything else — the figure, listeners, teardown, position persistence, update-button wiring — is the base class's job. The model cannot get those wrong because it does not write them.
 - **Wrong guesses fail loudly but harmlessly.** `addControl`/`addButton`/`addMonitor` skip parameter names that do not resolve, so a hallucinated `ToneLevl` produces a missing widget and a debug-level log line, not a crash and not a wrong value written to hardware.
@@ -37,9 +37,9 @@ The single biggest determinant of output quality is what the model reads before 
 
 | Path | What it supplies |
 |---|---|
-| [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md) | The API reference — every helper, every hook, every constructor option |
-| [examples/customgui/ExampleBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBoxGUI.m) | The minimal template to imitate |
-| [examples/detection_task/DetectionBoxGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBoxGUI.m) | A worked subclass using every hook, an online analysis, and a live plot |
+| [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md) | The API reference — every helper, every hook, every constructor option |
+| [examples/customgui/ExampleBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBehaviorGUI.m) | The minimal template to imitate |
+| [examples/detection_task/DetectionBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBehaviorGUI.m) | A worked subclass using every hook, an online analysis, and a live plot |
 | [documentation/design/Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md) | The surrounding concepts — parameters, events, layout strategy |
 | [CLAUDE.md](https://github.com/dstolz/epsych2/blob/master/CLAUDE.md) (repo root) | House conventions: `vprintf` not `fprintf`, `arguments` blocks, naming, no compiler directives. Claude Code reads this automatically |
 | **Your protocol's parameter list** | See Step 2 — this is the one thing not already in the repo |
@@ -90,10 +90,10 @@ Four columns, and each one tells the model something it needs: `isTrigger` decid
 A good prompt names the parameters, states the layout intent, and says which hooks matter. Everything else the model should get from the reference files.
 
 ````text
-Write a gui.BoxGUI subclass named ToneDetectBoxGUI for my tone-detection
-protocol. Read documentation/gui/gui_BoxGUI.md for the API,
-examples/customgui/ExampleBoxGUI.m for the template, and
-examples/detection_task/DetectionBoxGUI.m for a worked example with hooks.
+Write a gui.BehaviorGUI subclass named ToneDetectBehaviorGUI for my tone-detection
+protocol. Read documentation/gui/gui_BehaviorGUI.md for the API,
+examples/customgui/ExampleBehaviorGUI.m for the template, and
+examples/detection_task/DetectionBehaviorGUI.m for a worked example with hooks.
 Follow the conventions in CLAUDE.md.
 
 The protocol's parameters:
@@ -119,18 +119,18 @@ tally. Do not write a destructor.
 
 Things worth stating explicitly, because the default is otherwise:
 
-- **"Do not write a destructor."** Left to itself a model will often add one out of habit. The registry already handles teardown, and a hand-written destructor that forgets `delete@gui.BoxGUI(obj)` leaks listeners.
+- **"Do not write a destructor."** Left to itself a model will often add one out of habit. The registry already handles teardown, and a hand-written destructor that forgets `delete@gui.BehaviorGUI(obj)` leaks listeners.
 - **"Do not create the figure yourself."** The base class owns the `uifigure`; `build` receives it.
 - **The hooks you actually want.** Asking for all six when you need two produces empty stubs.
-- **Which plots.** `gui.PsychPlot` needs a classic `axes`, not a `uiaxes` — say so, or point at `DetectionBoxGUI`, which comments the reason.
+- **Which plots.** `gui.PsychPlot` needs a classic `axes`, not a `uiaxes` — say so, or point at `DetectionBehaviorGUI`, which comments the reason.
 
 ## Step 4 — What good output looks like
 
 This is real output for the prompt above, and it passes every check in the next section:
 
 ```matlab
-classdef ToneDetectBoxGUI < gui.BoxGUI
-    % ToneDetectBoxGUI  Box GUI for the tone-detection protocol.
+classdef ToneDetectBehaviorGUI < gui.BehaviorGUI
+    % ToneDetectBehaviorGUI  Behavior GUI for the tone-detection protocol.
 
     properties (SetAccess = private)
         TrialLabel matlab.ui.control.Label
@@ -138,8 +138,8 @@ classdef ToneDetectBoxGUI < gui.BoxGUI
     end
 
     methods
-        function obj = ToneDetectBoxGUI(RUNTIME)
-            obj@gui.BoxGUI(RUNTIME, Name = 'Tone Detection', ...
+        function obj = ToneDetectBehaviorGUI(RUNTIME)
+            obj@gui.BehaviorGUI(RUNTIME, Name = 'Tone Detection', ...
                 DefaultPosition = [100 100 1000 620]);
             if nargout == 0, clear obj; end
         end
@@ -194,20 +194,20 @@ classdef ToneDetectBoxGUI < gui.BoxGUI
 end
 ```
 
-Note the `isfield` guard in `createPsych` — the pre-flight self-test opens every box GUI against a runtime with **no** parameters, and `obj.P.ToneLevel` would error there. The helper methods need no such guard; only code that touches `obj.P` directly does.
+Note the `isfield` guard in `createPsych` — the pre-flight self-test opens every behavior GUI against a runtime with **no** parameters, and `obj.P.ToneLevel` would error there. The helper methods need no such guard; only code that touches `obj.P` directly does.
 
 ## Step 5 — Verify before it touches an animal
 
 ### The headless check
 
-Save this as `check_boxgui.m` somewhere on your path. It loads your real protocol, builds a runtime from it, constructs the GUI, broadcasts a trial's worth of events with the payloads the runtime actually sends, tears everything down, and then repeats the empty-runtime launch that the pre-flight self-test performs.
+Save this as `check_behaviorgui.m` somewhere on your path. It loads your real protocol, builds a runtime from it, constructs the GUI, broadcasts a trial's worth of events with the payloads the runtime actually sends, tears everything down, and then repeats the empty-runtime launch that the pre-flight self-test performs.
 
 ```matlab
-function check_boxgui(className, protocolFile)
-% check_boxgui(className, protocolFile)
-% Headless check for a gui.BoxGUI subclass.
+function check_behaviorgui(className, protocolFile)
+% check_behaviorgui(className, protocolFile)
+% Headless check for a gui.BehaviorGUI subclass.
 %
-%   matlab -batch "check_boxgui('MyTaskGUI','D:\protocols\MyTask.eprot')"
+%   matlab -batch "check_behaviorgui('MyTaskGUI','D:\protocols\MyTask.eprot')"
 
 global GVerbosity
 GVerbosity = 2;   % level 2 names every parameter the GUI asked for and missed
@@ -217,7 +217,7 @@ if P.needsCompile, P.compile(); end
 
 RUNTIME = epsych.Runtime;
 RUNTIME.isTest = true;
-RUNTIME.HELPER = epsych.Helper;
+RUNTIME.EVENTS = epsych.EventHub;
 RUNTIME.Interfaces = P.Interfaces;   % connects the protocol's own interfaces
 
 % Dispatch normally assigns a live Value to every parameter before the GUI
@@ -241,9 +241,9 @@ T.writeParamIdx = cell2struct(num2cell(1:numel(C.writeparams)), C.writeparams, 2
 T.DATA = RUNTIME.all_parameters(Access='Read', asStruct=true, valueOnly=true);
 T.DATA.TrialIndex = 1; T.DATA.TrialID = 1;
 
-RUNTIME.HELPER.notify('NewTrial',   epsych.TrialsData(T));
-RUNTIME.HELPER.notify('NewData',    epsych.TrialsData(T));
-RUNTIME.HELPER.notify('ModeChange', epsych.eventModeChange(hw.DeviceState.Stop));
+RUNTIME.EVENTS.notify('NewTrial',   epsych.TrialsData(T));
+RUNTIME.EVENTS.notify('NewData',    epsych.TrialsData(T));
+RUNTIME.EVENTS.notify('ModeChange', epsych.eventModeChange(hw.DeviceState.Stop));
 fprintf('PASS: event hooks ran\n');
 
 fig = g.h_figure;
@@ -254,9 +254,9 @@ assert(isempty(t) || ~any(startsWith({t.Name}, 'Parameter_Monitor_Timer')), ...
     'a monitor timer leaked');
 fprintf('PASS: teardown clean\n');
 
-% The pre-flight self-test opens the box GUI against a runtime with no
+% The pre-flight self-test opens the behavior GUI against a runtime with no
 % interfaces; nothing in build() may assume a parameter exists.
-bare = epsych.Runtime; bare.isTest = true; bare.HELPER = epsych.Helper;
+bare = epsych.Runtime; bare.isTest = true; bare.EVENTS = epsych.EventHub;
 g = feval(className, bare);
 assert(isvalid(g) && isvalid(g.h_figure), 'GUI did not open without parameters');
 delete(g);
@@ -267,13 +267,13 @@ end
 Run it — this takes seconds, and in Claude Code you can simply ask the assistant to run it and fix what it finds:
 
 ```text
-matlab -batch "check_boxgui('ToneDetectBoxGUI','D:\protocols\MyTask.eprot')"
+matlab -batch "check_behaviorgui('ToneDetectBehaviorGUI','D:\protocols\MyTask.eprot')"
 ```
 
 A clean pass looks like this:
 
 ```text
-PASS: ToneDetectBoxGUI constructed against 13 parameters
+PASS: ToneDetectBehaviorGUI constructed against 13 parameters
 PASS: event hooks ran
 PASS: teardown clean
 PASS: opens against an empty runtime
@@ -281,10 +281,10 @@ PASS: opens against an empty runtime
 
 Each line rules out a specific class of generated-code bug: construction catches layout errors and bad helper arguments, the event pass catches hooks that misread `event.Data`, teardown catches leaked timers and components, and the empty-runtime launch catches unguarded `obj.P.Whatever` in `createPsych`.
 
-The `GVerbosity = 2` at the top is the trick that catches hallucinated parameter names. Level 2 is where `gui.BoxGUI` logs skipped controls, so a typo shows up as a line naming it:
+The `GVerbosity = 2` at the top is the trick that catches hallucinated parameter names. Level 2 is where `gui.BehaviorGUI` logs skipped controls, so a typo shows up as a line naming it:
 
 ```text
-gui.BoxGUI: parameter "ToneLevl" not available; control skipped
+gui.BehaviorGUI: parameter "ToneLevl" not available; control skipped
 ```
 
 In the empty-runtime section every name is reported skipped — that is expected, and the list is a useful audit of exactly which parameters the GUI asked for.
@@ -298,7 +298,7 @@ The headless check proves the class is well-formed. It does not prove the GUI is
 1. **Launch it interactively against a software runtime.** Copy [examples/customgui/run_example.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/run_example.m), swap in your parameter names and class, and click every control. This is where you notice that a label is wrong or a column is too narrow.
 2. **Run a full simulated session.** [examples/detection_task/run_detection_session.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/run_detection_session.m) is the pattern: it stands up a runtime, dispatches real trials, and drives a simulated observer for 120 trials. Plots, tallies, and per-trial hooks only reveal their bugs under a real trial sequence.
 
-Finally, `epsych.RunExpt`'s **Help > Self Test** exercises the configured box GUI as check I6 — a free confirmation that your class survives the session's own pre-flight.
+Finally, `epsych.RunExpt`'s **Help > Self Test** exercises the configured behavior GUI as check I6 — a free confirmation that your class survives the session's own pre-flight.
 
 ## Step 6 — Iterating
 
@@ -313,11 +313,11 @@ Skim the generated file against this list before running it. These are the mista
 
 | Check | Why |
 |---|---|
-| Constructor's first line is `obj@gui.BoxGUI(RUNTIME, ...)` | The base must run before anything else touches `obj` |
-| `if nargout == 0, clear obj; end` at the end of the constructor | Keeps `feval(FUNCS.BoxFig, RUNTIME)` from dumping the object to the command window |
+| Constructor's first line is `obj@gui.BehaviorGUI(RUNTIME, ...)` | The base must run before anything else touches `obj` |
+| `if nargout == 0, clear obj; end` at the end of the constructor | Keeps `feval(FUNCS.BehaviorGUI, RUNTIME)` from dumping the object to the command window |
 | No destructor, no `closeGUI` override, no `CloseRequestFcn` | The registry handles teardown; a partial override leaks listeners and timers |
 | No `uifigure`/`figure` call in `build` | The base class owns the figure and hands it to you |
-| No `addlistener(RUNTIME.HELPER, ...)` | Use the `onNewTrial`/`onNewData`/`onModeChange` hooks; hand-rolled listeners are not torn down |
+| No `addlistener(RUNTIME.EVENTS, ...)` | Use the `onNewTrial`/`onNewData`/`onModeChange` hooks; hand-rolled listeners are not torn down |
 | Every parameter name matches the Step 2 inventory | An invented name is a control that silently never appears |
 | `obj.P.Foo` accesses in `createPsych` are guarded with `isfield` | The self-test opens the GUI against a runtime with no parameters |
 | `vprintf`, never `fprintf` | House convention; `fprintf` bypasses the session log |
@@ -349,9 +349,9 @@ Models are strong on layout and boilerplate and weak on things that live in your
 
 ## See also
 
-- [[Building a Box GUI|Building-a-Box-GUI]] — the hand-written route, and the reference for every helper mentioned here
+- [[Building a Behavior GUI|Building-a-Behavior-GUI]] — the hand-written route, and the reference for every helper mentioned here
 - [[GUI Framework Internals|GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work
 - [[Runtime and Events|Runtime-and-Events]] — the event system the hooks subscribe to
-- [[RunExpt Self-Test|RunExpt-SelfTest]] — the pre-flight that launches your box GUI against an empty runtime
-- [documentation/gui/gui_BoxGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BoxGUI.md) — full API reference (give this to the model)
+- [[RunExpt Self-Test|RunExpt-SelfTest]] — the pre-flight that launches your behavior GUI against an empty runtime
+- [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md) — full API reference (give this to the model)
 - [Claude Code documentation](https://docs.claude.com/en/docs/claude-code) — installing and running the CLI, and how `CLAUDE.md` is loaded

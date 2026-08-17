@@ -19,7 +19,7 @@ Sources: [epsych_TrialLifecycle.md](https://github.com/dstolz/epsych2/blob/maste
 
 **`RUNTIME.TRIALS(i)`** — per-subject state, built by `ep_TimerFcn_Start` from the compiled protocol ([[Protocol-Internals]]): `parameters` (`hw.Parameter` array, one per trial column), `trials` (cell matrix, rows = conditions), `writeparams`/`writeParamIdx` (writable-column mapping), `selector` (an `epsych.TrialSelector`), `TrialIndex` (completed-trial counter), `NextTrialID` (row to dispatch next), `DATA` (per-trial results), `FORCE_TRIAL` and `RECOMPILE_REQUESTED` (operator flags), `protocol` (the `epsych.Protocol` handle the safe-boundary recompile operates on), plus `Subject`, `BoxID`, `DataFilename`.
 
-**`RUNTIME.CORE(i)`** — cached handles to the three mandatory trigger parameters, resolved once by `resolveCoreParameters` using the naming pattern `x_<Trigger>_<BoxID>`: `NewTrial` (start pulse), `ResetTrig` (reset pulse), `TrialComplete` (polled each tick). Missing triggers raise an error at startup.
+**`RUNTIME.TRIGGERS(i)`** — cached handles to the three mandatory trigger parameters, resolved once by `resolveTriggerParameters` using the naming pattern `x_<Trigger>_<BoxID>`: `NewTrial` (start pulse), `ResetTrig` (reset pulse), `TrialComplete` (polled each tick). Missing triggers raise an error at startup.
 
 ## The loop
 
@@ -27,14 +27,14 @@ Sources: [epsych_TrialLifecycle.md](https://github.com/dstolz/epsych2/blob/maste
 sequenceDiagram
     participant T as PsychTimer
     participant R as ep_TimerFcn_RunTime
-    participant HW as Hardware (CORE triggers)
+    participant HW as Hardware (TRIGGERS)
     participant S as TrialSelector
-    participant H as HELPER (events)
+    participant H as EVENTS (events)
 
     Note over T: Session start: ep_TimerFcn_Start builds TRIALS,<br/>selector.selectNext picks trial #1,<br/>dispatchNextTrial programs hardware
     loop every timer tick (default 10 ms)
         T->>R: tick
-        R->>HW: read CORE(i).TrialComplete.Value
+        R->>HW: read TRIGGERS(i).TrialComplete.Value
         alt not complete and ~FORCE_TRIAL
             R-->>T: return, wait for next tick
         else trial over
@@ -50,7 +50,7 @@ sequenceDiagram
             R->>H: notify NewTrial (epsych.TrialsData)
         end
     end
-    Note over T: Stop: ep_TimerFcn_Stop sets interfaces Idle,<br/>notifies ModeChange, deletes HELPER
+    Note over T: Stop: ep_TimerFcn_Stop sets interfaces Idle,<br/>notifies ModeChange, deletes EVENTS
 ```
 
 ## Phase 1 — Session startup (`ep_TimerFcn_Start`)
@@ -63,17 +63,17 @@ Called once with `(RUNTIME, CONFIG)`. For each subject it:
 4. Resolves the final data filename (honoring the per-subject name RunExpt reserved in `RUNTIME.SessionDataFilename`).
 5. Sets `TrialIndex = 1` and asks the selector for the first `NextTrialID`.
 
-Assigning `RUNTIME.TRIALS = T` then triggers the Runtime's one-time initialization: `resolveCoreParameters(i)` and `dispatchNextTrial(i)` per subject, caching `RUNTIME.P`, and stamping `StartTime`. Later `TRIALS` writes (mid-run syncs) do not re-dispatch ([[Runtime-and-Events]]).
+Assigning `RUNTIME.TRIALS = T` then triggers the Runtime's one-time initialization: `resolveTriggerParameters(i)` and `dispatchNextTrial(i)` per subject, caching `RUNTIME.P`, and stamping `StartTime`. Later `TRIALS` writes (mid-run syncs) do not re-dispatch ([[Runtime-and-Events]]).
 
 ## Phase 2 — Dispatch (`Runtime.dispatchNextTrial`)
 
 Programs hardware for the *upcoming* trial (`TRIALS.NextTrialID`), in order:
 
-1. `CORE.ResetTrig.Trigger()` — return hardware to a known state.
+1. `TRIGGERS.ResetTrig.Trigger()` — return hardware to a known state.
 2. Select the dispatchable columns: parameters with `Access ~= 'Read'` **and** `UpdateEveryTrial == true`. Parameters with `UpdateEveryTrial = false` are set once and left alone across trials (e.g. operator-adjusted training controls).
 3. Reorder those parameters by **expression dependency** (`hw.Parameter.orderByDependencies`, cached per subject and revalidated against the parameter handles each trial): a parameter whose `Expression` reads another dispatched parameter (e.g. `RespWinDelay` referencing a randomized `StimDelay`) must be assigned after it, or it evaluates against the previous trial's value.
 4. Assign `P(j).Value = trialRow{j}` for each — setting `Value` on a hardware-backed parameter pushes it to the device immediately and runs the parameter's callback chain.
-5. `CORE.NewTrial.Trigger()` — start the trial.
+5. `TRIGGERS.NewTrial.Trigger()` — start the trial.
 6. Broadcast `NewTrial` with an `epsych.TrialsData` payload.
 
 > ⚠️ **Dispatch order is expression-dependency order, not table order.** A parameter whose `Expression` reads another dispatched parameter must be assigned after it, or it evaluates against the *previous* trial's value. `hw.Parameter.orderByDependencies` handles this — code that writes parameters itself, outside `dispatchNextTrial`, does not get it for free.
@@ -82,7 +82,7 @@ Programs hardware for the *upcoming* trial (`TRIALS.NextTrialID`), in order:
 
 ## Phase 3 — Monitoring and completion (`ep_TimerFcn_RunTime`)
 
-Each tick, per subject: read `CORE(i).TrialComplete.Value`; if low, `continue` to the next subject. `TRIALS(i).FORCE_TRIAL = true` bypasses the check for one trial (manual advance), then resets.
+Each tick, per subject: read `TRIGGERS(i).TrialComplete.Value`; if low, `continue` to the next subject. `TRIALS(i).FORCE_TRIAL = true` bypasses the check for one trial (manual advance), then resets.
 
 When the trial is over:
 
@@ -102,15 +102,15 @@ When the trial is over:
 
 ## Session stop (`ep_TimerFcn_Stop`)
 
-Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.HELPER`, and flushes the logger so the run's log is on disk by the time the operator goes looking for it. The recovery `.mat` stays on disk; consolidating and writing the final data file is the job of the configured save function (default `ep_SaveDataFcn`), invoked by RunExpt after the run — see [[Data-and-Save-Functions]].
+Sets all interfaces to `hw.DeviceState.Idle`, broadcasts `ModeChange(Idle)`, deletes `RUNTIME.EVENTS`, and flushes the logger so the run's log is on disk by the time the operator goes looking for it. The recovery `.mat` stays on disk; consolidating and writing the final data file is the job of the configured save function (default `ep_SaveDataFcn`), invoked by RunExpt after the run — see [[Data-and-Save-Functions]].
 
 ## Where paradigm code hooks in
 
 | Hook | Mechanism | Page |
 |---|---|---|
 | Trial selection | Subclass `epsych.TrialSelector` (`initialize`, `selectNext`, `onRecompile`, optional `onComplete`); name it in `Protocol.Options.trialFunc` | [[Trial-Selectors]] |
-| React to trials/data/mode | Listen to `NewTrial` / `NewData` / `ModeChange` on `RUNTIME.HELPER` | [[Runtime-and-Events]] |
-| Custom experiment GUI | Subclass `gui.BoxGUI`; gets `onNewTrial`/`onNewData`/`onModeChange` hooks and teardown for free | [[Building-a-Box-GUI]] |
+| React to trials/data/mode | Listen to `NewTrial` / `NewData` / `ModeChange` on `RUNTIME.EVENTS` | [[Runtime-and-Events]] |
+| Custom experiment GUI | Subclass `gui.BehaviorGUI`; gets `onNewTrial`/`onNewData`/`onModeChange` hooks and teardown for free | [[Building-a-Behavior-GUI]] |
 | Data persistence | Custom save function set in RunExpt's Customize dialog (`FUNCS.SavingFcn`) | [[Data-and-Save-Functions]] |
 | Replace the loop itself | Substitute `FUNCS.TIMERfcn.Start/RunTime/Stop/Error` with your own functions | [[Runtime-and-Events]] |
 | Per-parameter behavior | `hw.Parameter` expressions, `UpdateEveryTrial`, callback chain | [[Hardware-Abstraction-Layer]] |

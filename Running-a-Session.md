@@ -47,7 +47,7 @@ Only one RunExpt window exists at a time — calling it again brings the existin
 
 1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
 2. Click the **Subjects** toolbar button (**Subjects → Subjects & Projects...**, `Ctrl+B`) to open the [[subject manager|Subjects-and-Projects]].
-3. Pick a project, tick the animals running today, and press **Add Checked to Session**. Each one gets a free box and the protocol it last ran; the project's box GUI is applied at the same time. For an animal that is not in the roster yet, use **New Subject...** in the same window — it opens the usual subject dialog and files the animal into the selected project.
+3. Pick a project, tick the animals running today, and press **Add Checked to Session**. Each one gets a free box and the protocol it last ran; the project's behavior GUI is applied at the same time. For an animal that is not in the roster yet, use **New Subject...** in the same window — it opens the usual subject dialog and files the animal into the selected project.
 4. Right-click a subject row and choose **View Trials** to preview the compiled trial list before anything runs.
 
 Duplicate names are rejected, and so is a box another subject already holds. `epsych.RunExpt.AddSubject` remains as the programmatic path for a script that builds a session directly.
@@ -88,7 +88,7 @@ A saved config captures the subject list and protocol associations, the configur
 
 > 🔑 **Run the Self-Test before the first session on a new or edited protocol.** It moves failure discovery to before you press **Run** — a missing `x_NewTrial_<BoxID>` trigger, an unwritable data path, or a stale protocol is found in seconds instead of aborting a session with an animal in the box.
 
-Each check reports `PASS` / `FAIL` / `WARN` / `SKIP` / `INFO`; every failure carries a **What to do** remedy. Three invasive groups (connect hardware, launch the Box GUI, cycle GUI state) are opt-in, marked `[!]`, and refused while a session is running. **Copy Report** / **Save Report...** produce a shareable plain-text report, and every run is fully logged under `.error_logs/`.
+Each check reports `PASS` / `FAIL` / `WARN` / `SKIP` / `INFO`; every failure carries a **What to do** remedy. Three invasive groups (connect hardware, launch the Behavior GUI, cycle GUI state) are opt-in, marked `[!]`, and refused while a session is running. **Copy Report** / **Save Report...** produce a shareable plain-text report, and every run is fully logged under `.error_logs/`.
 
 The engine also runs headlessly:
 
@@ -102,15 +102,15 @@ Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com
 
 ## The Parameter Debugger
 
-**Help → Parameter Debugger...** (`Ctrl+E`) lists every parameter the loaded protocol defines — including the ones no box GUI exposes — in one table you can read and write by hand. It answers the question a box GUI cannot: *is the hardware actually holding what I think it is?*
+**Help → Parameter Debugger...** (`Ctrl+E`) lists every parameter the loaded protocol defines — including the ones no behavior GUI exposes — in one table you can read and write by hand. It answers the question a behavior GUI cannot: *is the hardware actually holding what I think it is?*
 
 ![The Parameter Debugger over a detection protocol](images/components/ParameterDebugger.png)
 
 *A detection protocol's thirteen parameters after **Read All** — every Value cell green, because every read came back. The trigger rows have no value to show; the legend along the bottom decodes the tints, and the count on the right (`1 of 1 interface(s) live`) says the backend really was connected.*
 
-**It never polls.** A read happens only when you ask for one — **Read All** (`F5`), **Read Selected** (`Ctrl+Enter`), or a double-click on a parameter's name. That is what makes it safe to leave open beside a running experiment: it adds no hardware traffic of its own. When you want a value that updates itself, use the polling monitor in your box GUI instead ([[Box-GUI-Components]]).
+**It never polls.** A read happens only when you ask for one — **Read All** (`F5`), **Read Selected** (`Ctrl+Enter`), or a double-click on a parameter's name. That is what makes it safe to leave open beside a running experiment: it adds no hardware traffic of its own. When you want a value that updates itself, use the polling monitor in your behavior GUI instead ([[Behavior-GUI-Components]]).
 
-> 🔑 **The debugger never polls, so it is safe to leave open during a run.** Every read is one you asked for — **Read All** (`F5`), **Read Selected**, or a double-click. Nothing here adds hardware traffic on its own; for a value that updates itself use a polling monitor in the box GUI instead.
+> 🔑 **The debugger never polls, so it is safe to leave open during a run.** Every read is one you asked for — **Read All** (`F5`), **Read Selected**, or a double-click. Nothing here adds hardware traffic on its own; for a value that updates itself use a polling monitor in the behavior GUI instead.
 
 **Colour on the Value cell is the read report:**
 
@@ -125,7 +125,7 @@ Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com
 
 Amber is not an error: clamping to `Min`/`Max`, an `Expression`, and a coarse hardware quantiser all legitimately change a written value, and the note column shows both numbers (`wrote 5.4, read 5`). Uncoloured matters just as much — a row nobody has asked about never looks like one that came back empty.
 
-To write, type into the **Value** cell; every write is followed immediately by a read-back, because on live hardware that is the only proof it landed. Numeric text is checked against a numeric-literal pattern before it is evaluated, so a cell pointed at live hardware cannot run arbitrary code. Triggers are fired with **Fire Trigger** rather than by typing.
+To write, type into the **Value** cell; every write is followed immediately by a read-back, because on live hardware that is the only proof it landed. A **write-only** parameter has no read-back to offer, so the cell shows the value after `Min`/`Max` clamping — what was stored, not what the device confirmed — and the note says so. Numeric text is checked against a numeric-literal pattern before it is evaluated, so a cell pointed at live hardware cannot run arbitrary code; the result is checked too, since `1e999` and `(-1)^0.5` are digits alone but not a number any backend can take. Triggers are fired with **Fire Trigger** rather than by typing.
 
 Two things to know when a value looks wrong:
 
@@ -143,7 +143,7 @@ The window works before a run as well as during one — the **Source** dropdown 
 - **Run** starts the experiment in Record mode.
 - **Preview** is a dry run — the session executes identically but data are marked as a test. Preview never records video.
 
-Clicking either one: raises MATLAB process priority to reduce timing jitter, resets the runtime, validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` and journal per subject, starts the trial timer (default period 0.01 s, configurable in **Customize**), sets the hardware mode, and launches the Box GUI if one is configured (see [[Building-a-Box-GUI]]).
+Clicking either one: raises MATLAB process priority to reduce timing jitter, resets the runtime, validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` and journal per subject, starts the trial timer (default period 0.01 s, configurable in **Customize**), sets the hardware mode, and launches the Behavior GUI if one is configured (see [[Building-a-Behavior-GUI]]).
 
 ### Program states
 
@@ -172,9 +172,9 @@ After **Stop** (or on error), click the **Save Data** toolbar button. The defaul
 
 Settings are split by **what owns them**. **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button) holds what describes *this machine*; values persist in MATLAB preferences and travel with `.ecfg` files. Key settings: **Saving Function** (`ep_SaveDataFcn`), **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (which shared `.esub` roster this rig reads), **Data Path**, **Config Browser Root**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) and **Error Log Viewer** (`notepad.exe` on Windows), and **Timer Period**. The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
 
-Everything a *paradigm* decides — the box GUI, the saving function, the timer period, the data path, the video and Intan roots — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no box GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Box-GUI]].
+Everything a *paradigm* decides — the behavior GUI, the saving function, the timer period, the data path, the video and Intan roots — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no behavior GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Behavior-GUI]].
 
-> 🔑 **Settings are split by who owns them: the rig or the paradigm.** **Customize** describes *this machine* (data path, log path, roster file, config root) and persists in MATLAB preferences. The **project** carries what the *paradigm* decides (box GUI, saving function, timer period, data path, video and Intan roots) and applies it when that project's animals are committed — so a rig alternating between paradigms gets the right settings from the animals it is running. Nothing a project applies is written back to the rig's preferences.
+> 🔑 **Settings are split by who owns them: the rig or the paradigm.** **Customize** describes *this machine* (data path, log path, roster file, config root) and persists in MATLAB preferences. The **project** carries what the *paradigm* decides (behavior GUI, saving function, timer period, data path, video and Intan roots) and applies it when that project's animals are committed — so a rig alternating between paradigms gets the right settings from the animals it is running. Nothing a project applies is written back to the rig's preferences.
 
 Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...**, the batch video converter, and the commutator GUI.
 
@@ -185,7 +185,7 @@ Video recording (the **Record video** toolbar toggle) and the live webcam view a
 - **Customize** — Customize... (all settings above).
 - **Utilities** — the standalone tools, launched from the session window instead of the command line: Protocol Designer... (`Ctrl+P`), Teensy Trial Designer..., a **StimGen** submenu (Stimulus Player..., Stimulus Inspector..., Calibration GUI... — see [[Stimuli-and-Calibration]]), Commutator GUI (`Ctrl+G`), and a **Video** submenu (Webcam Recorder Setup... `Ctrl+W`, Live Webcam View (No Recording), Batch Video Converter...). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session.
 - **View** — Always On Top (also the pushpin toolbar toggle) and Version Info (`Ctrl+I`), which names the toolbox version, the git commit, and the worktree when the session is running from one.
-- **Help** — Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Parameter Debugger... (`Ctrl+E`), Assign RUNTIME to Command Window, Verbosity..., and links to the repository, the documentation, and the commit-history overview.
+- **Help** — Open Current Error Log, Open Current Error Log (External Viewer), Run Self-Test... (`Ctrl+D`), Parameter Debugger... (`Ctrl+E`), Assign RUNTIME to Command Window, Verbosity..., an **Example Experiments** submenu opening the [[Your-First-Experiment]] and [[Two-AFC-Task]] walkthroughs in a browser, and links to the repository, the documentation, and the commit-history overview.
 
 Keyboard: `Ctrl+0`–`Ctrl+4` set message verbosity; menu accelerators are shown next to each item.
 

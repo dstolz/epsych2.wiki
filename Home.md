@@ -1,6 +1,6 @@
 ![EPsych2 — design, run, and analyze behavioral experiments in MATLAB](images/banner.svg)
 
-**EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior-box GUIs, and new hardware backends all plug into a stable core.
+**EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior GUIs, and new hardware backends all plug into a stable core.
 
 ```matlab
 addpath('C:\path\to\epsych2')
@@ -18,7 +18,7 @@ epsych.RunExpt            % run the session
 
 > 🔑 **You do not need hardware to learn any of this.** Every new protocol starts with an `hw.Software` backend, so protocols compile and sessions run on a laptop with nothing plugged in.
 
-> 🎓 **New to EPsych?** [[Your First Experiment|Your-First-Experiment]] is a hands-on tutorial that walks you through your first complete session — protocol, box GUI, live run, and data analysis — with **you as the subject**, pressing a RESPOND button when a lamp flashes. No hardware, about half an hour.
+> 🎓 **New to EPsych?** [[Your First Experiment|Your-First-Experiment]] is a hands-on tutorial that walks you through your first complete session — protocol, behavior GUI, live run, and data analysis — with **you as the subject**, pressing a RESPOND button when a lamp flashes. No hardware, about half an hour.
 
 This wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
 
@@ -40,9 +40,9 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
-| [[Building a Box GUI\|Building-a-Box-GUI]] | Make a custom GUI for your behavior box |
-| [[Box GUI Components\|Box-GUI-Components]] | The parts list: every reusable `gui.*` widget, what it does, and what it looks like |
-| [[Generating a Box GUI with AI\|Generating-a-Box-GUI-with-AI]] | Have Claude (or another model) draft that GUI — and verify it |
+| [[Building a Behavior GUI\|Building-a-Behavior-GUI]] | Make a custom GUI for your behavior box |
+| [[Behavior GUI Components\|Behavior-GUI-Components]] | The parts list: every reusable `gui.*` widget, what it does, and what it looks like |
+| [[Generating a Behavior GUI with AI\|Generating-a-Behavior-GUI-with-AI]] | Have Claude (or another model) draft that GUI — and verify it |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
@@ -64,7 +64,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Stimgen Integration\|Stimgen-Integration]] | The `stimgen` submodule contract and the `stimbridge` seam |
 | [[Trial Selectors\|Trial-Selectors]] | Pluggable trial selection, including closed-loop paradigms |
 | [[Psychophysics Framework\|Psychophysics-Framework]] | Online/offline analysis classes: Detection, Staircase, BestPEST, MLP |
-| [[GUI Framework Internals\|GUI-Framework-Internals]] | `gui.BoxGUI` internals and the reusable component library |
+| [[GUI Framework Internals\|GUI-Framework-Internals]] | `gui.BehaviorGUI` internals and the reusable component library |
 | [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 

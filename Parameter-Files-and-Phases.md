@@ -1,6 +1,6 @@
 # Parameter Files and Phases
 
-This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Box-GUI]].
+This page explains how operators adjust experiment parameters during and between sessions: the parameter widgets found in task GUIs (edit, monitor, staged commits), and phase files — named parameter sets that move a subject between training stages without editing the protocol. It is written for people running sessions; GUI builders should also see [[Building-a-Behavior-GUI]].
 
 ## Table of contents
 
@@ -87,7 +87,7 @@ A JSON phase file is also accepted: one object per parameter — name, value, bo
 
 Typical workflow:
 
-1. During setup, get each training stage's parameters right once, then **Save** a phase file per stage into the task's phase directory (e.g. `cl/@cl_AppetitiveDetection_GUI_B/Phases/`).
+1. During setup, get each training stage's parameters right once, then **Save** a phase file per stage into the task's phase directory (e.g. `paradigms/BehaviorGUIs/@cl_AppetitiveDetection_BehaviorGUI/Phases/`).
 2. In later sessions, pick the subject's stage from the dropdown, review the printed changes, then **Load**.
 
 Loads are logged on the runtime (`RUNTIME.Phase`) with a timestamp and source path, so the session record shows which phase was active.
@@ -99,7 +99,7 @@ ps = gui.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.eprot phase f
 ps.createGUI(parentContainer);               % dropdown + Load/Save buttons
 ```
 
-Individual controls (`addPhaseSelectDropdown`, `addLoadPhaseButton`, `addSavePhaseButton`, `addDescriptionLabel`) can be placed separately for custom layouts. In a `gui.BoxGUI` subclass, `obj.register(ps)` handles cleanup — see [[Building-a-Box-GUI]]. Full reference: [PhaseSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/PhaseSelector.md).
+Individual controls (`addPhaseSelectDropdown`, `addLoadPhaseButton`, `addSavePhaseButton`, `addDescriptionLabel`) can be placed separately for custom layouts. In a `gui.BehaviorGUI` subclass, `obj.register(ps)` handles cleanup — see [[Building-a-Behavior-GUI]]. Full reference: [PhaseSelector.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/PhaseSelector.md).
 
 ## How the pieces fit together
 
@@ -112,6 +112,6 @@ All three paths converge on the same `hw.Parameter` objects and trial table, so 
 ## See also
 
 - [[Running-a-Session]] — where parameter adjustment fits in a session
-- [[Building-a-Box-GUI]] — wiring these widgets into a custom GUI
+- [[Building-a-Behavior-GUI]] — wiring these widgets into a custom GUI
 - [[Training-and-Online-Analysis]] — staircase training and performance displays
 - [[Protocol-Internals]] — how parameters and the trial table are compiled from a protocol

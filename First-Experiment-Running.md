@@ -23,7 +23,7 @@ run_first_experiment(NumTrials=15)   % a quick taste
 ```
 
 The script loads the protocol (building it first if the `.eprot` does not
-exist yet), connects the software interface, opens the box GUI, and starts
+exist yet), connects the software interface, opens the behavior GUI, and starts
 the session timer. Then it returns — the session runs in the background,
 exactly as it does under RunExpt. **Fix your eyes on the lamp** and press
 RESPOND when it flashes; let catch trials pass. The session stops itself at
@@ -53,8 +53,8 @@ then the daily loop.
 4. **New Project...** — name it (say, `FirstExperiment`). On the **Session
    Defaults** tab set:
    - **Default Protocol** → the `FirstExperiment.eprot` you just created;
-   - **Box GUI** → `FirstExperimentBoxGUI`.
-   The box GUI is a property of the project, so it reaches the session
+   - **Behavior GUI** → `FirstExperimentBehaviorGUI`.
+   The behavior GUI is a property of the project, so it reaches the session
    automatically with the project's subjects.
 5. **New Subject...** — add yourself (any name; BoxID 1). The subject joins
    the selected project.
@@ -70,7 +70,7 @@ then the daily loop.
 8. Press **Run** (or **Preview** for a dry run — the session executes
    identically but every record is flagged as test data). RunExpt compiles
    the protocol, connects the interface, starts the trial timer, and launches
-   the box GUI. The header goes green: **Mode: Record**.
+   the behavior GUI. The header goes green: **Mode: Record**.
 9. Do the task. Watch the Session Performance panel fill in as you go.
 10. Press **Stop** when you have had enough, then **Save Data** on the
     toolbar. The default saving function asks where to put the session
@@ -84,13 +84,13 @@ then the daily loop.
 > ⚠️ **The GUI class must be on the MATLAB path** (`addpath` above) when the
 > session starts, or RunExpt reports that the behavior GUI failed to launch —
 > the session still runs, but you have no way to respond. The same applies
-> on any rig that uses a custom box GUI.
+> on any rig that uses a custom behavior GUI.
 
 ## What is happening while you play
 
 Every 10 ms, the session timer asks one question: *is `x_TrialComplete_1`
 raised?* Between your trials the answer is no and nothing happens. When the
-box GUI scores your response and raises the flag, that tick collects every
+behavior GUI scores your response and raises the flag, that tick collects every
 readable parameter — your `RespCode`, your reaction time, the trial's
 `FlashDur` — into a DATA record, appends it to a crash-safe journal on disk,
 broadcasts `NewData` (which updates the performance panel), picks the next

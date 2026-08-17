@@ -1,8 +1,8 @@
-# <img src="images/icons/box-gui.svg" width="26" height="26" alt=""> Box GUI Components
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> Behavior GUI Components
 
-A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui) — the widgets you assemble a behavior-box GUI from. Each entry says what the component is *for*, how it is *wired* (what it listens to, what it polls, where it stores state), and shows the component on its own so you can recognize it in a crowded window.
+A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui) — the widgets you assemble a behavior GUI from. Each entry says what the component is *for*, how it is *wired* (what it listens to, what it polls, where it stores state), and shows the component on its own so you can recognize it in a crowded window.
 
-This is the parts list. [[Building-a-Box-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
+This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
 
 > Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up.
 
@@ -33,13 +33,13 @@ This is the parts list. [[Building-a-Box-GUI]] is the assembly instruction; [[GU
   - [gui.PhaseSelector](#guiphaseselector)
   - [gui.StaircaseTraining](#guistaircasetraining)
   - [gui.SyringePump](#guisyringepump)
-- [The gui.BoxGUI helpers themselves](#the-guiboxgui-helpers-themselves)
+- [The gui.BehaviorGUI helpers themselves](#the-guibehaviorgui-helpers-themselves)
 - [Also in the package](#also-in-the-package)
 - [See also](#see-also)
 
 ## Two ways to add a component
 
-Inside a `gui.BoxGUI` subclass's `build(fig)`, most components have a helper that constructs *and* registers them:
+Inside a `gui.BehaviorGUI` subclass's `build(fig)`, most components have a helper that constructs *and* registers them:
 
 ```matlab
 obj.addControl(col, 'ToneFreq', Text='Tone Frequency (Hz)');   % helper
@@ -58,7 +58,7 @@ Forgetting `register` does not break the display — it leaks the listener and a
 ### Conventions the components share
 
 - **Data sources are polymorphic.** Display components accept an `epsych.Runtime`, a `psychophysics` object, or a plain per-trial `DATA` struct array. The last form is what makes them usable offline, on a saved session file, with no runtime at all.
-- **Preferences are keyed by `PreferenceTag`.** Column selections, sort order, chosen metrics, trial windows, and window positions persist across sessions via `getpref`/`setpref`. The default key is the hosting figure's `Tag` — which for a `gui.BoxGUI` subclass is that GUI's own `PreferenceTag`, so two different box GUIs remember their settings separately without you doing anything.
+- **Preferences are keyed by `PreferenceTag`.** Column selections, sort order, chosen metrics, trial windows, and window positions persist across sessions via `getpref`/`setpref`. The default key is the hosting figure's `Tag` — which for a `gui.BehaviorGUI` subclass is that GUI's own `PreferenceTag`, so two different behavior GUIs remember their settings separately without you doing anything.
 - **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
 - **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
 
@@ -113,7 +113,7 @@ Reference: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/
 
 **Implementation.** It watches the `ValueUpdated` flag of every handle in `watchedHandles`. On click it writes the staged values into `RUNTIME.TRIALS.trials` through `writeParamIdx`, so new values apply from the next trial rather than mid-trial. Two modifiers: **Ctrl+Shift+Alt-click** additionally writes `P.Value` immediately, and **Ctrl-click** turns the button into **Reset Parameters** and discards the staged edits.
 
-Inside a `gui.BoxGUI` you never fill `watchedHandles` yourself — the base class wires every registered non-trigger, non-`autoCommit` control into it after `build` returns, regardless of the order you created things in.
+Inside a `gui.BehaviorGUI` you never fill `watchedHandles` yourself — the base class wires every registered non-trigger, non-`autoCommit` control into it after `build` returns, regardless of the order you created things in.
 
 ```matlab
 obj.addUpdateButton(col);   % that is the whole integration
@@ -135,13 +135,13 @@ Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/d
 
 ![gui.Parameter_Monitor in graphical mode](images/components/Parameter_Monitor_Graphical.png)
 
-*`type='graphical'`: the boolean `InTrial` renders as a lamp, numerics as value labels with their units. This is the compact form for a corner of a box GUI.*
+*`type='graphical'`: the boolean `InTrial` renders as a lamp, numerics as value labels with their units. This is the compact form for a corner of a behavior GUI.*
 
 **Purpose.** The read side. Show live parameter values without the operator being able to change them.
 
 **Implementation.** A MATLAB timer polls the parameters every `pollPeriod` seconds and renders them as a sortable `uitable`, a lamp/label/gauge dashboard (`graphical`), or a plain text block. Hidden parameters are skipped by the poll entirely, so an invisible parameter costs nothing. Changed values can flash a highlight (`HighlightOnChange`), and per-parameter colors and styles can be set through `Colors`/`Styles`.
 
-The monitor deletes itself when its container is destroyed, and `gui.BoxGUI` additionally stops registered monitors' polling on `ModeChange` → `Stop`, so a finished session does not leave a timer hitting dead hardware.
+The monitor deletes itself when its container is destroyed, and `gui.BehaviorGUI` additionally stops registered monitors' polling on `ModeChange` → `Stop`, so a finished session does not leave a timer hitting dead hardware.
 
 ```matlab
 obj.addMonitor(pnl, {'InTrial','RespCode'}, pollPeriod=0.5);
@@ -220,7 +220,7 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 *Recording. Idle is grey, Preview blue, Stop red.*
 
-**Purpose.** Whether the rig is actually recording. Worth its space on every box GUI — "the session was running but nothing saved" is the failure this prevents.
+**Purpose.** Whether the rig is actually recording. Worth its space on every behavior GUI — "the session was running but nothing saved" is the failure this prevents.
 
 **Implementation.** A `uilamp` plus a `uilabel` driven by a `ModeChange` listener (`attachRuntime`) or set directly with `setState(hw.DeviceState.Record)`. Colors and labels come from one static table keyed by `hw.DeviceState`.
 
@@ -234,7 +234,7 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 *Message plus next step. Green for information, red for anything that reads like an error.*
 
-**Purpose.** A footer that says what just happened and what to do next. `epsych.RunExpt` and `epsych.ProtocolDesigner` both use it; your box GUI can too.
+**Purpose.** A footer that says what just happened and what to do next. `epsych.RunExpt` and `epsych.ProtocolDesigner` both use it; your behavior GUI can too.
 
 **Implementation.** `setStatus(message)` or `setStatus(message, nextStep)`. The color scheme is chosen by matching the text against `ErrorPatterns` — a public cell array of substrings (`'error'`, `'failed'`, `'not found'`, …) that you extend with your own domain terms rather than passing a severity flag. Double-clicking the label copies its text to the clipboard, which is what makes "paste me the error" work over the phone. It chains onto any existing `WindowButtonDownFcn`, so it does not steal the figure's mouse handling.
 
@@ -246,9 +246,9 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 ![gui.FilenameValidator](images/components/FilenameValidator.png)
 
-*The data filename, editable in the box GUI. The blue fill means this is a Preview run — nothing will be saved.*
+*The data filename, editable in the behavior GUI. The blue fill means this is a Preview run — nothing will be saved.*
 
-**Purpose.** Let the operator correct the data filename from the box GUI, at the rig, instead of restarting the session.
+**Purpose.** Let the operator correct the data filename from the behavior GUI, at the rig, instead of restarting the session.
 
 **Implementation.** An edit field bound to the runtime's data filename. On commit it enforces a `.mat` extension, rejects invalid filename characters, and warns before overwriting an existing file — reverting to the previous value if you decline. When `RUNTIME.isTest` is true it paints itself the same light blue as RunExpt's preview mode, so a preview filename cannot be mistaken for a live save target.
 
@@ -385,7 +385,7 @@ obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 
 **Purpose.** For adaptive paradigms this replaces the psychometric plot — it shows the track the algorithm actually walked and the threshold it settled on.
 
-**Implementation.** Not in `+gui` at all: the analysis object draws itself. Construct with `Plot=true` and an axes, or call `Plot(ax)` later. Online it follows `RUNTIME.HELPER`; offline it takes a `DATA` struct array and computes immediately. It adopts `gui.PopOut`, so the operator can throw the track onto a second monitor. Reversals are detected on stimulus trials only, and `ConvertToDecibels` transforms the tracked value for display.
+**Implementation.** Not in `+gui` at all: the analysis object draws itself. Construct with `Plot=true` and an axes, or call `Plot(ax)` later. Online it follows `RUNTIME.EVENTS`; offline it takes a `DATA` struct array and computes immediately. It adopts `gui.PopOut`, so the operator can throw the track onto a second monitor. Reversals are detected on stimulus trials only, and `ConvertToDecibels` transforms the tracked value for display.
 
 ```matlab
 psychophysics.Staircase(obj.RUNTIME, obj.P.Depth, Plot=true, PlotAxes=ax);
@@ -444,15 +444,15 @@ Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/
 
 *Over a connected pump: dispensed volume and pump status on top, the port row, the three settings, and the manual buttons. Every one of those parts can be hidden individually.*
 
-**Purpose.** Hands-on control of the reward pump from the box GUI — how much it has dispensed, what syringe is loaded, how fast it runs, and Start / Stop / Zero for priming a line or hand-rewarding between trials. The only component here that can own a hardware connection of its own rather than borrowing the session's.
+**Purpose.** Hands-on control of the reward pump from the behavior GUI — how much it has dispensed, what syringe is loaded, how fast it runs, and Start / Stop / Zero for priming a line or hand-rewarding between trials. The only component here that can own a hardware connection of its own rather than borrowing the session's.
 
-**Implementation.** Wraps an [`hw.NE1000`](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md). Its source is polymorphic like the display components, but in an unusual direction: given an `epsych.Runtime` it adopts the first `hw.NE1000` among the protocol's interfaces, and given `[]` — or a runtime with no pump — it **constructs an offline interface of its own** and offers a port to connect on. That is what keeps a box GUI opening against a hardware-free runtime (the pre-flight self-test launches it that way), and what makes the panel usable standalone for priming a line before any session exists. A panel only deletes the interface on teardown when it created it.
+**Implementation.** Wraps an [`hw.NE1000`](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md). Its source is polymorphic like the display components, but in an unusual direction: given an `epsych.Runtime` it adopts the first `hw.NE1000` among the protocol's interfaces, and given `[]` — or a runtime with no pump — it **constructs an offline interface of its own** and offers a port to connect on. That is what keeps a behavior GUI opening against a hardware-free runtime (the pre-flight self-test launches it that way), and what makes the panel usable standalone for priming a line before any session exists. A panel only deletes the interface on teardown when it created it.
 
 Its own timer polls the volume accumulators and status at 4 Hz, through a single cached `DIS` round trip. Settings write through immediately — `p.Rate = 1.2` moves the control *and* the pump — and a write the pump refuses (a diameter change while running, a rate out of range for the syringe) tints the control and explains itself on the status line rather than throwing out of a callback.
 
 Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is only hiding: a hidden control keeps its bindings and is still settable from the right-click **Set Value** menu. And the panel puts the interface into the units it displays (`RateUnits`, µL/min by default) rather than converting into them, because the pump's command grammar allows only four digits and a decimal point — it relabels the `Rate` parameter to match, so the trial table and any monitor showing it stay honest.
 
-> ⚠️ **The pump panel changes the interface's units rather than converting into them.** `RateUnits` relabels the `Rate` parameter itself, so a protocol column writing `Rate` means those units too — which is why a units change is refused while the pump is running. It is also the one component that will construct its own hardware interface when the session has no pump, so the box GUI still opens.
+> ⚠️ **The pump panel changes the interface's units rather than converting into them.** `RateUnits` relabels the `Rate` parameter itself, so a protocol column writing `Rate` means those units too — which is why a units change is refused while the pump is running. It is also the one component that will construct its own hardware interface when the session has no pump, so the behavior GUI still opens.
 
 Preferences follow this page's rule with one twist: what the *operator* changes (layout, port, diameter, rate, direction) is remembered per `PreferenceTag`, but what a *paradigm* sets from code is not — that is the paradigm's to reassert. Which is why the options carry no defaults in the `arguments` block: an option nobody passed is *absent*, so the saved configuration can fill it in.
 
@@ -469,15 +469,15 @@ Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/do
 
 <br>
 
-## The gui.BoxGUI helpers themselves
+## The gui.BehaviorGUI helpers themselves
 
-![The gui.BoxGUI layout helpers](images/components/BoxGUI_Helpers.png)
+![The gui.BehaviorGUI layout helpers](images/components/BehaviorGUI_Helpers.png)
 
 *Everything here came from a base-class helper: `addButton` twice across the top (rotating accent colors, prefix stripped from the label), `controlColumn` + two `addControl` + `addUpdateButton` on the left, `addMonitor` on the right.*
 
 `controlColumn` is worth calling out because its output looks like a bug the first time: it is a titled panel wrapping a **scrollable, fixed-row grid**, so a column with two controls in it has empty space below them. That is deliberate — rows keep their height as you add controls, and the column scrolls instead of squashing them.
 
-See the helper table in [[Building-a-Box-GUI]] for the full signatures.
+See the helper table in [[Building-a-Behavior-GUI]] for the full signatures.
 
 <br>
 
@@ -491,7 +491,7 @@ Present and usable, but without a place in the gallery above:
 
 | Component | Note |
 |---|---|
-| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. Reads the `RUNTIME.HW`/`RUNTIME.TDT` structures, so it is TDT-session-specific rather than a general box-GUI component |
+| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. Reads the `RUNTIME.HW`/`RUNTIME.TDT` structures, so it is TDT-session-specific rather than a general behavior-GUI component |
 | `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
 | `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |
 | `gui.Triggers` | Table of TDT trigger tags with click-to-fire. Built on `RUNTIME.TDT.triggers` and the ActiveX handles — TDT only |
@@ -509,8 +509,8 @@ Present and usable, but without a place in the gallery above:
 
 ## See also
 
-- [[Building-a-Box-GUI]] — assembling these into a working GUI
-- [[Generating a Box GUI with AI|Generating-a-Box-GUI-with-AI]] — having a model draft the assembly, and checking it
+- [[Building-a-Behavior-GUI]] — assembling these into a working GUI
+- [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]] — having a model draft the assembly, and checking it
 - [[GUI-Framework-Internals]] — the registry, listeners, and lifecycle underneath
 - [[Parameter-Files-and-Phases]] — the parameter widgets in operator terms
 - [[Training-and-Online-Analysis]] — the analysis components in session terms

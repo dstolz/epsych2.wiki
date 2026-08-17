@@ -14,7 +14,7 @@ This document is a concise orientation guide for users who are new to EPsych and
   - [Session control (`epsych.RunExpt`)](#session-control-epsychrunexpt)
   - [Stimulus tools (`stimgen`)](#stimulus-tools-stimgen)
   - [Hardware layers (`obj/+hw/` and `TDTfun/`)](#hardware-layers-objhw-and-tdtfun)
-  - [Task-specific code (`cl/`)](#task-specific-code-cl)
+  - [Task-specific code (`paradigms/`)](#task-specific-code-paradigms)
   - [Utilities (`helpers/`)](#utilities-helpers)
 - [Recommended path for a new user](#recommended-path-for-a-new-user)
 - [Which document to read next](#which-document-to-read-next)
@@ -98,7 +98,7 @@ These folders handle hardware communication (TDT Synapse, TDT RPvds, Intan RHX, 
 
 > 🔑 **The protocol file records which hardware your experiment uses.** You do not pick a backend in the session GUI, so a connection problem is diagnosed in the protocol and the device — not in RunExpt.
 
-### Task-specific code (`cl/`)
+### Task-specific code (`paradigms/`)
 
 Contains specialized experiment implementations, such as the appetitive detection task, with their own GUIs and trial selection logic. New users can ignore it unless they are running one of these paradigms.
 

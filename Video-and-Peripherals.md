@@ -151,7 +151,7 @@ One `Pump` module carries the parameters:
 | `Status` | Read | The pump's live prompt (`Infusing`, `Stopped`, …) or its alarm |
 | `Start`, `Stop`, `ClearVolume` | trigger | `RUN`, `STP`, and zeroing both accumulators |
 
-A per-trial reward is then just a trigger from wherever the contingency lives — a trial selector, a box GUI hook, a `PostUpdateFcn`:
+A per-trial reward is then just a trigger from wherever the contingency lives — a trial selector, a behavior GUI hook, a `PostUpdateFcn`:
 
 ```matlab
 RUNTIME.Interfaces(k).trigger('Start');   % Rate/Volume already written by the trial table
@@ -184,7 +184,7 @@ f = uifigure(Name='Pump');
 p = gui.SyringePump([], f);       % standalone: no session, pick a port and connect
 ```
 
-Inside a custom box GUI it is one line — `obj.addSyringePump(panel)` — and it finds the session's pump itself. Given `[]`, or a session with no pump in its protocol, it constructs an offline interface instead, so the panel (and the GUI hosting it) still opens with no hardware present, and settings made while disconnected are pushed once the pump answers. That is what makes it usable for priming a line before a session exists.
+Inside a custom behavior GUI it is one line — `obj.addSyringePump(panel)` — and it finds the session's pump itself. Given `[]`, or a session with no pump in its protocol, it constructs an offline interface instead, so the panel (and the GUI hosting it) still opens with no hardware present, and settings made while disconnected are pushed once the pump answers. That is what makes it usable for priming a line before a session exists.
 
 - **The readout** is the accumulated volume for the currently selected direction, polled at 4 Hz, with the pump's status underneath — green while the motor turns, red on an alarm.
 - **The port row** lists the machine's serial ports, re-reads them on demand, and **Detect** probes each one for a pump that answers. The connect button's label follows what pressing it would do: Connect, Disconnect, or Reconnect.
@@ -240,6 +240,6 @@ Full reference: [peripherals_NanoMotorControl.md](https://github.com/dstolz/epsy
 
 - [[Running-a-Session]] — where the webcam and commutator controls live in the session GUI
 - [[Hardware-Abstraction-Layer]] — the `hw.Interface` API `hw.VlcRecorder` and `hw.NE1000` implement
-- [[Box GUI Components|Box-GUI-Components]] — `gui.SyringePump` beside the other components a box GUI is built from
+- [[Behavior GUI Components|Behavior-GUI-Components]] — `gui.SyringePump` beside the other components a behavior GUI is built from
 - [[Designing-Protocols]] — adding the pump to a protocol so its rate and volume become trial-table columns
 - [[Troubleshooting]] — the Self-Test includes VLC/camera checks for the recorder

@@ -2,7 +2,7 @@
 
 A hands-on tutorial for someone who has never run an EPsych session: you will
 build a complete Go/No-Go experiment, run it, and analyze the data it saved —
-and **you will be the subject**. The box GUI shows a stimulus lamp and a
+and **you will be the subject**. The behavior GUI shows a stimulus lamp and a
 RESPOND button; on go trials the lamp flashes for a few tens of milliseconds,
 on catch trials it stays dark. Press the button when you saw a flash, withhold
 when you did not. Every trial is scored, journaled, and saved through the same
@@ -12,9 +12,9 @@ No hardware is needed at any point. The protocol runs on `hw.Software`, the
 in-memory backend every new protocol starts with, so the whole tutorial works
 on a laptop.
 
-![The tutorial box GUI mid-session: the RESPOND button armed during a response window](images/FirstExperimentBoxGUI.png)
+![The tutorial behavior GUI mid-session: the RESPOND button armed during a response window](images/FirstExperimentBehaviorGUI.png)
 
-*The tutorial's box GUI during trial 8 of a session. The subject panel (left)
+*The tutorial's behavior GUI during trial 8 of a session. The subject panel (left)
 holds the stimulus lamp and the RESPOND button, armed here because a response
 window is open; the operator panel (right) shows the editable timing controls,
 live session performance — 5 hits in 5 go trials, d′ 3.29 — and the manual
@@ -45,7 +45,7 @@ Everything lives in
 | Step | Page | You will |
 |---|---|---|
 | 1 | [[The Protocol\|First-Experiment-Protocol]] | Build the experiment's design — conditions, timing, data fields — as an `.eprot` file |
-| 2 | [[The Box GUI\|First-Experiment-Box-GUI]] | Meet the GUI you'll respond in, and see how it stands in for the rig hardware |
+| 2 | [[The Behavior GUI\|First-Experiment-Behavior-GUI]] | Meet the GUI you'll respond in, and see how it stands in for the rig hardware |
 | 3 | [[Run the Session\|First-Experiment-Running]] | Run the experiment — the one-command way, then the real way through `epsych.RunExpt` |
 | 4 | [[Your Data\|First-Experiment-Data]] | Find the saved files and decode your own hit rate, d′, and reaction times |
 
@@ -79,7 +79,7 @@ choice, crossed conditions, and an analysis that measures your bias as well
 as your threshold. After that, the
 [worked detection-task example](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md)
 adds a custom trial selector, live psychometrics, and a simulated observer in
-place of a human. From there, [[Building a Box GUI|Building-a-Box-GUI]] and
+place of a human. From there, [[Building a Behavior GUI|Building-a-Behavior-GUI]] and
 [[Designing Protocols|Designing-Protocols]] cover building your own.
 
 Next: [[The Protocol|First-Experiment-Protocol]]

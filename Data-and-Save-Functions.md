@@ -132,7 +132,7 @@ Inside the function you have the full `RUNTIME` structure: `RUNTIME.NSubjects`, 
 
 ### Example: cl_SaveDataFcn
 
-[cl/SaveDataFcns/cl_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/cl/SaveDataFcns/cl_SaveDataFcn.m) is a working lab-customized example ([docs](https://github.com/dstolz/epsych2/blob/master/documentation/cl/cl_SaveDataFcn.md)). Beyond the default behavior it:
+[paradigms/SaveDataFcns/cl_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/paradigms/SaveDataFcns/cl_SaveDataFcn.m) is a working lab-customized example ([docs](https://github.com/dstolz/epsych2/blob/master/documentation/paradigms/cl_SaveDataFcn.md)). Beyond the default behavior it:
 
 - checks whether there is any data to save and exits quietly if not;
 - shows a modal reminder to update the lab's WATER/FOOD log (opening a Google Sheets link);

@@ -24,9 +24,9 @@ EPsych is **not a greenfield framework** with one centralized abstraction. It is
 - TDT ActiveX integration utilities
 - experiment-specific helper functions
 
-Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.Interface`, `epsych.Protocol`, the event system) is the intended extension surface; the procedural layers (`runtime/timerfcns/`, `helpers/`, `cl/`) are stable, load-bearing code that the OOP layer calls into.
+Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.Interface`, `epsych.Protocol`, the event system) is the intended extension surface; the procedural layers (`runtime/timerfcns/`, `helpers/`, `paradigms/`) are stable, load-bearing code that the OOP layer calls into.
 
-> 🔑 **Extend at the OOP layer; leave the procedural layer alone.** `hw.Interface`, `epsych.TrialSelector`, `psychophysics.Psych`, and `gui.BoxGUI` are the four intended extension points, and a new paradigm should reach the runtime through events rather than by editing `runtime/timerfcns/`. Most extension work lands in exactly one band of the layer map above.
+> 🔑 **Extend at the OOP layer; leave the procedural layer alone.** `hw.Interface`, `epsych.TrialSelector`, `psychophysics.Psych`, and `gui.BehaviorGUI` are the four intended extension points, and a new paradigm should reach the runtime through events rather than by editing `runtime/timerfcns/`. Most extension work lands in exactly one band of the layer map above.
 
 ## Repository map
 
@@ -35,17 +35,17 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 | [`obj/+epsych/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych) | Experiment framework: `RunExpt` (session GUI), `Runtime` (state container), `Protocol` / `ProtocolDesigner`, `Helper` (event broadcaster), `TrialSelector`, `BitMask`, `Subject` |
 | [`obj/PRGMSTATE.m`](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m) | Top-level session state enumeration (not in the `epsych` package) |
 | [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX` 🚧, `Teensy` 🚧, `Bpod` 🚧, `Software`, `VlcRecorder`) |
-| [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BoxGUI` base for custom experiment GUIs |
+| [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BehaviorGUI` base for custom experiment GUIs |
 | [`obj/stimgen/`](https://github.com/dstolz/epsych2/tree/master/obj/stimgen) | Stimulus generation — a **git submodule** ([dstolz/stimgen](https://github.com/dstolz/stimgen)) with no dependency on EPsych; commit changes there, not here |
 | [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter`, `LogBridge` |
 | [`obj/+eplog/`](https://github.com/dstolz/epsych2/tree/master/obj/+eplog) | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf` |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
 | [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Standalone device control outside the `hw` hierarchy: a direct syringe-pump controller (`PumpCom`; use `hw.NE1000` for protocol-managed sessions), motorized commutator (`NanoMotorControl`) |
-| [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base box GUIs (`guis/`) |
+| [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base behavior GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
 | [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
-| [`cl/`](https://github.com/dstolz/epsych2/tree/master/cl) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
+| [`paradigms/`](https://github.com/dstolz/epsych2/tree/master/paradigms) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
 | [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Protocol-authoring support; the designer itself is `epsych.ProtocolDesigner` |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
@@ -61,11 +61,11 @@ Class inheritance and runtime dependency diagrams live in [Class_Map.md](https:/
 2. `epsych.RunExpt` loads the session configuration (subjects + protocols) ([[Running-a-Session]]).
 3. On Run/Preview, protocols are validated and compiled and a fresh `epsych.Runtime` is created.
 4. The protocol's hardware interfaces are connected via the `Runtime.Interfaces` setter and stay connected across reruns within the session.
-5. A MATLAB timer starts. `ep_TimerFcn_Start` fires once — builds `RUNTIME.TRIALS`, resolves the required trigger parameters into `CORE`, and dispatches the first trial — then `ep_TimerFcn_RunTime` fires on every tick: poll `TrialComplete`, collect and append data, select the next trial, `Runtime.dispatchNextTrial`.
-6. GUIs and analysis objects react to `NewTrial` / `NewData` / `ModeChange` events on `RUNTIME.HELPER` rather than polling.
+5. A MATLAB timer starts. `ep_TimerFcn_Start` fires once — builds `RUNTIME.TRIALS`, resolves the required trigger parameters into `TRIGGERS`, and dispatches the first trial — then `ep_TimerFcn_RunTime` fires on every tick: poll `TrialComplete`, collect and append data, select the next trial, `Runtime.dispatchNextTrial`.
+6. GUIs and analysis objects react to `NewTrial` / `NewData` / `ModeChange` events on `RUNTIME.EVENTS` rather than polling.
 7. On Stop, `ep_TimerFcn_Stop` returns hardware to Idle and the configured save function persists the session data.
 
-> 🔑 **Everything downstream of the runtime is event-driven, not polled.** GUIs and analysis objects subscribe to `NewTrial` / `NewData` / `ModeChange` on `RUNTIME.HELPER`. The only real polling loop is the timer callback itself, which is core code you should not need to touch.
+> 🔑 **Everything downstream of the runtime is event-driven, not polled.** GUIs and analysis objects subscribe to `NewTrial` / `NewData` / `ModeChange` on `RUNTIME.EVENTS`. The only real polling loop is the timer callback itself, which is core code you should not need to touch.
 
 Details: [[Runtime-and-Events]] and [[Trial-Lifecycle]].
 
@@ -75,7 +75,7 @@ flowchart LR
     B --> C[epsych.Runtime<br/>state container]
     C --> D[runtime/timerfcns<br/>trial loop]
     C --> E[hw.Interface backends]
-    C --> F[epsych.Helper events]
+    C --> F[epsych.EventHub events]
     F --> G[GUIs and<br/>psychophysics analysis]
 ```
 
@@ -89,7 +89,7 @@ flowchart LR
 | Stimulus generation | The stimgen submodule (commit there, bump the pointer here); EPsych side: [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) — see [[Stimgen-Integration]] |
 | Online analysis / psychophysics | [`obj/+psychophysics/Psych.m`](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m), [`obj/+gui/@OnlinePlot/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui/@OnlinePlot) — see [[Psychophysics-Framework]] |
 | Session GUI behavior | `RunExpt` (`buildUI.m`, `UpdateGUIstate.m`), [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) — see [[GUI-Framework-Internals]] |
-| A new paradigm | Use [`cl/`](https://github.com/dstolz/epsych2/tree/master/cl) as the pattern: custom GUI + trial selector + save function that hook into events without touching core files — see [[Building-a-Box-GUI]], [[Trial-Selectors]], [[Data-and-Save-Functions]] |
+| A new paradigm | Use [`paradigms/`](https://github.com/dstolz/epsych2/tree/master/paradigms) as the pattern: custom GUI + trial selector + save function that hook into events without touching core files — see [[Building-a-Behavior-GUI]], [[Trial-Selectors]], [[Data-and-Save-Functions]] |
 | Teensy state machines 🚧 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) — see [[Teensy-Program-Model]] and [[Teensy-Trial-Designer]] |
 
 ## Conventions in five lines
@@ -110,7 +110,7 @@ Work through the developer pages in this order — each builds on the previous:
 4. [[Hardware-Abstraction-Layer]] then [[Writing-a-Hardware-Backend]] — the `hw.Interface` contract and how to add a backend.
 5. [[Stimgen-Integration]] — the submodule boundary and the `stimbridge` seam.
 6. [[Trial-Selectors]] and [[Psychophysics-Framework]] — pluggable selection and online analysis.
-7. [[GUI-Framework-Internals]] and [[Building-a-Box-GUI]] — the GUI layer and custom experiment GUIs.
+7. [[GUI-Framework-Internals]] and [[Building-a-Behavior-GUI]] — the GUI layer and custom experiment GUIs.
 8. [[Teensy-Program-Model]] 🚧 — if your rig runs the Teensy state-machine path (still under development).
 9. [[Contributing-and-Conventions]] — before you open a PR.
 

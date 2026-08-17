@@ -27,7 +27,7 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
 
 ## psychophysics.Psych: the abstract base
 
-`Psych` handles everything except the paradigm math: it accepts either a live runtime or saved data, caches the per-trial `DATA` array, normalizes excluded trials, decodes response codes and trial types, and republishes analysis updates through its own `epsych.Helper`.
+`Psych` handles everything except the paradigm math: it accepts either a live runtime or saved data, caches the per-trial `DATA` array, normalizes excluded trials, decodes response codes and trial types, and republishes analysis updates through its own `epsych.EventHub`.
 
 ### Two construction modes
 
@@ -36,7 +36,7 @@ obj = MyAnalysis(RUNTIME, ParameterObject)   % online
 obj = MyAnalysis(DATA, 'Depth')              % offline
 ```
 
-- **Online** — `source` is a Runtime-like object exposing `HELPER` (and usually `TRIALS`). The constructor attaches a listener to `RUNTIME.HELPER.NewData`; every completed trial invokes `update_data`, which copies `event.Data.DATA` into `obj.DATA`, recomputes, and forwards the event. `Parameter` must be a parameter object (an [[hw.Parameter|Hardware-Abstraction-Layer]]).
+- **Online** — `source` is a Runtime-like object exposing `EVENTS` (and usually `TRIALS`). The constructor attaches a listener to `RUNTIME.EVENTS.NewData`; every completed trial invokes `update_data`, which copies `event.Data.DATA` into `obj.DATA`, recomputes, and forwards the event. `Parameter` must be a parameter object (an [[hw.Parameter|Hardware-Abstraction-Layer]]).
 - **Offline** — `source` is a saved `DATA` struct array. No listener is attached; results are computed from the stored trials. `Parameter` may be either a parameter object or a `DATA` field-name string.
 
 The destructor removes the `NewData` listener, so deleting an online analyzer never leaves a stale runtime subscription.
@@ -64,7 +64,7 @@ Full reference: [documentation/psychophysics/psychophysics_Psych.md](https://git
 
 ## Detection: hit rate, false-alarm rate, d′
 
-`psychophysics.Detection` predates the `Psych` base and is online-only: the constructor is `Detection(RUNTIME, Parameter, targetTrialType)` and it attaches its own `RUNTIME.HELPER.NewData` listener. On each event it stores `event.Data` as `TRIALS`, decodes response codes with `epsych.BitMask.decode` into `M` (logical masks) and `N` (counts), and re-notifies through its own `Helper`.
+`psychophysics.Detection` predates the `Psych` base and is online-only: the constructor is `Detection(RUNTIME, Parameter, targetTrialType)` and it attaches its own `RUNTIME.EVENTS.NewData` listener. On each event it stores `event.Data` as `TRIALS`, decodes response codes with `epsych.BitMask.decode` into `M` (logical masks) and `N` (counts), and re-notifies through its own `Helper`.
 
 Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Rate`, `FA_Rate` (catch-trial false-alarm rate), `CR_Rate`, `DPrime`, and `Bias`, each grouped by the unique values of the analyzed parameter. `infCorrection` (default `[0.05 0.95]`) bounds the inverse-normal transform so perfect rates do not produce infinite z-scores. `ttStimulus`/`ttCatch` (defaults `TrialType_0`/`TrialType_1`) define which trials count as signal and catch.
 
@@ -128,7 +128,7 @@ Offline mode accepts a string field name for `Parameter`, and tolerates fields s
 
 ## How GUIs consume these objects
 
-- `gui.BoxGUI` subclasses return an analyzer from the `createPsych(RUNTIME)` hook; the base then listens for `NewData` on `Psych.Helper`, so by the time `onNewData` runs the analyzer has already processed the trial ([[GUI-Framework-Internals]], [[Building-a-Box-GUI]]).
+- `gui.BehaviorGUI` subclasses return an analyzer from the `createPsych(RUNTIME)` hook; the base then listens for `NewData` on `Psych.Helper`, so by the time `onNewData` runs the analyzer has already processed the trial ([[GUI-Framework-Internals]], [[Building-a-Behavior-GUI]]).
 - `gui.History` and `gui.ParameterScatter` take a psychophysics object and subscribe to its `Helper.NewData`.
 - `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
 - `gui.StaircaseTraining` builds on `psychophysics.Staircase` for the operator-facing training workflow ([[Training-and-Online-Analysis]]).

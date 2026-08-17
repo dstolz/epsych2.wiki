@@ -118,7 +118,7 @@ decoded = epsych.BitMask.decode(sim.RespCode);
 
 ## Templates
 
-`teensy.Templates.list()` / `.get(name)` provide ready-made paradigms: `Blank`, `GoNoGoDetection`, `TwoAlternativeForcedChoice`, `FixedRatio`, `ProgressiveRatio`, `NosePokeShaping`, `AppetitiveDetection` (matches the `cl_AppetitiveDetection` BoxGUI), and `PassiveExposure`.
+`teensy.Templates.list()` / `.get(name)` provide ready-made paradigms: `Blank`, `GoNoGoDetection`, `TwoAlternativeForcedChoice`, `FixedRatio`, `ProgressiveRatio`, `NosePokeShaping`, `AppetitiveDetection` (matches the `cl_AppetitiveDetection` BehaviorGUI), and `PassiveExposure`.
 
 ## Mapping onto EPsych, and the `hw.Teensy` backend
 

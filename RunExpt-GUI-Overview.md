@@ -137,7 +137,7 @@ The state of the session itself is announced whenever it changes (Ready, Session
 
 - **LIVE VIEW - NOT RECORDING** (amber text, right end of the status bar): shown only while a live webcam view is open (via either the toolbar's **Live View** toggle or **Utilities → Video → Live Webcam View (No Recording)**). It is a reminder that the VLC window on screen is *not* being saved to disk.
 
-Custom box GUIs, saving functions, and trial selectors can post their own messages with `RunExpt.setStatus(message)` or `RunExpt.setStatus(message, nextStep)`.
+Custom behavior GUIs, saving functions, and trial selectors can post their own messages with `RunExpt.setStatus(message)` or `RunExpt.setStatus(message, nextStep)`.
 
 ## 4) Working with protocols
 
@@ -167,7 +167,7 @@ When you click **Run** or **Preview**, RunExpt:
 - Creates a temporary data directory (a `DATA` folder next to the repository) with one crash-recovery `.mat` file per subject.
 - Creates the trial timer (`PsychTimer`, default period 0.01 s; set per project in **Edit Project → Session Defaults**).
 - Sets the hardware mode to Record or Preview and starts the timer.
-- Launches the behavior GUI if one is configured — the box GUI of the project whose subjects were added (see **Subjects & Projects**), or the session default when no project named one.
+- Launches the behavior GUI if one is configured — the behavior GUI of the project whose subjects were added (see **Subjects & Projects**), or the session default when no project named one.
 
 ### 5.2 Pause
 
@@ -243,13 +243,13 @@ Each of these is applied to the live session by `epsych.SubjectRoster.assignToSe
 | Default Protocol | `.eprot` applied to a member with no protocol of its own. The one field that may stay empty: a study often exists before its protocol does. | — |
 | Data Save Path | Root this project's data is written under, `<path>\<subject>\`. | the rig's Data Save Path |
 | Saving Function | Called to save data after Stop/Error. Signature: `SavingFcn(RUNTIME)` (1 input, 0 outputs). | `ep_SaveDataFcn` |
-| Box GUI | Behavior GUI launched at run start, `feval(BoxFig, RUNTIME)`. `(none)` runs none; `(session default)` leaves whatever the session has. | `ep_GenericGUI` |
+| Behavior GUI | Behavior GUI launched at run start, `feval(BehaviorGUI, RUNTIME)`. `(none)` runs none; `(session default)` leaves whatever the session has. | `ep_GenericGUI` |
 | Timer Period (s) | PsychTimer callback period (0.001–1 s). | 0.01 |
 | Video Recording Path | Root for webcam recordings made with the **Record video** toolbar toggle. Files are saved to `<root>\<subject>\<subject>_<yyMMddTHHmmss>.ts`, named after the behavioral data file whether the recording starts with the run or is switched on mid-session. Stopping and restarting recording within one session appends `-2`, `-3`, … to the later segments so nothing is overwritten. Falls back to the Data Save Path when unset. | — |
 | Intan Recording Path | Root for Intan RHX recordings when an `hw.Intan_RHX` interface is in the protocol. Files save under `<root>\<subject>\` named after the data file (RHX appends its own `_<timestamp>`). **Must contain no spaces.** Falls back to the Data Save Path when unset. | — |
 | Intan Settings File | RHX `.xml` settings file loaded when the Intan interface connects. **Must contain no spaces.** A protocol that names its own wins over this; leave empty to load none. | — |
 
-A project can set no box GUI at all; the session still runs, you just will not get a live performance GUI.
+A project can set no behavior GUI at all; the session still runs, you just will not get a live performance GUI.
 
 The webcam device itself (camera, frame rate, resolution, crop) is configured separately in **Utilities → Video → Webcam Recorder Setup...**.
 
@@ -285,6 +285,7 @@ The recording paths in force for a session live on `RunExpt.PATHS`, seeded from 
   - Parameter Debugger... (`Ctrl+E`) — every parameter the loaded protocol defines, in one table, with a Read All button, a per-parameter read on double-clicking its name, and an editable Value column for the writable ones. Colour on the value says whether the read came back, whether a write was confirmed, and whether the backend was even connected. Like the self-test it stays available while a session is running, and it reads nothing on its own, so having it open changes nothing. See [gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
   - Assign RUNTIME to Command Window — exports the live `RUNTIME` object to the base workspace for inspection (enabled while hardware is active).
   - Verbosity... — sets how much detail EPsych prints to the command window. Everything at or below the chosen level is also written to the daily log; see [eplog Logging](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md).
+  - **Example Experiments** (submenu) — one item per walkthrough under [examples/](https://github.com/dstolz/epsych2/tree/master/examples): **Your First Experiment...** and **Two-AFC Task...**. Each opens that walkthrough's wiki page in the default browser, the same way **Documentation** does; the page's Quick Start section holds the MATLAB commands that actually run it. The menu deliberately links rather than launches, because running an example starts an interactive session — you are the subject, clicking through trials — rather than opening a self-contained window. See [[Your-First-Experiment]] and [[Two-AFC-Task]].
   - GitHub Repository / Documentation / Commit History Overview — online resources.
 
 ## 9) Keyboard shortcuts
