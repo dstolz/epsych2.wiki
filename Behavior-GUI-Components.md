@@ -33,6 +33,9 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
   - [gui.PhaseSelector](#guiphaseselector)
   - [gui.StaircaseTraining](#guistaircasetraining)
   - [gui.SyringePump](#guisyringepump)
+- [Window tools](#window-tools)
+  - [gui.ComponentToolbar](#guicomponenttoolbar)
+  - [gui.ScreenCapture](#guiscreencapture)
 - [The gui.BehaviorGUI helpers themselves](#the-guibehaviorgui-helpers-themselves)
 - [Also in the package](#also-in-the-package)
 - [See also](#see-also)
@@ -442,7 +445,7 @@ Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/
 
 ![gui.SyringePump](images/components/SyringePump.png)
 
-*Over a connected pump: dispensed volume and pump status on top, the port row, the three settings, and the manual buttons. Every one of those parts can be hidden individually.*
+*Over a connected pump: dispensed volume and pump status on top, the port row, the four settings — diameter, rate, direction, and the TTL-trigger enable — and the manual buttons. Every one of those parts can be hidden individually.*
 
 **Purpose.** Hands-on control of the reward pump from the behavior GUI — how much it has dispensed, what syringe is loaded, how fast it runs, and Start / Stop / Zero for priming a line or hand-rewarding between trials. The only component here that can own a hardware connection of its own rather than borrowing the session's.
 
@@ -450,7 +453,7 @@ Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/
 
 Its own timer polls the volume accumulators and status at 4 Hz, through a single cached `DIS` round trip. Settings write through immediately — `p.Rate = 1.2` moves the control *and* the pump — and a write the pump refuses (a diameter change while running, a rate out of range for the syringe) tints the control and explains itself on the status line rather than throwing out of a callback.
 
-Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is only hiding: a hidden control keeps its bindings and is still settable from the right-click **Set Value** menu. And the panel puts the interface into the units it displays (`RateUnits`, µL/min by default) rather than converting into them, because the pump's command grammar allows only four digits and a decimal point — it relabels the `Rate` parameter to match, so the trial table and any monitor showing it stay honest.
+Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is only hiding: a hidden control keeps its bindings and is still settable from the right-click **Set Value** menu. And the panel puts the interface into the units it displays (`RateUnits`, mL/min by default, and changeable from the right-click **Units** menu) rather than converting into them, because the pump's command grammar allows only four digits and a decimal point — it relabels the `Rate` parameter to match, so the trial table and any monitor showing it stay honest.
 
 > ⚠️ **The pump panel changes the interface's units rather than converting into them.** `RateUnits` relabels the `Rate` parameter itself, so a protocol column writing `Rate` means those units too — which is why a units change is refused while the pump is running. It is also the one component that will construct its own hardware interface when the session has no pump, so the behavior GUI still opens.
 
@@ -462,6 +465,76 @@ obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
 ```
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
+
+<br>
+
+---
+
+<br>
+
+## Window tools
+
+Not displays but window chrome: a toolbar that opens the displays above in windows of their own, and a button that copies the whole window to the clipboard. Both are optional — a GUI that never asks for them behaves exactly as it did before they existed.
+
+### gui.ComponentToolbar
+
+![gui.ComponentToolbar](images/components/ComponentToolbar.png)
+
+*The toolbar across the top of a small behavior GUI. Two tools on the left are **lazy** entries declared in `build` — a session-performance panel and a parameter monitor the GUI never shows — and after the separator come **Parameter Scatter** and **Upcoming**, discovered automatically because the two components below adopt `gui.PopOut`.*
+
+**Purpose.** One place an operator can find every separate window the GUI can open, without knowing which display to right-click. It also lets a paradigm offer a display it does *not* put on screen at all.
+
+**Implementation.** `obj.addComponentToolbar(fig)` at the **top** of `build` makes a `uitoolbar` on the figure. Entries come in two kinds, differing in who owns the window:
+
+| | automatic | lazy |
+|---|---|---|
+| Comes from | any [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md) component `register`ed in `build`, plus the psych object | `addLazyComponent(name, factory, ...)` |
+| Exists before the first click | yes, embedded in the GUI | no — the factory runs on the click |
+| Closing the window | deletes the pop-out instance | deletes the component; the next click builds a fresh one |
+| Position remembered under | `<GUITag>_<Class>_PopOut` | `<GUITag>_<Name>_Tool` |
+
+Calling it first and still getting the components registered afterwards is the point: the automatic list is collected **once `build` has returned**, not when the toolbar is made. A lazy entry is what you want for a display that is only occasionally wanted, because constructing a `gui.Parameter_Monitor` starts a polling timer and a `gui.ParameterScatter` attaches listeners the moment they exist — a declared one costs nothing until it is clicked.
+
+Tools are labelled by the name the component was registered under, and otherwise by its class name split at camelCase. `Style="toggle"` shows which windows are open and closes one when its pressed tool is clicked — it decides from whether the window is *actually* open rather than from the state the click just set, so a window opened from a right-click menu still closes on one click. Icons come from [`gui.toolbarIcon`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/toolbarIcon.m), keyed by the class name lowercased with underscores removed; a component with no glyph of its own falls back to the generic two-window icon rather than failing to appear.
+
+```matlab
+function build(obj, fig)
+    tb = obj.addComponentToolbar(fig);                      % first, before anything else
+    tb.addLazyComponent('Performance', ...
+        @(c) gui.SessionPerformance(obj.RUNTIME, c), ...
+        Icon='sessionperformance', WindowSize=[420 260]);
+    ...
+    obj.register(gui.ParameterScatter(obj.RUNTIME, uipanel(g)));       % -> "Parameter Scatter"
+    obj.register(gui.NextTrial(obj.RUNTIME, uipanel(g)), 'Upcoming');  % -> "Upcoming"
+end
+```
+
+> ⚠️ **A lazy factory gets a `uipanel`, not a layout cell.** Components that place themselves with normalized `Units` warn inside a `uigridlayout`, so the container handed to the factory is a borderless panel filling the new window. Give the component its own `PreferenceTag` there too, or it falls back to the window's `Tag` and reads as a different component each session.
+
+Reference: [gui_ComponentToolbar.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ComponentToolbar.md), [gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)
+
+<br>
+
+---
+
+### gui.ScreenCapture
+
+![gui.ScreenCapture](images/components/ScreenCapture.png)
+
+*Both forms of the same button: icon-only, as `addScreenCapture(row)` gives it, and labeled with `Text='Screenshot'`.*
+
+**Purpose.** One click puts a picture of the whole window — controls, plots, panels and all — on the system clipboard, ready to paste into a notebook entry, a slide, or a message to whoever is asking what the rig is doing. Nothing is written to disk that outlives the click.
+
+**Implementation.** The capture is `exportapp`, because it is the only one that includes UI components: `print` and `copygraphics` render the axes alone, which is not what an operator means by a picture of the window. `exportapp` renders offscreen, so an obscured, minimized, or partly offscreen window still copies correctly. The image reaches the clipboard through .NET (`System.Windows.Forms.Clipboard.SetImage`) because MATLAB's own `clipboard()` is text-only — which is what makes the full-window form Windows-only; elsewhere the button falls back to `copygraphics` and logs which of the two happened.
+
+Because the clipboard gives no feedback of its own, the camera swaps for a green check for `FlashDuration` seconds and the tooltip says what happened. A failed capture is logged and flashes a red error glyph with the reason, never throwing: a screenshot must not take a running experiment's GUI down with it. `Target=` points the button at a different figure, and `copyToClipboard()` is callable from code, so a paradigm can capture at the end of every block and log whether it worked.
+
+```matlab
+obj.addScreenCapture(row);                     % icon-only, in the trigger-button row
+obj.addScreenCapture(row, Text='Screenshot');  % labeled
+```
+
+Reference: [gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ScreenCapture.md)
 
 <br>
 

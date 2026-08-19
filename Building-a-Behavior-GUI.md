@@ -35,7 +35,7 @@ Copy [examples/customgui/ExampleBehaviorGUI.m](https://github.com/dstolz/epsych2
 
 ![ExampleBehaviorGUI](images/ExampleBehaviorGUI.png)
 
-*`run_example` — the template running against a software-only runtime, before any trials. Trigger buttons across the top, a column of staged parameter controls with its **Update Parameters** button, a polled monitor table, a scatter plot, and a staircase plot. Every widget here comes from one of the helpers in the table below.*
+*`run_example` — the template running against a software-only runtime, before any trials. The component toolbar runs across the very top (four tools: the declared **Performance** panel, then the three displays below it); under it the two trigger buttons and the camera button that copies this window to the clipboard; then a column of staged parameter controls with its commit button (idle, so it reads **Nothing to Update**), a polled monitor table, a scatter plot, and a staircase plot — both empty until trials arrive. Every widget here comes from one of the helpers in the table below.*
 
 A minimal working subclass:
 
@@ -124,6 +124,9 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `addUpdateButton(parent)` | A `gui.Parameter_Update` commit button. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
 | `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
 | `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
+| `addComponentToolbar(fig, Style=, Exclude=, AutoDiscover=)` | A `gui.ComponentToolbar` across the top of the figure: one tool per display, opening it in a window of its own. Call it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
+| `addScreenCapture(parent, Text=, Target=)` | A `gui.ScreenCapture` camera button. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
+| `addPopOutButton(parent, component, Text=)` | A button that opens one `gui.PopOut` component in a separate window. A component that is not poppable is skipped with a log message rather than an error. |
 | `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
 | `defer(fcn)` | Queues a closure until the first `NewTrial`, when trial data and late-bound parameters exist. |
 

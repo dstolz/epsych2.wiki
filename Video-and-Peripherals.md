@@ -167,7 +167,7 @@ Three things to know before wiring one to an animal:
 
 > ⚠️ **Read dispensed volume as a difference, never as an absolute.** The accumulators reset on power-up, on any diameter change, and on rollover at 9999 — only per-trial differences of `VolumeInfused` are trustworthy. The syringe diameter also decides the units the pump *reports* in (µL below 14 mm, mL at or above), independently of the rate units you chose.
 
-The pump's multi-phase Pumping Program is not modeled; this backend drives it as a single-rate dispenser, which is what reward delivery needs. Its TTL logic interface is untouched, and worth remembering: the pump's `LE` trigger mode pairs directly with a TDT digital output for hardware-timed reward, with no host round trip at all.
+The pump's multi-phase Pumping Program is not modeled; this backend drives it as a single-rate dispenser, which is what reward delivery needs. Of the TTL logic interface it drives one pin: the **Operational Trigger** (pin 2), which is how a rig delivers hardware-timed reward with no host round trip — a TDT (or Teensy, or Bpod) digital line gates the pump and MATLAB never sits in the loop. That splits in two on purpose. `TTLTrigger` — whether the pump listens to pin 2 at all — is a construction option, a parameter, a ProtocolDesigner option, and the operator's checkbox on the panel below; `TriggerMode` — *which* edge or level means what, `'LE'` by default — is programmatic only, because it follows how pin 2 is wired rather than anything an operator should be turning mid-session. The configuration is asserted on **every** connect in both directions, since the pump keeps it in non-volatile memory: a trigger someone enabled from the keypad would otherwise still be able to start this session's pump behind the host's back. The event-trap and directional-control inputs are untouched.
 
 Full reference: [hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md).
 
@@ -175,7 +175,7 @@ Full reference: [hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/doc
 
 ![gui.SyringePump](images/components/SyringePump.png)
 
-*The panel over a connected pump: dispensed volume, the pump's status, the port row, the three settings, and the manual buttons.*
+*The panel over a connected pump: dispensed volume, the pump's status, the port row, the four settings — syringe diameter, rate, direction, and the TTL-trigger enable — and the manual buttons.*
 
 `gui.SyringePump` is the front end for everything above — the four questions an operator has at the rig (*how much has it dispensed, which port is it on, what syringe is loaded, how fast is it running*), plus a direction switch and Start / Stop / Zero for driving the syringe by hand between trials.
 
@@ -188,11 +188,12 @@ Inside a custom behavior GUI it is one line — `obj.addSyringePump(panel)` — 
 
 - **The readout** is the accumulated volume for the currently selected direction, polled at 4 Hz, with the pump's status underneath — green while the motor turns, red on an alarm.
 - **The port row** lists the machine's serial ports, re-reads them on demand, and **Detect** probes each one for a pump that answers. The connect button's label follows what pressing it would do: Connect, Disconnect, or Reconnect.
+- **The TTL Trigger checkbox** hands the pump over to pin 2 and back, for a rig that gates reward from a digital line. Only the enable is on the panel; the *mode* stays with the protocol, since it describes the wiring.
 - **A rejected write is not an error.** The pump refuses a diameter change while running, or a rate outside the range for the loaded syringe; the panel keeps your value, tints the control, and says why on the status line. Nothing throws.
 - **Every part is individually hideable** — `Sections=["Volume" "Status" "Triggers"]` for a readout with buttons and nothing else — and a hidden control still works, since the right-click **Set Value** menu can reach it. Hide both the readout and the status line and the poll timer stops, costing the pump no serial traffic at all.
 - **What the operator changes is remembered** (layout, port, diameter, rate, direction, keyed by `PreferenceTag`); what a paradigm sets from code is not, since that is the paradigm's to reassert.
 
-Note that the panel puts the interface into the units it displays (µL/min by default) rather than converting, because the pump's command grammar allows only four digits and a decimal point — and relabels the `Rate` parameter so the trial table and any monitor showing it stay honest. Pass `RateUnits='MH'` to keep your protocol's units instead.
+Note that the panel puts the interface into the units it displays (mL/min by default, and changeable from its right-click **Units** menu) rather than converting, because the pump's command grammar allows only four digits and a decimal point — and relabels the `Rate` parameter so the trial table and any monitor showing it stay honest. Pass `RateUnits='MH'` to keep your protocol's units instead.
 
 Full reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md).
 
