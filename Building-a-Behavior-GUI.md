@@ -2,7 +2,9 @@
 
 This page shows a lab member how to build a custom behavior GUI for their task: subclass `gui.BehaviorGUI`, lay out your controls in one method, and let the base class handle everything else. Internals of the framework are in [[GUI-Framework-Internals]].
 
-> 🤖 Prefer to have an AI assistant draft it? [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]] is the same destination by a different route — which files to give the model, a worked prompt, and a headless check to run before the GUI touches an animal. Read this page first; you still need to know what the widgets do.
+> 🖱️ Prefer not to write the code at all? [[Behavior GUI Builder|Behavior-GUI-Builder]] is a drag-and-drop window that produces this same subclass: load a protocol, drag components onto a grid, export the class. The output calls the same helpers documented below, so a builder-made GUI is a fine starting point for hand edits.
+>
+> 🤖 Prefer to have an AI assistant draft it? [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]] is the same destination by a third route — which files to give the model, a worked prompt, and a headless check to run before the GUI touches an animal. Read this page first; you still need to know what the widgets do.
 
 ## Table of contents
 
@@ -191,6 +193,7 @@ Each of these, and a dozen more, is catalogued with a screenshot in [[Behavior G
 - [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md) — full API reference for the base class
 - [documentation/design/Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md) — the concepts underneath (parameters, controls, monitors, events, layout strategy), including the pre-BehaviorGUI hand-rolled pattern used by `cl_AppetitiveDetection_GUI_B`
 - [[Behavior GUI Components|Behavior-GUI-Components]] — the parts list: every reusable component, screenshotted on its own
+- [[Behavior GUI Builder|Behavior-GUI-Builder]] — building the same subclass by dragging components onto a canvas, and what the generated code looks like
 - [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]] — using Claude (or another model) to draft the subclass, with a headless verification harness
 - [[GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work internally
 - [[Runtime-and-Events]] — the event system your hooks subscribe to

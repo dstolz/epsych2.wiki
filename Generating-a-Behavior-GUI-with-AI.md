@@ -4,6 +4,8 @@ A behavior GUI is one of the best things in this toolbox to hand to an AI assist
 
 This is the AI-assisted route to the same destination as [[Building a Behavior GUI|Building-a-Behavior-GUI]] — read that page first if you have not built one by hand. You still need to know what the widgets do; the model writes the layout, not the experiment.
 
+> 🖱️ If the layout is all you want, [[Behavior GUI Builder|Behavior-GUI-Builder]] gets there without a model in the loop: drag the components onto a grid and export the subclass. Come back here when you need hooks, custom scoring, or a component the palette does not carry.
+
 > ⚠️ **The rule that makes this safe:** a generated GUI is *reviewed code that drives real hardware*. Every button on it can open a valve, deliver a shock, or start a session. Read what the model wrote, run the headless check below, then run a simulated session — before you put a subject in the box.
 
 ## Table of contents
@@ -350,6 +352,7 @@ Models are strong on layout and boilerplate and weak on things that live in your
 ## See also
 
 - [[Building a Behavior GUI|Building-a-Behavior-GUI]] — the hand-written route, and the reference for every helper mentioned here
+- [[Behavior GUI Builder|Behavior-GUI-Builder]] — the drag-and-drop route, which emits the same helper calls a good model would
 - [[GUI Framework Internals|GUI-Framework-Internals]] — how the registry, listeners, and lifecycle work
 - [[Runtime and Events|Runtime-and-Events]] — the event system the hooks subscribe to
 - [[RunExpt Self-Test|RunExpt-SelfTest]] — the pre-flight that launches your behavior GUI against an empty runtime

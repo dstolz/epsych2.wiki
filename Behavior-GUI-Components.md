@@ -56,6 +56,8 @@ obj.register(gui.History(obj.Psych, panel));                   % native construc
 
 Forgetting `register` does not break the display — it leaks the listener and any timer the component owns when the GUI closes.
 
+Either call can be produced for you: [[Behavior GUI Builder|Behavior-GUI-Builder]] emits the helper form where one exists and the guarded `register` form where it does not, from components dragged onto a canvas.
+
 > ⚠️ **A forgotten `register` fails invisibly.** The component works; it just never gets torn down, leaving a listener or a timer alive against a dead session. If it did not come from an `add*` helper, it must go through `register`.
 
 ### Conventions the components share
@@ -583,6 +585,7 @@ Present and usable, but without a place in the gallery above:
 ## See also
 
 - [[Building-a-Behavior-GUI]] — assembling these into a working GUI
+- [[Behavior GUI Builder|Behavior-GUI-Builder]] — placing them on a canvas instead, and exporting the class
 - [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]] — having a model draft the assembly, and checking it
 - [[GUI-Framework-Internals]] — the registry, listeners, and lifecycle underneath
 - [[Parameter-Files-and-Phases]] — the parameter widgets in operator terms

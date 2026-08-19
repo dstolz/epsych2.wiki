@@ -75,6 +75,7 @@ Full reference: [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz
 
 - [`ep_GenericGUI`](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) (`runtime/guis/`) — the default behavior GUI, a ~95-line `BehaviorGUI` subclass whose `build` auto-discovers all visible parameters via `classifyParameters` and produces a button panel (triggers/toggles), a scrollable control panel (writable), a polling monitor table (read-only), and an event log. Its own position-pref statics are thin shims onto the `BehaviorGUI` statics.
 - [`gui.BasicGUI`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) — a separate, *protocol-driven* prototyping GUI (not a `BehaviorGUI` subclass): one tab per `hw.Interface`, one panel per `hw.Module`, a `Parameter_Control` per visible writable parameter, a monitor table, and an update button when a `RUNTIME` is supplied. Useful for exercising a protocol before writing a real GUI.
+- [`gui.BehaviorBuilder`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorBuilder/BehaviorBuilder.m) — a design-time *generator* of subclasses rather than a subclass itself. It emits only the documented `add*` helpers plus guarded `register` calls, and never lifecycle code, which is what makes its output subject to everything on this page. Its spec model and code generator are headless statics; see [[Behavior GUI Builder|Behavior-GUI-Builder]].
 
 ![DetectionBehaviorGUI, a BehaviorGUI subclass in use](images/DetectionBehaviorGUI.png)
 
