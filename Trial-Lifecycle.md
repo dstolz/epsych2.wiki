@@ -43,7 +43,7 @@ sequenceDiagram
             R->>S: onComplete(NextTrialID, data)
             R->>H: notify NewData (epsych.TrialsData)
             opt RECOMPILE_REQUESTED
-                R->>R: protocol.compile(); selector.onRecompile(TRIALS)
+                R->>R: protocol.compile(), then selector.onRecompile(TRIALS)
             end
             R->>S: NextTrialID = selectNext(TRIALS)
             R->>HW: dispatchNextTrial: ResetTrig, write params, NewTrial
