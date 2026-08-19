@@ -10,6 +10,7 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
   - [What a subclass implements](#what-a-subclass-implements)
   - [Shared machinery subclasses get for free](#shared-machinery-subclasses-get-for-free)
 - [Detection: hit rate, false-alarm rate, d′](#detection-hit-rate-false-alarm-rate-d)
+- [NAFC: choice functions, proportion correct, confusion](#nafc-choice-functions-proportion-correct-confusion)
 - [Staircase: reversals and thresholds](#staircase-reversals-and-thresholds)
 - [BestPEST and MLP: threshold-seeking placement](#bestpest-and-mlp-threshold-seeking-placement)
 - [Offline analysis of saved data](#offline-analysis-of-saved-data)
@@ -24,6 +25,7 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
 | [`psychophysics.BestPEST`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bpsychophysics/%40BestPEST) | `psychophysics.Psych` | 1-parameter ML threshold estimation with next-level placement (Pentland 1980) |
 | [`psychophysics.MLP`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bpsychophysics/%40MLP) | `psychophysics.Psych` | 3-parameter (threshold/slope/lapse) Bayesian ML estimation with sweet-point placement (Shen & Richards 2012) |
 | [`psychophysics.Detection`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m) | `handle & matlab.mixin.SetGet` | Hit/FA rates, d′, bias per stimulus value. **Not** a `Psych` subclass — older, runtime-only design |
+| [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40NAFC/NAFC.m) | `psychophysics.Psych` | N-alternative forced choice: per-alternative choice functions, proportion correct against 1/N, confusion matrix, bias. Its own three-mode plot |
 
 ## psychophysics.Psych: the abstract base
 
@@ -69,6 +71,42 @@ Full reference: [documentation/psychophysics/psychophysics_Psych.md](https://git
 Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Rate`, `FA_Rate` (catch-trial false-alarm rate), `CR_Rate`, `DPrime`, and `Bias`, each grouped by the unique values of the analyzed parameter. `infCorrection` (default `[0.05 0.95]`) bounds the inverse-normal transform so perfect rates do not produce infinite z-scores. `ttStimulus`/`ttCatch` (defaults `TrialType_0`/`TrialType_1`) define which trials count as signal and catch.
 
 `Detection` feeds the standard performance GUIs: `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot`.
+
+## NAFC: choice functions, proportion correct, confusion
+
+`psychophysics.NAFC` scores tasks where the subject picks one of N alternatives on every trial — a 2AFC side discrimination, a 4AFC spatial task, odd-one-out. Where `Detection` asks *did the subject respond*, this asks *which alternative did they pick, and was it the right one*, so its outputs are choice functions, proportion correct against a 1/N chance level, and a confusion matrix rather than hit and false-alarm rates. It **is** a `Psych` subclass, so both construction modes work:
+
+```matlab
+A = psychophysics.NAFC(RUNTIME, Parameter);      % online: follows NewData
+A = psychophysics.NAFC(DATA, 'SignedContrast');  % offline: a saved session
+```
+
+Each trial needs three facts, and each has a default route with an override:
+
+| Fact | Default route | Override |
+|---|---|---|
+| Chosen alternative | `Choice_0`..`Choice_5` bits decoded from `RespCode` | `ChoiceField` names a DATA field holding the 0-based choice; **negative = no answer** |
+| Correct alternative | the `TrialType` DATA field | `CorrectField`; failing that, `TrialType_*` bits from `RespCode` |
+| Stimulus value | the tracked `Parameter`, as in every `Psych` subclass | may be empty — only the by-value curves need it |
+
+The bit route stops at six alternatives; a `ChoiceField` supports any N. Correctness is `choice == correct` and is **never re-derived from outcome bits**, which is what lets one paradigm's Hit/Miss convention coexist with a genuine N-way score.
+
+> ⚠️ **A fixed `NumAlternatives` quarantines rather than rescales.** The default `0` auto-detects N as the largest alternative the data mentions plus one (never below 2). Pin it to a value `>= 2` and a trial naming an alternative outside `0..N-1` lands in `Results.NumInvalid` and is dropped — because silently growing N would move the chance level of an analysis that was asked for a fixed one.
+
+`Results` carries session counts (`NumAnswered`, `NumAborted`, `NumInvalid`, `AbortRate`), `PercentCorrect`, the per-trial vectors (`Choice`, `IsCorrect`, `Included`; `NaN` = unscored), per-alternative `ChoiceTotals` / `ChoiceProportion` / `ChoiceBias` (proportion − 1/N), the N×N `ConfusionCount` / `ConfusionRate` (rows = correct, columns = chosen, row-normalized), and the by-value `CorrectRate` and `ChoiceRate` — the latter being the psychometric choice functions for a signed stimulus.
+
+Plotting is optional and redraws on every refresh. Three `PlotType`s — `"choice"` (one curve per alternative with the chance line), `"performance"` (proportion correct), `"confusion"` (heatmap with raw counts, never-presented alternatives left transparent rather than drawn as fake zeros) — switch from the plot's right-click menu, which also offers **Open in Separate Window** through [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md). `ChoiceLabels` and `ChoiceColors` name and color the alternatives, padding from the toolbox `Choice_*` palette past their end.
+
+```matlab
+% Inside a gui.BehaviorGUI subclass — the 2AFC tutorial's wiring
+function p = createPsych(obj, R)
+    p = psychophysics.NAFC(R, obj.P.SignedContrast, NumAlternatives=2, ...
+        ChoiceField="ChoiceSide", ChoiceLabels=["Left","Right"]);
+end
+% ...and in build():  obj.Psych.Plot(uiaxes(panel), PlotType="choice");
+```
+
+Deep reference: [psychophysics_NAFC.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_NAFC.md). Worked example: [[Two-AFC Task|Two-AFC-Task]].
 
 ## Staircase: reversals and thresholds
 

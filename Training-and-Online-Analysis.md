@@ -85,6 +85,7 @@ These live in `obj/+gui/` and attach to a psychophysics object the same way:
 - **`gui.Performance`** — a table of performance statistics (d', hit rate, trial counts) per value of your independent variable(s), updating automatically as data arrive.
 - **`gui.PsychPlot`** — an online psychometric summary plot; `PlotType` selects `'DPrime'`, `'Hit_Rate'`, `'FA_Rate'`, or `'Bias'` against the tracked parameter, with optional log X axis.
 - **`gui.OnlinePlot`** — real-time multi-trace plotting of hardware activity for one box: each watched parameter (or each bit of an RPvds bitmask bank) becomes a scrolling trace, with pause, time-window, and trial-locked plotting controls. This is the "what is the hardware doing right now" view rather than a trial-outcome view.
+- **`psychophysics.NAFC`** — not a `gui.` component but a display all the same: an N-alternative forced choice analysis that draws its own plot into an axes you give it, and redraws on every trial. Three pictures from the same trials, switched from the plot's right-click menu — the per-alternative **choice functions** against the tracked parameter, **proportion correct** against a 1/N chance line, or the **confusion matrix**. This is what a discrimination task watches instead of hit and false-alarm rates; the [[Two-AFC Task|Two-AFC-Task]] tutorial shows one live.
 - **`gui.ParameterScatter`** — a generic scatter plot comparing any two per-trial parameters, with an optional third mapped to marker color. X/Y/color dropdowns can be changed at any time; `Trial Number` (chronological) is always offered; categorical (text) parameters get labeled integer positions and discrete colors. Right-click the axes for marker style, size, opacity, colormap, log axes, and grid — all selections persist across sessions per GUI.
 
 ```matlab
@@ -103,7 +104,7 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 ## The psychophysics object behind the displays
 
-`gui.History`, `gui.Performance`, and `gui.PsychPlot` all take a **psychophysics object** as their data source — `psychophysics.Detection` (hit rate, false-alarm rate, d') or a `psychophysics.Psych` subclass such as `psychophysics.Staircase` (reversal detection and threshold estimation). Detection is deliberately not a `Psych` subclass; it owns its own `Helper` and broadcasts `NewData` itself, which is all the displays actually require. In user terms:
+`gui.History`, `gui.Performance`, and `gui.PsychPlot` all take a **psychophysics object** as their data source — `psychophysics.Detection` (hit rate, false-alarm rate, d'), or a `psychophysics.Psych` subclass such as `psychophysics.Staircase` (reversal detection and threshold estimation) or `psychophysics.NAFC` (which alternative was chosen, and whether it was right). Detection is deliberately not a `Psych` subclass; it owns its own `Helper` and broadcasts `NewData` itself, which is all the displays actually require. In user terms:
 
 - It subscribes to the runtime's `NewData` event and recomputes its results after every trial.
 - It re-broadcasts through its own `Helper`, which is what the display components listen to — so the displays always render *processed* results, never a half-updated state.
@@ -112,7 +113,7 @@ obj.register(gui.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 > 🔑 **The same classes work offline.** Construct a psychophysics object (or `gui.ParameterScatter`) from a saved `DATA` array and every display recomputes a finished session after the fact — the live and post-hoc paths are the same code, so a figure made in analysis matches what the operator saw at the rig.
 
-In a `gui.BehaviorGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Behavior-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
+In a `gui.BehaviorGUI` subclass you create this object once in the `createPsych` hook and the base class routes events for you (see [[Building-a-Behavior-GUI]]). For choosing and extending analysis classes — Detection vs. Staircase vs. NAFC, BestPEST/MLP adaptive tracks, writing your own subclass — see [[Psychophysics-Framework]] and [psychophysics_Psych.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Psych.md).
 
 ## A typical training progression
 

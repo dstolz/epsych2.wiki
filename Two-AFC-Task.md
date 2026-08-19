@@ -48,10 +48,11 @@ trial the subject never answered is not evidence about their perception.
 
 ![The 2AFC behavior GUI showing CORRECT feedback](images/TwoAFCBehaviorGUI_feedback.png)
 
-*Just after a correct answer on trial 11. Both response buttons have
-disarmed, the fields are dark again, and the choice table has updated — it is
-the psychometric function being built one trial at a time, from "% chose
-right" at each signed contrast.*
+*Just after a correct answer on the first trial. Both response buttons have
+disarmed, the fields are dark again, and the choice plot has taken its first
+point — one per alternative, at that trial's signed contrast, either side of
+the dashed chance line. It is the psychometric function being built one trial
+at a time.*
 
 ## What is different from the first tutorial
 
@@ -104,20 +105,37 @@ was correct. That separation is what the choice curve needs.
 
 The operator panel's third box is a `gui.ParameterScatter` — every answered
 and aborted trial as its own point, `SignedContrast` against `ChoiceSide`,
-colored by the decoded outcome. It is the per-trial complement to the binned
-**Choices by Signed Contrast** table below it: the table answers "what
-fraction chose right at this contrast so far", the scatter shows every trial
-that went into that fraction, as it happens.
+colored by the decoded outcome. It is the per-trial complement to the
+**Choices by Signed Contrast** plot below it: the plot answers "what fraction
+chose each side at this contrast so far", the scatter shows every trial that
+went into that fraction, as it happens.
 
-![The Signed Contrast by Chosen Side scatter after 24 trials](images/TwoAFCBehaviorGUI_scatter.png)
+![The Signed Contrast by Chosen Side scatter and the choice plot after 72 trials](images/TwoAFCBehaviorGUI_scatter.png)
 
-*24 trials in: two columns of points at `ChoiceSide` 0 and 1, colored Hit
-(dark blue), CorrectReject (light blue), or FalseAlarm (green). A subject
-with no side bias would show negative `SignedContrast` clustering at 0 and
-positive clustering at 1 — column and sign lining up is the "getting it
-right" pattern to look for while the session is still running. The X, Y, and
-Color dropdowns can be re-aimed at any other recorded field, live, the same
-as every other `gui.ParameterScatter` in the toolbox.*
+*72 trials in. **Above:** two columns of points at `ChoiceSide` 0 and 1,
+colored Hit (dark blue), CorrectReject (light blue), or FalseAlarm (green). A
+subject with no side bias shows negative `SignedContrast` clustering at 0 and
+positive at 1 — column and sign lining up is the "getting it right" pattern
+to watch for mid-session. **Below:** the two choice functions crossing near
+zero, P(chose left) falling as P(chose right) rises, with the dashed 1/N
+chance line between them. The X, Y, and Color dropdowns can be re-aimed at
+any other recorded field, live, the same as every other
+`gui.ParameterScatter` in the toolbox.*
+
+That lower panel is a [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_NAFC.md)
+drawing itself. `TwoAFCBehaviorGUI.createPsych` builds one over
+`SignedContrast` — `ChoiceField="ChoiceSide"`, labels `Left`/`Right` — so it
+is the GUI's psych object, scoring every trial before `onNewData` runs and
+redrawing the plot on its own. Right-click it to switch the picture to
+**proportion correct** or the **confusion matrix**, or to open it in a window
+of its own; the header tally the GUI keeps is read straight from
+`Psych.Results`.
+
+> 🔑 **The choice score is independent of the Hit/Miss recasting above.**
+> `NAFC` compares the chosen alternative with the correct one and never
+> re-derives correctness from outcome bits, so the detection-flavored bit
+> mapping that keeps d′ and criterion honest cannot distort the choice curves.
+> The two analyses read the same trials in different currencies.
 
 `SignedContrast` is a genuine `Access='Read'` protocol parameter (not just
 something `explore_2afc_data` computes after the fact): `TwoAFCBehaviorGUI`
@@ -148,6 +166,19 @@ computed by hand from the decoded bits, one straight from
 Most people discover a small but real side bias, and a JND that improves over
 the first few dozen trials as they work out what to look for.
 
+The choice curve is also available from the toolbox with no hand-fitting —
+the same class the GUI plots live, pointed at a saved file:
+
+```matlab
+S = load(datafile);
+A = psychophysics.NAFC(S.Data, 'SignedContrast', NumAlternatives=2, ...
+    ChoiceField="ChoiceSide", ChoiceLabels=["Left","Right"]);
+A.Results.ChoiceRate       % 2 x V: P(chose left) and P(chose right) per contrast
+A.Results.PercentCorrect
+A.Plot();                  % the same plot the session showed
+A.PlotType = "confusion";  % which side gets confused with which
+```
+
 ## Files
 
 Everything is in
@@ -156,7 +187,7 @@ Everything is in
 | File | Purpose |
 |---|---|
 | `create_2afc_protocol.m` | Builds `TwoAFC.eprot` — crossed conditions, randomized ITI, read-back parameters (including `SignedContrast`), core triggers |
-| `TwoAFCBehaviorGUI.m` | The behavior GUI: stimulus fields, LEFT/RIGHT plus arrow keys, a live `gui.ParameterScatter` plus choice table, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
+| `TwoAFCBehaviorGUI.m` | The behavior GUI: stimulus fields, LEFT/RIGHT plus arrow keys, a live `gui.ParameterScatter` over a `psychophysics.NAFC` choice plot, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
 | `run_2afc_experiment.m` | One-command session on the real timer loop |
 | `explore_2afc_data.m` | Decoding, the choice-curve fit, and the toolbox cross-check |
 

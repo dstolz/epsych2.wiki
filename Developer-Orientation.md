@@ -102,6 +102,8 @@ flowchart LR
 
 ## Guided reading order
 
+Before writing anything, skim the [[Programmer's Toolkit|Programmers-Toolkit]] — the classes and functions that already exist, indexed by what you are trying to do. Most of them live one folder deep inside a package and are easy to reimplement by accident.
+
 Work through the developer pages in this order — each builds on the previous:
 
 1. [[Runtime-and-Events]] — the `epsych.Runtime` container, `PRGMSTATE`, the timer chain, and the event broadcaster. Everything else plugs into this.

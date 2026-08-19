@@ -82,6 +82,7 @@ Wiki mirrors of the repository's [documentation/overviews/](https://github.com/d
 | [[RunExpt Self-Test\|RunExpt-SelfTest]] | The pre-flight self-test: check groups, statuses, headless use, the `selfTest` backend hook |
 | [[Architecture Overview\|Architecture-Overview]] | Repository map for developers: packages, runtime flow, where to look when changing things |
 | [[Class Map\|Class-Map]] | Inheritance and runtime dependency maps of the major classes |
+| [[Programmer's Toolkit\|Programmers-Toolkit]] | What already exists, indexed by what you are trying to do — read before writing your own |
 | [[Commit History\|Commit-History-Overview]] | The project's development history, month by month, 2019–2026 |
 
 ---
