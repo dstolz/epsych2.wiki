@@ -29,7 +29,6 @@ image — the default is 150 ms, brief enough that you have to be watching.*
 
 ```matlab
 addpath('C:\path\to\epsych2'); epsych_startup
-addpath('examples/two_afc')
 
 run_2afc_experiment            % 64 trials, saves automatically
 explore_2afc_data              % choice curve, accuracy, PSE, d'
