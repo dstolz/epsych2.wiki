@@ -46,6 +46,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Generating a Behavior GUI with AI\|Generating-a-Behavior-GUI-with-AI]] | Have Claude (or another model) draft that GUI — and verify it |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
+| [[Utilities]] | Every standalone tool that ships with the toolbox, and which ones you can open mid-session |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
 | [[Troubleshooting]] | Self-Test diagnostics, the Parameter Debugger, logs, and common fixes |
 

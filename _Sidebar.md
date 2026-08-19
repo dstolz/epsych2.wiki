@@ -28,6 +28,7 @@
 - [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]]
 - [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]
+- [[Utilities]]
 - [[Data and Save Functions|Data-and-Save-Functions]]
 - [[Troubleshooting]]
 

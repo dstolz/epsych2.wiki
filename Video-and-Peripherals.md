@@ -27,7 +27,7 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
 [[epsych.RunExpt|Running-a-Session]] integrates the recorder directly:
 
 - **Utilities > Webcam Recorder Setup...** (`Ctrl+W`) — opens the setup GUI (below) to pick the camera and framing.
-- **Utilities > Live Webcam View (No Recording)**, or the toolbar's **Live View** toggle (the eye) — a display-only preview; the `DisplayBanner` overlay marks the stream as not being recorded, and the status bar shows a matching amber **LIVE VIEW - NOT RECORDING** banner. Both are disabled while a session is RUNNING, because opening or closing the view restarts VLC and would stall the trial loop.
+- **Utilities > Live Webcam View (No Recording)**, or the toolbar's **Live View** toggle (the eye) — a display-only preview; the `DisplayBanner` overlay marks the stream as not being recorded, and the status bar shows a matching amber **LIVE VIEW - NOT RECORDING** banner. Both stay available while a session is RUNNING — but opening or closing the view restarts VLC, which stalls the trial loop for about a second (up to eight when closing), so prefer to toggle it between trials. Both refuse while a recording is in progress, since that recording's own VLC window already shows the stream.
 - **Record video** — a toolbar toggle (the red dot). While it is pressed, clicking **Run** also records webcam video via VLC for the duration of the session (never during Preview). The setting persists across sessions, and the save location comes from **Customize > Customize... > Video Recording Path**.
 
 ### Programmatic use
