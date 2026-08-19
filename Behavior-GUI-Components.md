@@ -568,6 +568,7 @@ Present and usable, but without a place in the gallery above:
 |---|---|
 | `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. Reads the `RUNTIME.HW`/`RUNTIME.TDT` structures, so it is TDT-session-specific rather than a general behavior-GUI component |
 | `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
+| `gui.ParameterTracker` | The debugger's companion window, opened from it with **Track Selected** (`Ctrl+T`): scalar parameters plotted against time, one colour each. It *does* poll — its own timer, an operator-set rate (0.1–20 Hz), and a Pause button — which is why it is a separate window rather than part of the debugger. See [[Running-a-Session]] |
 | `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |
 | `gui.Triggers` | Table of TDT trigger tags with click-to-fire. Built on `RUNTIME.TDT.triggers` and the ActiveX handles — TDT only |
 | `gui.GenericTimer` | Thin `timer` wrapper tied to a figure's lifetime; what several components above use internally |

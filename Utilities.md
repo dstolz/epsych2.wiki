@@ -163,7 +163,11 @@ operator most needs them.
   happens only when you ask for one, which is what makes it safe to leave open
   beside a running experiment. The colour on a Value cell *is* the read report —
   green read, blue written and confirmed, amber written but reading back different
-  (clamping, an expression, a coarse device), red threw. See [[Troubleshooting]].
+  (clamping, an expression, a coarse device), red threw. Select rows and press
+  **Track Selected** (`Ctrl+T`) to hand them to `gui.ParameterTracker`, the live
+  plot of scalar parameters against time — that window is where the polling the
+  debugger refuses to do actually lives, with its own timer, an operator-set rate
+  (0.1–20 Hz), and a Pause button. See [[Troubleshooting]].
 - **Open Current Error Log** / **(External Viewer)** — today's log, with the
   logger flushed first so the tail of the session is actually on disk. The second
   item exists for rigs where MATLAB owns the `.txt` association and the log would

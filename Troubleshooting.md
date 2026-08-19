@@ -157,7 +157,9 @@ Press **Read All** (`F5`) and read the answer off the colours and the **Last Rea
 
 > ⚠️ **Most "the value did not stick" reports are `expr` or `per-trial`, and the fix is in the protocol.** A non-empty `Expression` is re-evaluated on every dispatch and overrides what you assigned; a per-trial parameter is rewritten by the dispatcher at the start of each trial. Neither is a hardware fault.
 
-Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
+If the value is not wrong so much as *moving* — a level that drifts, a staircase you are not sure is stepping, an ITI you expect to be redrawn every trial — select the rows and press **Track Selected** (`Ctrl+T`). That opens `gui.ParameterTracker`, which plots scalar parameters against time in a window of its own. It polls, at a rate you set (0.1–20 Hz) and with a Pause button, which is why it is separate from the debugger; a failed read is drawn as a break in the line rather than as a value, and the failure is logged once per parameter instead of once per sample.
+
+Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md) and [documentation/gui/gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md).
 
 ### Session fails right after pressing Run
 

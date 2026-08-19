@@ -11,6 +11,7 @@ How to use the `epsych.RunExpt` session GUI to configure subjects, attach protoc
 - [Session configs (`.ecfg`)](#session-configs-ecfg)
 - [The pre-flight Self-Test](#the-pre-flight-self-test)
 - [The Parameter Debugger](#the-parameter-debugger)
+  - [Watching a parameter change over time](#watching-a-parameter-change-over-time)
 - [Running](#running)
   - [Run vs. Preview](#run-vs-preview)
   - [Program states](#program-states)
@@ -135,6 +136,20 @@ Two things to know when a value looks wrong:
 > ⚠️ **Uncoloured, grey, and `(offline)` do not mean "the value is zero".** Uncoloured means nobody asked; grey means the parameter cannot be read; `(offline)` means the interface was never connected and you are looking at the design-time default. Only a green or blue cell is evidence about what the hardware currently holds.
 
 The window works before a run as well as during one — the **Source** dropdown lists one entry per subject in the session, and marks `- live` the one a run is actually using. Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
+
+### Watching a parameter change over time
+
+A table of numbers answers *what is it now*. It cannot answer *is it moving, and when did it move* — whether the staircase is stepping, whether an ITI really is being redrawn each trial, whether a level drifts after an hour. Select the rows and press **Track Selected** (`Ctrl+T`, also on the right-click menu) to open `gui.ParameterTracker`: those parameters plotted against seconds since tracking started, one colour each.
+
+This window is the one that **does** poll — which is exactly why it is a separate window rather than a tab in the debugger. It owns its timer, the rate is yours to set (0.1–20 Hz, default 5), and a **Pause** button stops the reads; bus traffic is something you visibly turn on rather than something a diagnostic window does behind your back.
+
+Three behaviors worth knowing before you read a trace:
+
+- **Only scalars can be tracked** — `Float`, `Integer`, `Boolean`, and untyped parameters that are not write-only. A buffer, a string, or a write-only parameter is refused when you add it, with the reason on the status line, rather than drawn as a flat line that means nothing.
+- **A gap is a gap.** Every sample carries the clock at the moment of the read, so a period the timer could not keep (a slow backend, a busy MATLAB) widens the spacing between points instead of quietly drifting the time axis away from real time. A read that fails or comes back non-scalar is `NaN`, so the line breaks — an honest picture of a backend that stopped answering.
+- **The y-axis is shared.** A 20 kHz frequency alongside a 3-second ITI flattens the ITI onto the bottom of the plot; use **Track Selected in New Plot** for a second window when the scales are that far apart.
+
+Right-click the plot for **Assign Data to Command Window** to take the recording away as `PT.Time` / `PT.Values` / `PT.Names`, or call `T.data` on the object. Nothing but the window position is remembered — what was tracked, and everything sampled, belongs to the one debugging session. Full reference: [documentation/gui/gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md).
 
 ## Running
 
