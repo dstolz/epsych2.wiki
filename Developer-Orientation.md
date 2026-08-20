@@ -102,7 +102,7 @@ flowchart LR
 
 ## Guided reading order
 
-Before writing anything, skim the [[Programmer's Toolkit|Programmers-Toolkit]] — the classes and functions that already exist, indexed by what you are trying to do. Most of them live one folder deep inside a package and are easy to reimplement by accident.
+Before writing anything, skim the [[Programmer's Toolkit|Programmers-Toolkit]] — the classes and functions that already exist, indexed by what you are trying to do. Most of them live one folder deep inside a package and are easy to reimplement by accident. To look one of them up member by member, [[Class-Reference]] indexes every class in the toolbox: a class diagram, the properties and methods, and what each default means.
 
 Work through the developer pages in this order — each builds on the previous:
 

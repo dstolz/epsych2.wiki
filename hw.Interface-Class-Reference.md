@@ -294,6 +294,7 @@ end
 
 ## See also
 
+- [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[Hardware-Abstraction-Layer]] — the three-tier model, `hw.Module`, `hw.Parameter`, and the backend roster
 - [[Writing-a-Hardware-Backend]] — authoring guide and the four registration sites
 - [[Runtime-and-Events]], [[Trial-Lifecycle]] — how the runtime drives this layer per trial

@@ -44,6 +44,7 @@
 **🔧 Developing EPsych**
 
 - [[Developer Orientation|Developer-Orientation]]
+- [[Class Reference|Class-Reference]]
 - [[Runtime and Events|Runtime-and-Events]]
 - [[Trial Lifecycle|Trial-Lifecycle]]
 - [[Protocol Internals|Protocol-Internals]]

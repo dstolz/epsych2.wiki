@@ -57,6 +57,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | Start here | Then |
 |---|---|
 | [[Developer Orientation\|Developer-Orientation]] | Repository map, architecture, and where to look when changing things |
+| [[Class Reference\|Class-Reference]] | Every class in the toolbox, grouped by topic — diagram, members, and defaults, one page each |
 | [[Runtime and Events\|Runtime-and-Events]] | `epsych.Runtime`, the timer chain, and the `NewTrial`/`NewData`/`ModeChange` event system |
 | [[Trial Lifecycle\|Trial-Lifecycle]] | A trial from dispatch to data save, and where your code hooks in |
 | [[Protocol Internals\|Protocol-Internals]] | The `epsych.Protocol` data model, compile, and serialization |
