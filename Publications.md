@@ -2,7 +2,7 @@
 
 Peer-reviewed papers and preprints whose behavioral experiments were run with EPsych — any version, from the original procedural toolbox through EPsych v2. Newest first.
 
-The list is maintained by hand. If your paper used EPsych and is not here, [open an issue](https://github.com/dstolz/epsych2/issues) or email [Daniel Stolzberg](mailto:daniel.stolzberg@gmail.com) with the DOI.
+The list is maintained by hand. If your paper used EPsych and is not here, please [open an issue](https://github.com/dstolz/epsych2/issues) or email [Daniel Stolzberg](mailto:daniel.stolzberg@gmail.com) with the DOI.
 
 <!-- publications:begin -->
 
