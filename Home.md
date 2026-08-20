@@ -2,6 +2,8 @@
 
 **EPsych** is a MATLAB toolbox for designing and running behavioral experiments — protocol design, session control, hardware integration (TDT and others), stimulus generation and calibration, and real-time psychophysical analysis. It is developed and used daily in working laboratories, and it is built to be extended: new paradigms, custom behavior GUIs, and new hardware backends all plug into a stable core.
 
+[List of Publications that have used EPsych](https://github.com/dstolz/epsych2/wiki/Publications)
+
 ```matlab
 addpath('C:\path\to\epsych2')
 epsych_startup            % add the toolbox to the MATLAB path (run once per session)
