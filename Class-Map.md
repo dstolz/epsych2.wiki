@@ -9,6 +9,8 @@ This document complements the architecture overview with two class-oriented view
 
 The emphasis is on the classes developers are most likely to touch when changing experiment startup, runtime behavior, hardware integration, online analysis, or live GUIs.
 
+> 🗺️ **This map is the shape; [[Class-Reference]] is the directory.** The index carries one page per class — a class diagram, the properties and methods, and what each default means — grouped by topic and alphabetical within a group. Use the maps below when you do not know where a class sits; use the class page when you know which class you need.
+
 ## Table of contents
 
 - [Inheritance map](#inheritance-map)
@@ -272,6 +274,7 @@ If you are tracing online plots or task summaries, start with the task GUI class
 
 ## Related documentation
 
+- Per-class reference pages: [[Class-Reference]] — one page per class, with its class diagram and members
 - Architecture overview: [Architecture_Overview.md](Architecture-Overview)
 - Runtime details: [epsych/epsych_Runtime.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Runtime.md)
 - Hardware interfaces: [hw/hw_Interface.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface.md)

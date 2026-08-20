@@ -68,6 +68,7 @@
 - [[RunExpt Self-Test|RunExpt-SelfTest]]
 - [[Architecture Overview|Architecture-Overview]]
 - [[Class Map|Class-Map]]
+- [[Class Reference|Class-Reference]]
 - [[Programmer's Toolkit|Programmers-Toolkit]]
 - [[Commit History|Commit-History-Overview]]
 

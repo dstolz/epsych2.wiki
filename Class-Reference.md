@@ -5,6 +5,13 @@ linked class has a **class-reference page**: a class diagram, its members, its
 contract, and the defaults that are decisions rather than accidents. A class not
 yet written up links to its source instead.
 
+> 🗺️ **[[Class-Map]] and this page are a pair.** The map is the *shape* of the
+> toolbox — what inherits from what, and what talks to what during a running
+> session, in two pictures. This is the *directory* — every class by name, and
+> behind each one its own page. Reach for the map when you do not know where a
+> class sits; reach for the directory when you know which class you need and
+> want its members.
+
 Three layers, in order of authority — read down when you need more, not up:
 
 | Layer | Answers |
@@ -13,9 +20,8 @@ Three layers, in order of authority — read down when you need more, not up:
 | This index and the class pages under it | What the members are, how they relate, what the defaults mean |
 | The guide pages ([[Hardware-Abstraction-Layer]], [[Runtime-and-Events]], …) | How to get a job done |
 
-For inheritance and runtime-dependency maps of the major classes as one picture,
-see [[Class-Map]]. For the packages themselves and where to look when changing
-things, [[Developer-Orientation]].
+For the packages themselves and where to look when changing things, see
+[[Developer-Orientation]].
 
 > 📦 **Stimulus generation is not listed here.** `stimgen` is a
 > [separately released submodule](https://github.com/dstolz/stimgen) pinned to an
