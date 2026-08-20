@@ -91,7 +91,7 @@ Steps 3 and 4 are the one-time part. From the next session onwards you tick and 
 
 ![The RunExpt session window with two subjects](images/RunExpt.png)
 
-*Two subjects loaded from a saved `.ecfg`. **Run** and **Preview** are enabled because every subject has a valid protocol; **Save Data** stays disabled until the session stops.*
+*Two subjects committed from the roster, each on its own box. **Run** and **Preview** are enabled because every subject has a valid protocol; **Save Data** stays disabled until the session stops.*
 
 Subject names must be unique within a session. You can add multiple subjects, each with their own protocol and box.
 
