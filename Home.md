@@ -62,6 +62,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Protocol Internals\|Protocol-Internals]] | The `epsych.Protocol` data model, compile, and serialization |
 | [[Subject Roster Internals\|Subject-Roster-Internals]] 🚧 | `epsych.SubjectRoster`: the join table, the shared-file model, and the session commit |
 | [[Hardware Abstraction Layer\|Hardware-Abstraction-Layer]] | `hw.Interface`, `hw.Module`, `hw.Parameter`, and the backend roster |
+| [[hw.Interface Class Reference\|hw.Interface-Class-Reference]] | Class card for `hw.Interface`: the abstract contract, the inherited helpers, and a class diagram of the layer |
 | [[Writing a Hardware Backend\|Writing-a-Hardware-Backend]] | Author a new backend — including the registration gotchas |
 | [[Stimgen Integration\|Stimgen-Integration]] | The `stimgen` submodule contract and the `stimbridge` seam |
 | [[Trial Selectors\|Trial-Selectors]] | Pluggable trial selection, including closed-loop paradigms |

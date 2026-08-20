@@ -48,6 +48,7 @@
 - [[Trial Lifecycle|Trial-Lifecycle]]
 - [[Protocol Internals|Protocol-Internals]]
 - [[Hardware Abstraction Layer|Hardware-Abstraction-Layer]]
+- [[hw.Interface Class Reference|hw.Interface-Class-Reference]]
 - [[Writing a Hardware Backend|Writing-a-Hardware-Backend]]
 - [[Stimgen Integration|Stimgen-Integration]]
 - [[Trial Selectors|Trial-Selectors]]
