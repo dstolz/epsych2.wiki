@@ -88,21 +88,3 @@ disp(E.meta)        % version, commit checksum, commit timestamp, stimgen checks
 ```
 
 Those fields are also written into every saved session file, so the version that produced a dataset can be recovered from the data itself rather than from memory. See [[Data and Save Functions|Data-and-Save-Functions]].
-
-## Entry format
-
-Entries are plain markdown list items, newest year first, in one block between the
-`publications:begin` and `publications:end` comments:
-
-```text
-- Surname II, Surname II (YEAR). Title in sentence case. *Journal Abbrev* VOL(ISSUE):PAGES. https://doi.org/10.xxxx/yyyy
-```
-
-Author initials carry no periods; every author is listed unless the list is unusually
-long, in which case `Surname II, et al.` is used. Journal names are abbreviated and
-italicized. Preprints give the server (`*bioRxiv*`) in place of volume and pages. The
-DOI is a bare `https://doi.org/` link with no trailing punctuation.
-
-Maintainers with Claude Code can add one with the `/add-reference` skill, which resolves
-the DOI against [Crossref](https://api.crossref.org), formats the entry, and files it under
-the right year.
