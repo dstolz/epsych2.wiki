@@ -76,6 +76,12 @@
 
 ---
 
+**📚 About**
+
+- [[Publications]]
+
+---
+
 🚧 = under development (Teensy, Bpod, Intan RHX, the subject roster)
 
 [Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)
