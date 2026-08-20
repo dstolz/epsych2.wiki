@@ -81,19 +81,25 @@ A = psychophysics.NAFC(RUNTIME, Parameter);      % online: follows NewData
 A = psychophysics.NAFC(DATA, 'SignedContrast');  % offline: a saved session
 ```
 
+### The forced-choice bit encoding
+
+Every alternative is a response, so no outcome name may carry the side. `Choice_k` is the **only** bit saying which alternative was chosen, and it is set on exactly the trials the subject answered; `Hit` means that choice was the correct alternative and `Miss` means the subject chose and chose wrong. `Abort` marks a response that arrived *before* the response window opened, and a trial with no response at all carries **no outcome bit** — `Undefined`, and that absence is what distinguishes it from `Miss`. `TrialType_k` names the trial's category (stimulus, catch, remind, …), and `Reward` / `Punish` record the contingency the paradigm delivered rather than how the trial was scored.
+
+`CorrectReject` and `FalseAlarm` name what a subject does when there is nothing to respond to. A forced choice has no such trial, so they are **never** used here — and `psychophysics.SessionMetrics`, whose hit rate, false-alarm rate, d′ and criterion are all built on that stimulus/catch split, does not apply to an N-AFC at all. `epsych.BitMask.getResponses()` is the canonical list of outcome bits; read "none of them set" as Undefined.
+
 Each trial needs three facts, and each has a default route with an override:
 
 | Fact | Default route | Override |
 |---|---|---|
 | Chosen alternative | `Choice_0`..`Choice_5` bits decoded from `RespCode` | `ChoiceField` names a DATA field holding the 0-based choice; **negative = no answer** |
-| Correct alternative | the `TrialType` DATA field | `CorrectField`; failing that, `TrialType_*` bits from `RespCode` |
+| Correct alternative | the `TrialType` DATA field | `CorrectField`; failing that, `TrialType_*` bits from `RespCode` — valid only where the trial's category **is** the correct alternative (the 2AFC's left-target / right-target trials); stimulus/catch/remind types must name a field |
 | Stimulus value | the tracked `Parameter`, as in every `Psych` subclass | may be empty — only the by-value curves need it |
 
-The bit route stops at six alternatives; a `ChoiceField` supports any N. Correctness is `choice == correct` and is **never re-derived from outcome bits**, which is what lets one paradigm's Hit/Miss convention coexist with a genuine N-way score.
+The bit route stops at six alternatives; a `ChoiceField` supports any N. Correctness is `choice == correct` and is **never re-derived from the outcome bits**, which is also what lets this class score a rig that could only record WHICH alternative was chosen — `teensy.Templates.twoAFC`, whose condition language has no variable comparison, writes the `Choice_*` bit and deliberately claims no `Hit`.
 
 > ⚠️ **A fixed `NumAlternatives` quarantines rather than rescales.** The default `0` auto-detects N as the largest alternative the data mentions plus one (never below 2). Pin it to a value `>= 2` and a trial naming an alternative outside `0..N-1` lands in `Results.NumInvalid` and is dropped — because silently growing N would move the chance level of an analysis that was asked for a fixed one.
 
-`Results` carries session counts (`NumAnswered`, `NumAborted`, `NumInvalid`, `AbortRate`), `PercentCorrect`, the per-trial vectors (`Choice`, `IsCorrect`, `Included`; `NaN` = unscored), per-alternative `ChoiceTotals` / `ChoiceProportion` / `ChoiceBias` (proportion − 1/N), the N×N `ConfusionCount` / `ConfusionRate` (rows = correct, columns = chosen, row-normalized), and the by-value `CorrectRate` and `ChoiceRate` — the latter being the psychometric choice functions for a signed stimulus.
+`Results` carries session counts (`NumAnswered`, `NumUnanswered`, `NumInvalid`, and the split of unanswered trials into `NumAborted` — the `Abort` bit — and `NumNoResponse`, the rest), `PercentCorrect`, the per-trial vectors (`Choice`, `IsCorrect`, `Included`; `NaN` = unscored), per-alternative `ChoiceTotals` / `ChoiceProportion` / `ChoiceBias` (proportion − 1/N), the N×N `ConfusionCount` / `ConfusionRate` (rows = correct, columns = chosen, row-normalized), and the by-value `CorrectRate` and `ChoiceRate` — the latter being the psychometric choice functions for a signed stimulus.
 
 Plotting is optional and redraws on every refresh. Three `PlotType`s — `"choice"` (one curve per alternative with the chance line), `"performance"` (proportion correct), `"confusion"` (heatmap with raw counts, never-presented alternatives left transparent rather than drawn as fake zeros) — switch from the plot's right-click menu, which also offers **Open in Separate Window** through [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md). `ChoiceLabels` and `ChoiceColors` name and color the alternatives, padding from the toolbox `Choice_*` palette past their end.
 

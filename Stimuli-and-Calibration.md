@@ -128,10 +128,25 @@ Practical notes:
 - Equalization filters are sample-rate bound. Running a filter at a different rate than it was designed for is refused (`stimgen:util:filterRateMismatch`) rather than silently mis-equalizing; the same measured calibration can be re-fitted for a new rate without re-measuring.
 - The saved `.esgc` records its own verification runs (`toneTest`, `filterTest`) and background capture, so the file documents how trustworthy it is.
 
+## Running the equalizer in hardware
+
+`apply_calibration` renormalizes the filtered waveform before scaling it, so in software an equalization filter never changes the output *level* — only its shape. A hardware chain that convolves the taps itself (an RPvds `FIR` fed from a noise source, say) has no renormalization step, so the filter's insertion gain lands straight on the level. `Engine.filter_level_reference` does that accounting once:
+
+```matlab
+r = eng.filter_level_reference(1);        % source: 1 V RMS spectrally white noise
+```
+
+It returns the same correction in two forms — `r.scale`, a linear factor, and `r.unityGainSpl`, the dB SPL the *unscaled* taps produce at unity gain. In `CalibrationGui` the pair appears as the **Unity-Gain Noise Level** readout, e.g. `72.7 dB SPL (×0.232)`.
+
+> ⚠️ **Anchor the hardware gain to one of them, never both.** `unityGainSpl = NormativeValue − 20·log10(scale)`, so the two are one correction in different units. Either scale the taps (or a trim constant) by `r.scale` and drive the gain from the Normative Value, **or** leave the taps alone and drive it from `r.unityGainSpl`. Doing both applies the insertion gain twice — with the figures above, everything plays 12.7 dB too quiet. See the application note [Equalizer level applied twice in hardware](https://github.com/dstolz/stimgen/blob/main/documentation/calibration_notes/equalizer_hardware_level_double_correction.md).
+
+`Copy Filter Coefficients` exports the taps unscaled, and `r.scale` moves with every `design_filter` — so whichever constant your circuit uses, refresh it after each redesign. The 1 V figure assumes a spectrally white source; pass the actual waveform to `filter_level_reference` when the source is shaped or band-limited ahead of the FIR.
+
 ## Troubleshooting
 
 - **Calibration buttons stay disabled** — the loaded protocol does not meet the hardware requirements; see the [CalibrationGui reference](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_CalibrationGui.md) for the interface contract.
 - **`noReferenceTone` error at Measure Reference** — the calibrator is off, not seated, or the microphone is not reaching the acquisition input. The software refuses to store a sensitivity derived from noise.
+- **Everything plays about 13 dB too quiet through a hardware FIR** — the equalizer's level correction has been applied twice: once as `r.scale` and again as `r.unityGainSpl`. Use one anchor or the other; see [Running the equalizer in hardware](#running-the-equalizer-in-hardware).
 - **Logs** — stimgen's messages go into EPsych's own daily `.error_logs/` file, routed there by the log bridge `epsych_startup` installs, so a StimPlayer or calibration failure is diagnosed from the same log as everything else (**Help → Open Current Error Log**). Only standalone stimgen, with no EPsych host, falls back to `fullfile(tempdir,'stimgen_error_logs')` — and the RunExpt self-test says which of the two is in effect. See [[Troubleshooting]].
 
 ## See also

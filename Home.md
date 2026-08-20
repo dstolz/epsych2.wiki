@@ -34,6 +34,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Your First Experiment\|Your-First-Experiment]] | Hands-on tutorial: run a complete experiment with yourself as the subject |
 | [[Two-AFC Task\|Two-AFC-Task]] | The follow-on tutorial: two-choice discrimination, choice curves, and bias |
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
+| [[What Runs Where\|What-Runs-Where]] | The split that shapes every paradigm: hardware owns the deadlines, MATLAB owns everything else |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
 | [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |
 | [[Subjects and Projects\|Subjects-and-Projects]] 🚧 | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
@@ -49,6 +50,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Utilities]] | Every standalone tool that ships with the toolbox, and which ones you can open mid-session |
 | [[Data and Save Functions\|Data-and-Save-Functions]] | What gets saved, and how to decode trial outcomes |
 | [[Troubleshooting]] | Self-Test diagnostics, the Parameter Debugger, logs, and common fixes |
+| [[Application Notes\|Application-Notes]] | Field notes from working rigs: measurements that surprised someone, and why |
 
 ## 🔧 I extend the software
 
@@ -72,7 +74,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 
-> 🚧 **Under development.** The **Teensy**, **Bpod**, **Intan RHX**, and **NE-1000 syringe pump** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, `hw.NE1000`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`) and software-only (`hw.Software`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status. The [[subject roster|Subjects-and-Projects]] carries the same marker for the same reason — it is new, and it is the one new thing an operator uses every morning.
+> 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`), software-only (`hw.Software`), and NE-1000 pump (`hw.NE1000`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status. The [[subject roster|Subjects-and-Projects]] carries the same marker for the same reason — it is new, and it is the one new thing an operator uses every morning.
 
 ## 📄 Reference overviews
 

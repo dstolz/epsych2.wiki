@@ -133,6 +133,7 @@ The repository ships demo assets in [examples/](https://github.com/dstolz/epsych
 
 **Experimenter path:**
 
+- [[What-Runs-Where]] — which half of the rig owns what, and why a paradigm is written as parameters
 - [[Designing-Protocols]] — the full ProtocolDesigner workflow
 - [[Running-a-Session]] — RunExpt in depth, including the Self-Test
 - [[Stimuli-and-Calibration]] — stimulus generation and speaker calibration

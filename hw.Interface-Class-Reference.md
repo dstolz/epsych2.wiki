@@ -258,11 +258,11 @@ end
 | `hw.Software` | `Software` | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
 | `hw.TDT_RPcox` | `TDT_RPcox` | RPvds-based TDT devices via TDTRP / RPco.x | Stable |
 | `hw.VlcRecorder` | `VlcRecorder` | A VLC process for webcam preview and recording | Stable |
+| `hw.NE1000` | `NE1000` | New Era NE-1000 syringe pump over RS-232 | Stable |
 | `hw.TDT_Synapse` | `TDT_Synapse` | TDT Synapse via the Synapse API | 🚧 Under development |
 | `hw.Intan_RHX` | `Intan_RHX` | Intan RHX over its TCP command server | 🚧 Under development |
 | `hw.Teensy` | `Teensy` | Teensy 4.x over USB serial; the trial state machine runs on-device | 🚧 Under development |
 | `hw.Bpod` | `Bpod` | Bpod 0.5/0.6 over USB serial, speaking the firmware byte protocol directly | 🚧 Under development |
-| `hw.NE1000` | `NE1000` | New Era NE-1000 syringe pump over RS-232 | 🚧 Under development |
 
 Per-backend detail, including what each one's `selfTest` checks, is in [[Hardware-Abstraction-Layer]].
 

@@ -92,6 +92,17 @@ hitRate = sum(M.Hit) / sum(M.Hit | M.Miss);
 faRate  = sum(M.FalseAlarm) / sum(M.FalseAlarm | M.CorrectReject);
 ```
 
+> 🔑 **What the outcome bits mean depends on the task family.** The rates above
+> are a *detection* reading: `Hit`/`Miss` on stimulus trials, `FalseAlarm`/
+> `CorrectReject` on catch trials. In an **N-alternative forced choice** every
+> alternative is a response, so the side is carried by `Choice_k` — the only bit
+> that says which alternative was picked — while `Hit` means that choice was
+> correct and `Miss` means it was wrong. `CorrectReject` and `FalseAlarm` are
+> never set, an early response is an `Abort`, and a trial the subject never
+> answered carries no outcome bit at all (**Undefined**). Use
+> `epsych.BitMask.getResponses()` rather than a hardcoded name list when asking
+> how a trial was scored. See [[Two-AFC Task|Two-AFC-Task]].
+
 Other useful tools:
 
 ```matlab

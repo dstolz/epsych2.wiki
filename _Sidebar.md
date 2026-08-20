@@ -17,6 +17,7 @@
 
 - [[Installation and Setup|Installation-and-Setup]]
 - [[Quick Start|Quick-Start]]
+- [[What Runs Where|What-Runs-Where]]
 - [[Designing Protocols|Designing-Protocols]]
 - [[Running a Session|Running-a-Session]]
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
@@ -31,6 +32,7 @@
 - [[Utilities]]
 - [[Data and Save Functions|Data-and-Save-Functions]]
 - [[Troubleshooting]]
+- [[Application Notes|Application-Notes]]
 
 ---
 
@@ -74,6 +76,6 @@
 
 ---
 
-🚧 = under development (Teensy, Bpod, Intan RHX, NE-1000 pump, the subject roster)
+🚧 = under development (Teensy, Bpod, Intan RHX, the subject roster)
 
 [Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)

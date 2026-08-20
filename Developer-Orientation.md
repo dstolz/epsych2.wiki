@@ -34,7 +34,7 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 |---|---|
 | [`obj/+epsych/`](https://github.com/dstolz/epsych2/tree/master/obj/+epsych) | Experiment framework: `RunExpt` (session GUI), `Runtime` (state container), `Protocol` / `ProtocolDesigner`, `Helper` (event broadcaster), `TrialSelector`, `BitMask`, `Subject` |
 | [`obj/PRGMSTATE.m`](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m) | Top-level session state enumeration (not in the `epsych` package) |
-| [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX` 🚧, `Teensy` 🚧, `Bpod` 🚧, `Software`, `VlcRecorder`) |
+| [`obj/+hw/`](https://github.com/dstolz/epsych2/tree/master/obj/+hw) | Hardware abstraction: abstract `hw.Interface`, `hw.Module`, `hw.Parameter`, and concrete backends (`TDT_Synapse`, `TDT_RPcox`, `Intan_RHX` 🚧, `Teensy` 🚧, `Bpod` 🚧, `NE1000`, `Software`, `VlcRecorder`) |
 | [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BehaviorGUI` base for custom experiment GUIs |
 | [`obj/stimgen/`](https://github.com/dstolz/epsych2/tree/master/obj/stimgen) | Stimulus generation — a **git submodule** ([dstolz/stimgen](https://github.com/dstolz/stimgen)) with no dependency on EPsych; commit changes there, not here |
 | [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter`, `LogBridge` |
@@ -53,7 +53,7 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 
 Class inheritance and runtime dependency diagrams live in [Class_Map.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Class_Map.md).
 
-> 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.NE1000` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
+> 🚧 marks areas that are **under development and may not be fully functional yet**: the `hw.Teensy`, `hw.Bpod`, and `hw.Intan_RHX` backends and the `obj/+teensy/` trial-program tooling. They are shipped so they can be exercised and improved, and their APIs, serialization formats, and wire protocols may change without notice — if you build on them, expect churn and keep a smoke test alongside your code. See [[Hardware-Abstraction-Layer]] for per-backend status.
 
 ## Core runtime flow
 

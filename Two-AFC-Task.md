@@ -13,9 +13,10 @@ and concentrates on what a two-alternative task does differently.
 
 ![The 2AFC behavior GUI during a stimulus presentation](images/TwoAFCBehaviorGUI.png)
 
-*Mid-stimulus on trial 8: both fields are lit and the left one is brighter, so
-LEFT is the correct answer. The operator panel shows percent correct, d′ and
-the criterion, with the live choice curve as a table underneath. The flash
+*Mid-stimulus on an early trial: both fields are lit and one is brighter — here
+the right one, so RIGHT is the correct answer. The operator panel shows trials,
+percent correct, the side split, and the two ways of not answering, with the
+live choice curve underneath. The flash
 duration is set to 2500 ms in this shot so the stimulus is visible in a still
 image — the default is 150 ms, brief enough that you have to be watching.*
 
@@ -59,7 +60,7 @@ at a time.*
 |---|---|---|
 | Response | One button: press or withhold | Two buttons (or arrow keys); answering is compulsory |
 | Conditions | **Paired** parameters — 5 conditions | **Crossed** parameters: side × difficulty — 8 conditions |
-| No response | Scored as Miss / Correct Reject | Scored as **Abort**, excluded from accuracy |
+| No response | Scored as Miss / Correct Reject | **Undefined** — no outcome bit at all, excluded from accuracy |
 | Chance | 0% | 50% |
 | Measures | Hit rate, d′ | Accuracy, choice curve, **PSE** (bias), JND |
 
@@ -77,28 +78,46 @@ any one contrast. Pair or cross is the main decision in any protocol —
 
 ### Scoring two alternatives
 
-A 2AFC has no "signal absent" trial, so the familiar detection outcome names
-have to be recast. This tutorial treats **left as the yes-response**:
+A 2AFC has no "signal absent" trial and no yes-response, so **the side is
+carried by the choice bit** — `Choice_0` for left, `Choice_1` for right — and
+the outcome bit says only whether that choice was right:
 
 | Correct side | You chose | Recorded as |
 |---|---|---|
-| left | left | Hit + Reward |
-| left | right | Miss + Punish |
-| right | right | Correct Reject + Reward |
-| right | left | False Alarm + Punish |
-| either | nothing | Abort |
+| left | left | `Choice_0` + Hit + Reward |
+| left | right | `Choice_1` + Miss + Punish |
+| right | right | `Choice_1` + Hit + Reward |
+| right | left | `Choice_0` + Miss + Punish |
+| either | nothing (window lapsed) | **Undefined** — no outcome bit, no choice bit |
+| either | answered before the window opened | Abort |
 
-Every answered trial also records a **choice bit** — `Choice_0` for left,
-`Choice_1` for right — saying *what* was chosen independently of whether it
-was correct. That separation is what the choice curve needs.
+Every trial also carries a **trial-type bit** — `TrialType_0` or
+`TrialType_1` here, naming which side carried the target. `TrialType_*` is the
+trial's *category*: in another paradigm it might be stimulus, catch, or remind.
 
-> 🔑 **Keep `Hit` on the same trial type the analysis expects.** Scoring left
-> trials as Hit/Miss and right trials as Correct Reject/False Alarm matches the
-> defaults of `psychophysics.Detection` and `psychophysics.SessionMetrics`, so
-> percent correct, d′, and criterion all come out right with **no
-> configuration at all**. Score both correct answers as `Hit` instead — the
-> intuitive choice — and the catch denominator collapses: false-alarm rate, d′
-> and percent correct all become `NaN`.
+Three things follow from this table:
+
+- **Correct is `Hit`, and only `Hit`.** The side lives in the choice bit, so
+  percent correct reads the same for a 2AFC and a 4AFC.
+- **`Miss` means you chose wrong**, not that you failed to answer. A trial you
+  never answered has *no* outcome bit — that absence is the encoding, and it is
+  exactly what separates "never chose" from "chose the wrong side".
+- **`Correct Reject` and `False Alarm` never appear.** They name what a subject
+  does when there is nothing to respond to. A forced choice has no such trial,
+  so those two names belong to detection tasks only.
+
+`Reward` and `Punish` are this tutorial's contingency, not part of the scoring
+— a paradigm that delivers neither simply leaves them out.
+
+> 🔑 **A forced choice is not scored by `psychophysics.SessionMetrics`.** Hit
+> rate over stimulus trials, false-alarm rate over catch trials, and the d′ and
+> criterion built on that pair all assume a stimulus/catch split this task does
+> not have. [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_NAFC.md)
+> is the analysis here: proportion correct against the 50% chance level, the
+> choice functions, the confusion matrix, and the per-alternative choice bias.
+> It works out correctness by comparing what you chose with what was correct —
+> never by reading the Hit/Miss bits — which is why it also scores a rig that
+> could only record *which* alternative was chosen.
 
 ## Watching it live
 
@@ -112,7 +131,7 @@ went into that fraction, as it happens.
 ![The Signed Contrast by Chosen Side scatter and the choice plot after 72 trials](images/TwoAFCBehaviorGUI_scatter.png)
 
 *72 trials in. **Above:** two columns of points at `ChoiceSide` 0 and 1,
-colored Hit (dark blue), CorrectReject (light blue), or FalseAlarm (green). A
+colored by decoded outcome — Hit for a correct choice, Miss for a wrong one. A
 subject with no side bias shows negative `SignedContrast` clustering at 0 and
 positive at 1 — column and sign lining up is the "getting it right" pattern
 to watch for mid-session. **Below:** the two choice functions crossing near
@@ -130,11 +149,12 @@ redrawing the plot on its own. Right-click it to switch the picture to
 of its own; the header tally the GUI keeps is read straight from
 `Psych.Results`.
 
-> 🔑 **The choice score is independent of the Hit/Miss recasting above.**
-> `NAFC` compares the chosen alternative with the correct one and never
-> re-derives correctness from outcome bits, so the detection-flavored bit
-> mapping that keeps d′ and criterion honest cannot distort the choice curves.
-> The two analyses read the same trials in different currencies.
+> 🔑 **The score does not come from the Hit/Miss bits.** `NAFC` compares the
+> chosen alternative with the correct one, so a rig that mis-set an outcome bit
+> cannot distort the choice curves — and a rig that could only record *which*
+> alternative was chosen is still fully scorable. `teensy.Templates.twoAFC` is
+> exactly that case: its condition language has no variable comparison, so the
+> board writes `Choice_0` / `Choice_1` and deliberately claims no `Hit`.
 
 `SignedContrast` is a genuine `Access='Read'` protocol parameter (not just
 something `explore_2afc_data` computes after the fact): `TwoAFCBehaviorGUI`
@@ -147,7 +167,7 @@ that are actually recorded into `DATA`.
 
 `explore_2afc_data` runs two analyses of the same file and they agree — one
 computed by hand from the decoded bits, one straight from
-`psychophysics.SessionMetrics(DATA)` with no arguments:
+`psychophysics.NAFC`:
 
 - **Accuracy per contrast** — should climb from near 50% at the hardest
   contrast toward 100% at the easiest.
@@ -159,8 +179,10 @@ computed by hand from the decoded bits, one straight from
   **side bias**: you needed extra evidence on one side before choosing it.
 - **JND**, the just-noticeable difference — the fitted width, the contrast
   step that takes you to about 84% correct. This is your threshold.
-- **d′ and criterion** from the toolbox, where the criterion is the same side
-  bias measured a different way (negative when you favour left).
+- **Choice bias** from the toolbox — P(chose left) and P(chose right) re the
+  50% chance level, the same side bias measured a different way. (d′ and the
+  criterion are *not* reported: they need a stimulus/catch split a forced
+  choice does not have.)
 
 Most people discover a small but real side bias, and a JND that improves over
 the first few dozen trials as they work out what to look for.

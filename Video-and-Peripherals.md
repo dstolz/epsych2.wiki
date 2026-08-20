@@ -127,7 +127,7 @@ Full reference: [VideoConverter.md](https://github.com/dstolz/epsych2/blob/maste
 
 The working model is simple — **set a rate, set a volume, pulse `Start`, and the pump dispenses that volume and stops itself.** The pump owns the dispense timing; MATLAB only configures and triggers, so a reward costs one serial round trip rather than a timed wait.
 
-> 🚧 **Under development.** The protocol layer is exercised headlessly against an in-process pump mock, but has not yet been validated against a physical pump. Validate it on your own rig — with the syringe out of the animal — before it delivers reward in a real session.
+> ⚠️ **Bench-test before it reaches an animal.** With the syringe out of the animal, confirm that the port, the syringe diameter, and the rate together deliver the volume you expect — the pump computes volume from the diameter it has stored, so a diameter that does not match the loaded syringe scales every reward silently.
 
 ```matlab
 iface = hw.NE1000('COM4');                                      % typical

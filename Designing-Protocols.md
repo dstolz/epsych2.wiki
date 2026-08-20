@@ -53,7 +53,7 @@ Interfaces live in a dialog of their own, opened with the toolbar's **Interfaces
 
 *The **Add Interface** builder above, the **Current Interfaces** tree below. Selecting an interface or module here focuses the parameter table back in the main window. The dialog raises rather than duplicates — opening it a second time brings the existing window forward.*
 
-> 🚧 The **Teensy**, **Bpod**, **Intan RHX**, and **NE-1000 pump** interfaces are under development and may not be fully functional yet. You can add them to a protocol and they round-trip through save/load, but validate them against your own hardware before running subjects. `hw.TDT_RPcox` and `hw.Software` are the mature paths.
+> 🚧 The **Teensy**, **Bpod**, and **Intan RHX** interfaces are under development and may not be fully functional yet. You can add them to a protocol and they round-trip through save/load, but validate them against your own hardware before running subjects. `hw.TDT_RPcox`, `hw.Software`, and `hw.NE1000` are the mature paths.
 
 Interfaces are held in an offline, serialized form while editing — the designer defines protocol structure, it does not start live hardware communication. Every new protocol also starts with one `hw.Software` interface as the default design-time parameter store, which is why a protocol can compile and run with no hardware at all.
 
