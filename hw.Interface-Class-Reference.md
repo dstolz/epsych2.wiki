@@ -142,6 +142,7 @@ classDiagram
     Interface <|-- Bpod
     Interface <|-- NE1000
     Interface <|-- VlcRecorder
+    Interface <|-- Replay
 ```
 
 ## Inheritance
@@ -255,14 +256,16 @@ end
 
 | Subclass | `Type` | Talks to | Status |
 |---|---|---|---|
-| `hw.Software` | `Software` | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
-| `hw.TDT_RPcox` | `TDT_RPcox` | RPvds-based TDT devices via TDTRP / RPco.x | Stable |
-| `hw.VlcRecorder` | `VlcRecorder` | A VLC process for webcam preview and recording | Stable |
-| `hw.NE1000` | `NE1000` | New Era NE-1000 syringe pump over RS-232 | Stable |
-| `hw.TDT_Synapse` | `TDT_Synapse` | TDT Synapse via the Synapse API | 🚧 Under development |
-| `hw.Intan_RHX` | `Intan_RHX` | Intan RHX over its TCP command server | 🚧 Under development |
-| `hw.Teensy` | `Teensy` | Teensy 4.x over USB serial; the trial state machine runs on-device | 🚧 Under development |
-| `hw.Bpod` | `Bpod` | Bpod 0.5/0.6 over USB serial, speaking the firmware byte protocol directly | 🚧 Under development |
+| [[hw.Software|hw.Software-Class-Reference]] | `Software` | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
+| [[hw.TDT_RPcox|hw.TDT_RPcox-Class-Reference]] | `TDT_RPcox` | RPvds-based TDT devices via TDTRP / RPco.x | Stable |
+| [[hw.VlcRecorder|hw.VlcRecorder-Class-Reference]] | `VlcRecorder` | A VLC process for webcam preview and recording | Stable |
+| [[hw.NE1000|hw.NE1000-Class-Reference]] | `NE1000` | New Era NE-1000 syringe pump over RS-232 | Stable |
+| [[hw.TDT_Synapse|hw.TDT_Synapse-Class-Reference]] | `TDT_Synapse` | TDT Synapse via the Synapse API | 🚧 Under development |
+| [[hw.Intan_RHX|hw.Intan_RHX-Class-Reference]] | `Intan_RHX` | Intan RHX over its TCP command server | 🚧 Under development |
+| [[hw.Teensy|hw.Teensy-Class-Reference]] | `Teensy` | Teensy 4.x over USB serial; the trial state machine runs on-device | 🚧 Under development |
+| [[hw.Bpod|hw.Bpod-Class-Reference]] | `Bpod` | Bpod 0.5/0.6 over USB serial, speaking the firmware byte protocol directly | 🚧 Under development |
+
+[[hw.Replay|hw.Replay-Class-Reference]] is a ninth subclass, deliberately absent from the four registry sites: it is built from a session snapshot for offline review and must never be offerable in the Protocol Designer.
 
 Per-backend detail, including what each one's `selfTest` checks, is in [[Hardware-Abstraction-Layer]].
 

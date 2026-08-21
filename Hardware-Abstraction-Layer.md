@@ -89,7 +89,7 @@ Two optional hooks decline by default and are overridden by capable backends:
 
 ## `hw.Module`
 
-Source: [obj/+hw/@Module/Module.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m), reference doc [hw_Module.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Module.md).
+Source: [obj/+hw/@Module/Module.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m), reference doc [hw_Module.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Module.md), member reference [[hw.Module Class Reference|hw.Module-Class-Reference]].
 
 ```matlab
 M = hw.Module(HW, Label, Name, Index);   % parent interface, display label, hardware name, index
@@ -104,7 +104,7 @@ Modules also own the JSON persistence entry points `writeParametersJSON(filepath
 
 ## `hw.Parameter`
 
-Source: [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Parameter/Parameter.m), reference doc [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md).
+Source: [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Parameter/Parameter.m), reference doc [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md), member reference [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]].
 
 ### Value delegation
 
@@ -157,6 +157,8 @@ Serialization: `toStruct` / `fromStruct` / `toJSON` round-trip everything includ
 
 The Protocol Designer never hard-codes constructor dialogs. Each backend's static `getCreationSpec()` returns an `hw.InterfaceSpec` ([obj/+hw/InterfaceSpec.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpec.m)) — `type`, `label`, `description`, a `createFcn` factory, and one `hw.InterfaceSpecOption` ([obj/+hw/InterfaceSpecOption.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpecOption.m)) per constructor input. Option fields include `name`, `label`, `defaultValue`, `required`, `inputType`, `choices`, `isList`, `scope` (`'interface'` or `'module'`), `controlType` (`text`, `textarea`, `numeric`, `dropdown`, `multiselect`, `checkbox` — inferred when omitted), and file-picker hints (`getFile`, `getFolder`, `fileFilter`, `fileDialogTitle`).
 
+Member references: [[hw.InterfaceSpec Class Reference|hw.InterfaceSpec-Class-Reference]] and [[hw.InterfaceSpecOption Class Reference|hw.InterfaceSpecOption-Class-Reference]] — including how an omitted `controlType` is inferred.
+
 ## `hw.DeviceState`
 
 [obj/+hw/DeviceState.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/DeviceState.m) — an `int8` enumeration every backend maps its native state model onto:
@@ -168,7 +170,7 @@ The Protocol Designer never hard-codes constructor dialogs. Each backend's stati
 | `Preview` | 2 | | `Error` | -1 |
 | `Record` | 3 | | | |
 
-`isIdle()` returns true for `Idle`, `Stop`, and `Error`. RunExpt treats `Idle` as "stop the session", so backends must never fabricate it on a transient read failure.
+`isIdle()` returns true for `Idle`, `Stop`, and `Error`. RunExpt treats `Idle` as "stop the session", so backends must never fabricate it on a transient read failure. The member reference is [[hw.DeviceState Class Reference|hw.DeviceState-Class-Reference]], which also covers why the enumeration derives from `int8` and where its numeric values go out on the wire.
 
 > ⚠️ **Never report `Idle` on a transient read failure.** RunExpt reads it as "stop the session". A backend that cannot determine its state must say so some other way.
 
@@ -178,15 +180,15 @@ The Protocol Designer never hard-codes constructor dialogs. Each backend's stati
 
 | Backend | Talks to | Status |
 |---|---|---|
-| `hw.Software` | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
-| `hw.TDT_RPcox` | RPvds-based TDT devices via the TDTRP / RPco.x layer | Stable |
-| `hw.TDT_Synapse` | TDT Synapse via the Synapse API | Under development |
-| `hw.Intan_RHX` | Intan RHX software over its TCP command server ([hw_Intan_RHX.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Intan_RHX.md)) | Under development |
-| `hw.Teensy` | Teensy 4.x over USB serial, ASCII line protocol; trial state machine runs on-device ([hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md), [[Teensy-Program-Model]]) | Under development |
-| `hw.Bpod` | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |
-| `hw.NE1000` | A New Era NE-1000 syringe pump over RS-232, Basic-mode ASCII — reward delivery as `Rate` + `Volume` + a `Start` trigger ([hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md), [[Video-and-Peripherals]]) | Stable |
-| `hw.VlcRecorder` | A VLC process for webcam preview/recording ([hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md), [[Video-and-Peripherals]]) | Stable |
-| `hw.Replay` | Nothing — it answers parameter reads out of a saved session record, for [[offline review\|Running-a-Session]]. Built from a session snapshot, never saved into an `.eprot`, and deliberately **absent from the four registry sites** so the Protocol Designer cannot offer it | Stable |
+| [[hw.Software|hw.Software-Class-Reference]] | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
+| [[hw.TDT_RPcox|hw.TDT_RPcox-Class-Reference]] | RPvds-based TDT devices via the TDTRP / RPco.x layer | Stable |
+| [[hw.TDT_Synapse|hw.TDT_Synapse-Class-Reference]] | TDT Synapse via the Synapse API | Under development |
+| [[hw.Intan_RHX|hw.Intan_RHX-Class-Reference]] | Intan RHX software over its TCP command server ([hw_Intan_RHX.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Intan_RHX.md)) | Under development |
+| [[hw.Teensy|hw.Teensy-Class-Reference]] | Teensy 4.x over USB serial, ASCII line protocol; trial state machine runs on-device ([hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md), [[Teensy-Program-Model]]) | Under development |
+| [[hw.Bpod|hw.Bpod-Class-Reference]] | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |
+| [[hw.NE1000|hw.NE1000-Class-Reference]] | A New Era NE-1000 syringe pump over RS-232, Basic-mode ASCII — reward delivery as `Rate` + `Volume` + a `Start` trigger ([hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md), [[Video-and-Peripherals]]) | Stable |
+| [[hw.VlcRecorder|hw.VlcRecorder-Class-Reference]] | A VLC process for webcam preview/recording ([hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md), [[Video-and-Peripherals]]) | Stable |
+| [[hw.Replay|hw.Replay-Class-Reference]] | Nothing — it answers parameter reads out of a saved session record, for [[offline review\|Running-a-Session]]. Built from a session snapshot, never saved into an `.eprot`, and deliberately **absent from the four registry sites** so the Protocol Designer cannot offer it | Stable |
 
 > 🚧 **"Under development" means not finished.** `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.TDT_Synapse` are actively being built and have not been validated across rigs — **parts of them may not be fully functional yet**. Expect missing capabilities, incomplete parameter discovery, and API or serialization changes without notice. They are documented and shipped so they can be tried and improved; for production data collection prefer `hw.TDT_RPcox` or `hw.Software`, and validate any in-development backend end-to-end on your own hardware first (the Self-Test's Hardware group with **Connect hardware interfaces** enabled is the quickest check).
 

@@ -59,21 +59,21 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| `hw.Bpod` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Bpod/Bpod.m) | Hardware interface for a Bpod 0.5/0.6 behavioral state machine. |
-| `hw.DeviceState` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/DeviceState.m) | Enumerated device-state values used by hw.Interface implementations. |
-| `hw.Intan_RHX` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Intan_RHX/Intan_RHX.m) | Hardware interface for Intan RHX software via TCP command interface. |
+| [[hw.Bpod\|hw.Bpod-Class-Reference]] | Hardware interface for a Bpod 0.5/0.6 behavioral state machine. |
+| [[hw.DeviceState\|hw.DeviceState-Class-Reference]] | Enumerated device-state values used by hw.Interface implementations. |
+| [[hw.Intan_RHX\|hw.Intan_RHX-Class-Reference]] | Hardware interface for Intan RHX software via TCP command interface. |
 | [[hw.Interface\|hw.Interface-Class-Reference]] | Abstract base class for EPsych hardware interfaces. |
-| `hw.InterfaceSpec` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpec.m) | Value object describing how a hw.Interface can be created in tools. |
-| `hw.InterfaceSpecOption` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/InterfaceSpecOption.m) | Value object describing a single creation option for a hw.InterfaceSpec. |
-| `hw.Module` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m) | Hardware module container for parameters and metadata. |
-| `hw.NE1000` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40NE1000/NE1000.m) | Hardware interface for a New Era NE-1000 Multi-Phaser programmable |
-| `hw.Parameter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Parameter/Parameter.m) | Represent a hardware or software parameter exposed to EPsych. |
-| `hw.Replay` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Replay/Replay.m) | Backend that answers parameter reads from a saved session record. |
-| `hw.Software` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Software/Software.m) | Software-backed hw.Interface implementation for local parameter storage. |
-| `hw.TDT_RPcox` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40TDT_RPcox/TDT_RPcox.m) | Hardware interface for TDT RPvds devices via the TDTRP wrapper. |
-| `hw.TDT_Synapse` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40TDT_Synapse/TDT_Synapse.m) | Hardware interface for TDT Synapse via the Synapse API wrapper. |
-| `hw.Teensy` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Teensy/Teensy.m) | Hardware interface for a Teensy 4.x microcontroller running EPsychTeensy firmware. |
-| `hw.VlcRecorder` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40VlcRecorder/VlcRecorder.m) | hw.Interface implementation for webcam preview and recording using VLC. |
+| [[hw.InterfaceSpec\|hw.InterfaceSpec-Class-Reference]] | Value object describing how a hw.Interface can be created in tools. |
+| [[hw.InterfaceSpecOption\|hw.InterfaceSpecOption-Class-Reference]] | Value object describing a single creation option for a hw.InterfaceSpec. |
+| [[hw.Module\|hw.Module-Class-Reference]] | Hardware module container for parameters and metadata. |
+| [[hw.NE1000\|hw.NE1000-Class-Reference]] | Hardware interface for a New Era NE-1000 syringe pump over RS-232. |
+| [[hw.Parameter\|hw.Parameter-Class-Reference]] | Represent a hardware or software parameter exposed to EPsych. |
+| [[hw.Replay\|hw.Replay-Class-Reference]] | Backend that answers parameter reads from a saved session record. |
+| [[hw.Software\|hw.Software-Class-Reference]] | Software-backed hw.Interface implementation for local parameter storage. |
+| [[hw.TDT_RPcox\|hw.TDT_RPcox-Class-Reference]] | Hardware interface for TDT RPvds devices via the TDTRP wrapper. |
+| [[hw.TDT_Synapse\|hw.TDT_Synapse-Class-Reference]] | Hardware interface for TDT Synapse via the Synapse API wrapper. |
+| [[hw.Teensy\|hw.Teensy-Class-Reference]] | Hardware interface for a Teensy 4.x microcontroller running EPsychTeensy firmware. |
+| [[hw.VlcRecorder\|hw.VlcRecorder-Class-Reference]] | hw.Interface implementation for webcam preview and recording using VLC. |
 
 ### stimgen seam — `stimbridge`
 
