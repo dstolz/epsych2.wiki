@@ -189,6 +189,8 @@ During the session, every completed trial is appended to a per-subject crash-rec
 
 After **Stop** (or on error), click the **Save Data** toolbar button. The default saving function, `ep_SaveDataFcn(RUNTIME)`, prompts once per subject for an output `.mat` file. Both the saving function and the suggested data path come from the subject's membership — see [[Subjects-and-Projects]] and [[Data-and-Save-Functions]] for the data format and how to write a custom saver.
 
+**Notes go into the same file.** When the paradigm's behavior GUI carries a notes pad ([[gui.Notes|Behavior-GUI-Components]]) — as a panel, or as a single button that opens one — anything typed there is stamped with the trial it was typed on and saved into every subject's `.mat` alongside the data, with no saving function edited. Notes are journalled as they are committed too, so a crash keeps them. Add one from a script or a paradigm callback with `RUNTIME.NOTES.add('water bottle refilled')`.
+
 ## Reviewing a finished session
 
 **Utilities → Review Saved Session...** (`Ctrl+K`, also the toolbar tool beside **Save Data**) reopens a saved session **in the paradigm's own behavior GUI**, with every display showing what it showed when the session ended — then lets you wind back to any trial.
@@ -207,6 +209,8 @@ Three things worth knowing:
 - **It never touches the running session.** A review reads a file, attaches read-only `hw.Replay` backends to a runtime of its own, and dispatches nothing. That is why the menu item and the toolbar tool stay enabled during a run — you can compare today's animal against yesterday's without stopping today's.
 - **It opens saved `.mat` files, crash-recovery files, and `.epj` journals.** A journal is readable *while its session is still running*, so a second MATLAB can watch a run in progress.
 - **A file saved before this feature still opens**, just without the parameter controls — nothing in an old file records what the protocol's parameters were. The window title says so; pass `Protocol="MyProtocol.eprot"` to get the controls back.
+
+The session's notes come back with it, read-only: the entry line is disabled and the log cannot be made editable, because what a review shows is the record the file was saved with and there is nothing left to write to.
 
 The parameter controls are deliberately frozen at the values the session ended on: they are what the rig was set to, not something a review may change. Monitors and the [[Parameter Debugger|Troubleshooting]] do follow the scrubber. Full reference: [documentation/epsych/epsych_ReviewSession.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_ReviewSession.md).
 

@@ -156,6 +156,16 @@ save(fileloc, 'Data', 'Info')
 
 It **blanks buffer contents** (`Buffer`, `Coefficient Buffer`) while keeping the metadata. `toStruct` serializes both `Values` and `Value`, and one 131072-sample calibration buffer measured 245× the whole rest of a protocol — 16 MB into every session `.mat` and every `.epj` info record. Nothing a review can show is lost, which is why `gui.ParameterDebugger` already refuses to read those two types.
 
+The same one line is also what carries the **operator's session notes** into the file. `forSubject` — not `capture`, since notes are typed long after the start-of-session snapshot is frozen — folds them in:
+
+| Field | Holds |
+|---|---|
+| `Info.Notes` | struct array, one per note: `Trial`, `Time`, `Elapsed`, `Subject`, `Text` |
+| `Info.NotesText` | the whole log as one char block, as the operator last saw it |
+| `Info.NotesEdited` | true when the operator hand-edited the log, so a reader knows which of the two above is theirs |
+
+`ep_SaveDataFcn`, `cl_SaveDataFcn`, and any lab's own saving function get this without being touched, because none of them names the fields it writes inside `Info`. Reading them back is `{S.Info.Notes.Text}'` and `[S.Info.Notes.Trial]`. Notes tagged to one subject (`Subject=i`) go into that subject's file alone; untagged ones go into every file. See [[gui.Notes|Behavior-GUI-Components]].
+
 ### Example: cl_SaveDataFcn
 
 [paradigms/SaveDataFcns/cl_SaveDataFcn.m](https://github.com/dstolz/epsych2/blob/master/paradigms/SaveDataFcns/cl_SaveDataFcn.m) is a working lab-customized example ([docs](https://github.com/dstolz/epsych2/blob/master/documentation/paradigms/cl_SaveDataFcn.md)). Beyond the default behavior it:

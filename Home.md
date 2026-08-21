@@ -67,10 +67,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
-| [[Building a Behavior GUI\|Building-a-Behavior-GUI]] | Make a custom GUI for your behavior box |
-| [[Behavior GUI Components\|Behavior-GUI-Components]] | The parts list: every reusable `gui.*` widget, what it does, and what it looks like |
-| [[Behavior GUI Builder\|Behavior-GUI-Builder]] | Drag that GUI into place on a canvas and export the class — no MATLAB GUI code |
-| [[Generating a Behavior GUI with AI\|Generating-a-Behavior-GUI-with-AI]] | Have Claude (or another model) draft that GUI — and verify it |
+| [[Behavior GUI\|Behavior-GUI]] | The window your operator watches: what it is, and the three ways to build one for your box |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
 | [[Utilities]] | Every standalone tool that ships with the toolbox, and which ones you can open mid-session |

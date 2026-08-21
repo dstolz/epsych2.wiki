@@ -23,10 +23,7 @@
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
-- [[Building a Behavior GUI|Building-a-Behavior-GUI]]
-- [[Behavior GUI Components|Behavior-GUI-Components]]
-- [[Behavior GUI Builder|Behavior-GUI-Builder]]
-- [[Generating a Behavior GUI with AI|Generating-a-Behavior-GUI-with-AI]]
+- [[Behavior GUI|Behavior-GUI]]
 - [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]
 - [[Utilities]]

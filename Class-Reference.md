@@ -48,6 +48,7 @@ For the packages themselves and where to look when changing things, see
 | `epsych.RunExpt` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40RunExpt/RunExpt.m) | Run and manage experiment sessions from the main RunExpt GUI. |
 | `epsych.Runtime` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Runtime/Runtime.m) | Runtime state container for EPsych experiment execution. |
 | `epsych.SelfTest` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SelfTest/SelfTest.m) | Pre-flight diagnostics for an epsych.RunExpt session. |
+| [[epsych.SessionNotes\|epsych.SessionNotes-Class-Reference]] | The operator's typed notes for one session, and the one place they live. |
 | `epsych.SessionSnapshot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SessionSnapshot/SessionSnapshot.m) | The description of a session that a saved data file has to carry for the |
 | `epsych.Subject` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Subject/Subject.m) | Abstract base class for experiment subject definitions. |
 | `epsych.SubjectRoster` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SubjectRoster/SubjectRoster.m) | Persistent, shareable roster of subjects organized by project. |
@@ -99,6 +100,7 @@ For the packages themselves and where to look when changing things, see
 | `gui.MicrophonePlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/MicrophonePlot.m) | Simple live plot of a microphone/level parameter. |
 | `gui.ModeIndicator` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ModeIndicator/ModeIndicator.m) | Lamp-and-label component that reflects the current hw.DeviceState. |
 | `gui.NextTrial` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40NextTrial/NextTrial.m) | Generic "upcoming trial" display for custom behavior GUIs. |
+| [[gui.Notes\|gui.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
 | `gui.OnlinePlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40OnlinePlot/OnlinePlot.m) | Real-time multi-trace plotting for behavioral hardware. |
 | `gui.ParameterDebugger` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterDebugger/ParameterDebugger.m) | Read and write every parameter a protocol defines, from one window. |
 | `gui.ParameterScatter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterScatter/ParameterScatter.m) | Generic trial-parameter scatter plot for custom behavior GUIs. |

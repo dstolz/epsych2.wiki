@@ -29,7 +29,7 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
 
 - **Utilities > Webcam Recorder Setup...** (`Ctrl+W`) — opens the setup GUI (below) to pick the camera and framing.
 - **Utilities > Live Webcam View (No Recording)**, or the toolbar's **Live View** toggle (the eye) — a display-only preview; the `DisplayBanner` overlay marks the stream as not being recorded, and the status bar shows a matching amber **LIVE VIEW - NOT RECORDING** banner. Both stay available while a session is RUNNING — but opening or closing the view restarts VLC, which stalls the trial loop for about a second (up to eight when closing), so prefer to toggle it between trials. Both refuse while a recording is in progress, since that recording's own VLC window already shows the stream.
-- **Record video** — a toolbar toggle (the red dot). While it is pressed, clicking **Run** also records webcam video via VLC for the duration of the session (never during Preview). The setting persists across sessions, and the save location comes from **Customize > Customize... > Video Recording Path**.
+- **Record video** — a toolbar toggle (the red dot). While it is pressed, clicking **Run** also records webcam video via VLC for the duration of the session (never during Preview). Recording is started **last**, once the behavior GUI is on screen, because launching VLC stalls MATLAB for about a second and takes the foreground — so the first moment of a run is not filmed, and the window you need to watch comes up without waiting for it. The setting persists across sessions, and the save location comes from **Customize > Customize... > Video Recording Path**.
 
 ### Programmatic use
 
@@ -55,6 +55,8 @@ Key parameters (all via `set_parameter` / `get_parameter`):
 | `Resolution` | `[width height]`; default `[0 0]` (camera default) |
 | `CropTop/Bottom/Left/Right` | Pixels cropped from each edge (rounded up to even — x264 requires even dimensions) |
 | `DisplayBanner` | Text overlay + window title, preview-only mode only (never burned into a recording) |
+| `MinimalView` | Open VLC without menu bar, playlist, or status bar (`--qt-minimal-view`). Default `true` |
+| `AlwaysOnTop` | Keep the VLC window above other windows (`--video-on-top`). Default `false` |
 
 Triggers: `Play`, `Stop`, `Pause` (no-op), `StartRecord`, `StopRecord`.
 
@@ -83,8 +85,20 @@ The setup GUI shows a live MATLAB webcam preview with an interactive crop rectan
 
 - **Nothing is committed until you click Apply or OK.** Closing the window discards unapplied edits (a status message warns when edits are pending).
 - **Preview in VLC** applies your values, releases the MATLAB webcam, and launches VLC so you see exactly the cropped/resized frame that would be recorded. **Back to Setup** returns to the MATLAB preview. No recording is ever started from this GUI.
+- A **VLC window** section holds the two checkboxes that shape VLC's own window rather than the captured frame — see below.
 - Applied values are also mirrored to MATLAB preferences (group `ep_RunExpt_Video`) so a later RunExpt webcam session picks them up.
 - The live preview needs the MATLAB USB Webcams support package and the Image Processing Toolbox; without them the GUI still opens in numeric-only mode.
+
+#### The VLC window itself
+
+Two settings decide what the VLC window looks like when it opens, and neither touches the video that is captured:
+
+- **Minimal interface (no menus)** (`MinimalView`, on by default) opens VLC showing the video and the playback controls only — no menu bar, playlist, or status bar. It is what pressing `Ctrl+H` in VLC does interactively, and on a rig it means the camera view is a camera view rather than a media player an operator can wander around in.
+- **Always on top** (`AlwaysOnTop`, off by default) keeps that window above other windows, so the animal stays visible while you work in MATLAB or write up the session elsewhere.
+
+Both take effect the next time VLC launches — the next **Preview in VLC**, live view, or session recording — and neither changes a window already open. Both are also passed on *every* launch in explicit form (`--qt-minimal-view` or `--no-qt-minimal-view`), never only when enabled: VLC remembers these in the user's own `vlcrc`, so an operator who once pressed `Ctrl+H` in their personal VLC would otherwise silently inherit that setting in every session on the rig.
+
+Because they are settings you set once and leave rather than momentary buttons, both are declared `PersistWithPhase` and so survive into a saved [[phase file|Parameter-Files-and-Phases]].
 
 Full reference: [hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md) and [VlcRecorderSetup.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/VlcRecorderSetup.md).
 

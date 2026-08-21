@@ -34,6 +34,8 @@ classDiagram
         -frameRate_
         -resolution_
         -cropTop_
+        -minimalView_
+        -alwaysOnTop_
         -isRecording_
         -rcPort_
         -vlcProc_
@@ -97,6 +99,10 @@ Exposed on a single module, all `Access = 'Any'`:
 | `FrameRate` | Float | `30` | Forced via `--dshow-fps`. `0` = camera default |
 | `Resolution` | Integer[2] | `[0 0]` | `[width height]` via `--dshow-size`. `[0 0]` = camera default |
 | `CropTop`/`CropBottom`/`CropLeft`/`CropRight` | Integer | `0` | Pixels cropped from each edge |
+| `MinimalView` | Boolean | `true` | Open VLC in minimal view (`--qt-minimal-view`): video and playback controls, no menu bar, playlist, or status bar. `PersistWithPhase` |
+| `AlwaysOnTop` | Boolean | `false` | Keep the VLC window above other windows (`--video-on-top`). `PersistWithPhase` |
+
+`MinimalView` and `AlwaysOnTop` shape the window VLC opens rather than the frame it captures, and take effect at the next launch — neither changes a window already open.
 
 ### Triggers
 
@@ -118,6 +124,8 @@ Almost every default here is a workaround for something that goes wrong quietly,
 - **`DisplayBanner` is applied in display-only mode only**, so it can never be burned into a recording.
 - **Crop values are rounded up to an even number**, because x264 requires it.
 - **`Resolution = [0 0]` and `FrameRate = 0` both mean "camera default"** — a sentinel rather than a separate flag, so a protocol that never set them behaves as an unconfigured camera does.
+- **The two window options are stated on *every* launch, in the positive or `--no-` form** — never only when enabled. VLC persists them in the user's own `vlcrc`, so an operator who once pressed `Ctrl+H` (minimal view) or set always-on-top in their personal VLC would otherwise carry that setting silently into every session on the rig.
+- **Both are declared `PersistWithPhase`.** They are settings an operator sets and leaves rather than momentary buttons, and without the flag `hw.Parameter.isTransientControl` treats any Boolean the trial dispatcher never refreshes as a button press — so a saved phase would drop them.
 
 ## Methods
 
@@ -128,7 +136,7 @@ Almost every default here is a workaround for something that goes wrong quietly,
 | `set_parameter` / `get_parameter` | Write and read the private configuration fields |
 | `selectDevice()` | Prompt for a DirectShow device and return the selection |
 | `selfTest(Invasive)` | **VLC executable** — `fail` when `vlc.exe` cannot be found or the configured path is not a file. **Capture device** — `warn` when `DeviceName` is blank. **Device enumeration** (invasive only) — `fail` when no DirectShow device exists, or when the configured one is not among those found |
-| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, and the four `Crop*` parameters |
+| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, the four `Crop*` parameters, and the two VLC-window checkboxes |
 | `findVlcExe()` | Static. Locates `vlc.exe` in the standard install locations |
 | `listDevices()` | Static. Enumerates DirectShow video devices |
 

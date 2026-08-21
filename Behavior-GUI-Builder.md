@@ -48,9 +48,11 @@ gui.BehaviorBuilder('MyTask.eblt')      % re-open an existing one
 |---|---|
 | **Controls** | **Control Column** — parameter controls in a titled column, with the Update button added for you · **Button Row** — trigger and toggle buttons, optionally with a Screen Capture button |
 | **Displays** | **Parameter Monitor** · **Next Trial** · **Session Performance** · **Parameter Scatter** · **Trial History*** · **Psych Plot*** · **Staircase Plot*** · **Session Clock** · **Trial Timer** · **Mode Indicator** |
-| **Add-ons** | **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** |
+| **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** |
 
 \* needs a psych analysis. Every component that adopts [[gui.PopOut|Behavior-GUI-Components]] can be given a pop-out button from the inspector checkbox.
+
+**Session Notes** is the one exception to that pop-out checkbox. In its **Button only** form the region *is* a pop-out opener — the button's whole job is to open the notes in a window — so validation clears the region's pop-out flag rather than generating a second button onto the same window, and the emitted line is `obj.addNotesButton(...)` instead of `obj.addNotes(...)`. Two notes regions in one design get uniqued `PreferenceTag`s like any other repeated component.
 
 Control types default through the same scoring `gui.Parameter_Control` uses for `Type='auto'` — trigger becomes a momentary button, read-only or expression-driven becomes a readout, Boolean becomes a checkbox, multiple `Values` become a dropdown, everything else an edit field. The dialog offers `auto`, `editfield`, `dropdown`, `checkbox`, and `readonly`; anything beyond that (`range` pairs, `stimtype` pickers, `PostUpdateFcn` chains) is a hand edit in the generated file.
 

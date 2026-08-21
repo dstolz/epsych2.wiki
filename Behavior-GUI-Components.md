@@ -33,6 +33,7 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
   - [gui.PhaseSelector](#guiphaseselector)
   - [gui.StaircaseTraining](#guistaircasetraining)
   - [gui.SyringePump](#guisyringepump)
+  - [gui.Notes](#guinotes)
 - [Window tools](#window-tools)
   - [gui.ComponentToolbar](#guicomponenttoolbar)
   - [gui.ScreenCapture](#guiscreencapture)
@@ -469,6 +470,40 @@ obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
 ```
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
+
+<br>
+
+---
+
+### gui.Notes
+
+![gui.Notes](images/components/Notes.png)
+
+*The panel form — a log of what has been typed, an entry line, and the commit button beside it — with the one-button form at the lower right. Three notes across a session: one before the first trial, one at trial 37, one at trial 118.*
+
+**Purpose.** The rig notebook, in the window the operator is already watching. Type a line, tap `Enter`, and it is committed to the log and **saved with the session's data** — the ear plug that slipped, the bottle that ran dry, the reason trial 60 looks wrong. Anything worth writing on a sticky note usually belongs here instead, where it arrives in the data file attached to the trial it was about.
+
+**Implementation.** Each line is stamped with the **completed trial count**, not just a clock: `[T042 00:17:05] ear plug slipped`. The trial index is the axis the data is already on, where a wall-clock time has to be reconciled against the session's start before it means anything — the clock is carried in the record regardless, so nothing is lost.
+
+The component **stores nothing**. Notes live in an [`epsych.SessionNotes`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md) store on the runtime (`RUNTIME.NOTES`), which is what lets any number of views — an embedded panel, its pop-out, a second GUI — stay in step through the store's `NotesChanged` event, and what lets a paradigm callback or a script add one with `RUNTIME.NOTES.add('water bottle refilled')`. It is also how the notes reach a file without any saving function being edited: `epsych.SessionSnapshot.forSubject`, the one line every saving function already calls, folds them into `Info` (see [[Data-and-Save-Functions]]).
+
+They also survive a crash. Every commit rewrites the *whole* log into the session journal under one record name, and the journal reader keeps the last record of a name — so a recovered session has the newest complete log rather than fragments to reassemble.
+
+The log box fills whatever row the layout gives it (a `'1x'` row gets a full-height log, a fixed 90 px row a three-line one), so there is no size to set. It is **read-only until the right-click *Editable* is ticked**, remembered per GUI: the log is a record, and making it typeable is a deliberate act. Once it is, hand-edited text wins — the store keeps what the operator typed verbatim, a line whose stamp is gone parses as `Trial = NaN` rather than being dropped, and `Info.NotesEdited` tells a later reader which of the two versions is the operator's own.
+
+Notes are **session-wide by default**, since there is one behavior GUI per session rather than one per subject. `Subject=i` tags a note to one animal on a multi-box rig, and a tagged note is filtered into that subject's file alone.
+
+```matlab
+obj.addNotes(g);                                       % the panel; fills its row
+obj.addNotes(g, TimeStamp="clock", Subject=2);         % wall clock, tagged to box 2
+obj.addNotesButton(toolRow);                           % no room for a log? one button
+```
+
+> 💡 **`ButtonOnly` is the form to reach for when the layout is full.** `addNotesButton` builds a single button whose click opens a full notes panel in a window of its own — over the same store, so it shows every note the session has, and anything typed there is saved exactly as an embedded panel's would be. The window remembers where it was put, pins on top, raises rather than duplicating, and closes with the GUI that owns the button.
+
+In [[a reviewed session|Running-a-Session]] the entry line is disabled and *Editable* is refused: what a review shows is the record the file was saved with, and there is nothing left to write to.
+
+Reference: [gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md), member references [[gui.Notes Class Reference|gui.Notes-Class-Reference]] and [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]
 
 <br>
 

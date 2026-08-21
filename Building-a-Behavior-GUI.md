@@ -123,6 +123,8 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
 | `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
 | `addComponentToolbar(fig, Style=, Exclude=, AutoDiscover=)` | A `gui.ComponentToolbar` across the top of the figure: one tool per display, opening it in a window of its own. Call it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
+| `addNotes(parent, TimeStamp=, Subject=, Editable=, ...)` | A `gui.Notes` pad: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. The log fills whatever row the layout gives it. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
+| `addNotesButton(parent, Text=, ...)` | The same notes as a single button, for a GUI with no room for a log. It opens them in a window of its own, over the same store. |
 | `addScreenCapture(parent, Text=, Target=)` | A `gui.ScreenCapture` camera button. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
 | `addPopOutButton(parent, component, Text=)` | A button that opens one `gui.PopOut` component in a separate window. A component that is not poppable is skipped with a log message rather than an error. |
 | `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
@@ -180,6 +182,7 @@ A second worked subclass, [examples/first_experiment/FirstExperimentBehaviorGUI.
 - **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
 - **Psychometric plots**: give `createPsych` a real analysis object and hand its output to `gui.PsychPlot` / `gui.Performance`.
 - **Reward pump panel**: `obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
+- **A notes pad**: `obj.addNotes(g)`, or `obj.addNotesButton(row)` when the layout is full — trial-stamped remarks that end up in the data file. See [[Data-and-Save-Functions]].
 
 Each of these, and a dozen more, is catalogued with a screenshot in [[Behavior GUI Components|Behavior-GUI-Components]].
 
