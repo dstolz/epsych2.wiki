@@ -11,6 +11,7 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
   - [The setup GUI (gui.VlcRecorderSetup)](#the-setup-gui-guivlcrecordersetup)
 - [Batch video conversion (util.VideoConverter)](#batch-video-conversion-utilvideoconverter)
 - [Syringe pump (hw.NE1000)](#syringe-pump-hwne1000)
+  - [When the pump will not connect at Run](#when-the-pump-will-not-connect-at-run)
   - [The operator panel (gui.SyringePump)](#the-operator-panel-guisyringepump)
   - [The older controller (peripherals.PumpCom)](#the-older-controller-peripheralspumpcom)
 - [Motorized commutator (peripherals.NanoMotorControl)](#motorized-commutator-peripheralsnanomotorcontrol)
@@ -170,6 +171,15 @@ Three things to know before wiring one to an animal:
 The pump's multi-phase Pumping Program is not modeled; this backend drives it as a single-rate dispenser, which is what reward delivery needs. Of the TTL logic interface it drives one pin: the **Operational Trigger** (pin 2), which is how a rig delivers hardware-timed reward with no host round trip — a TDT (or Teensy, or Bpod) digital line gates the pump and MATLAB never sits in the loop. That splits in two on purpose. `TTLTrigger` — whether the pump listens to pin 2 at all — is a construction option, a parameter, a ProtocolDesigner option, and the operator's checkbox on the panel below; `TriggerMode` — *which* edge or level means what, `'LE'` by default — is programmatic only, because it follows how pin 2 is wired rather than anything an operator should be turning mid-session. The configuration is asserted on **every** connect in both directions, since the pump keeps it in non-volatile memory: a trigger someone enabled from the keypad would otherwise still be able to start this session's pump behind the host's back. The event-trap and directional-control inputs are untouched.
 
 Full reference: [hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md).
+
+### When the pump will not connect at Run
+
+A pump that is switched off, or whose USB-serial adapter renumbered itself overnight, no longer ends the session. `hw.NE1000` is the first backend to implement the [[connect-recovery hooks|Hardware-Abstraction-Layer]], so RunExpt offers two ways out instead of an error:
+
+- **Select Serial Port...** opens a modal picker (`gui.selectSerialPort`) and retries the connect. **Refresh** re-enumerates rather than reusing the list the session started with — a pump powered on while the dialog is open is exactly the case it exists for — and a **detect** button probes each port for a pump (`hw.NE1000.findPumpPort`), which is the only thing that tells a wrong port from a device that is off. Ports held by another process are listed but not selectable, because a pump held open by a stale MATLAB is a likely reason for the failure and hiding it would make the port look missing.
+- **Continue without it** runs the session with the pump offline for that run only. Its transactions no-op while disconnected, so trial dispatch is inert rather than broken — you will see unrewarded trials, which is the point.
+
+> ⚠️ **Picking a port by hand clears `AutoDetect`.** Otherwise the connect-time rescan could pick a *different* pump in a daisy chain than the one you just chose.
 
 ### The operator panel (gui.SyringePump)
 

@@ -32,7 +32,7 @@ You do not need hardware for any of this. Every new protocol starts with an `hw.
 - [3. Open the session GUI and add a subject](#3-open-the-session-gui-and-add-a-subject)
 - [4. Preview the trials](#4-preview-the-trials)
 - [5. Run](#5-run)
-- [6. Save the session config](#6-save-the-session-config)
+- [6. There is nothing to save](#6-there-is-nothing-to-save)
 - [Example assets](#example-assets)
 - [Where to go next](#where-to-go-next)
 
@@ -81,7 +81,7 @@ For the full designer workflow — pairing parameters, expressions, trial-level 
 epsych.RunExpt
 ```
 
-1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Path**.
+1. *(Recommended)* Set a default data directory: **Customize → Customize... → Data Save Path**.
 2. Click **Subjects** on the toolbar (`Ctrl+B`) to open the subject manager.
 3. **New Project...** — name the study and set its **Default Protocol** to the `.eprot` you just saved. Every animal in it then starts from that protocol.
 4. **New Subject...** — fill in the subject information (including BoxID). It joins the selected project.
@@ -99,7 +99,7 @@ Subject names must be unique within a session. You can add multiple subjects, ea
 
 Right-click the subject's row and choose **View Trials**. This shows the compiled trial list exactly as the runtime will use it — the same sanity check as the designer's Compiled Preview, but on the protocol the session actually loaded. Do this before every first run of a new or edited protocol.
 
-For a deeper pre-flight, run the Self-Test: **Help → Run Self-Test...** (`Ctrl+D`). It compiles the protocol, exercises the trial selector, probes data paths, and reports pass/fail per check with remedies. See [[Running-a-Session]].
+For a deeper pre-flight, run the Self-Test: **Help → Diagnostics → Run Self-Test...** (`Ctrl+D`). It compiles the protocol, exercises the trial selector, probes data paths, and reports pass/fail per check with remedies. See [[Running-a-Session]].
 
 ## 5. Run
 
@@ -112,13 +112,16 @@ After **Stop**, click **Save Data** on the toolbar — the default saving functi
 
 > ⚠️ **Preview writes data marked as a test; Run writes real data.** Both execute the full session — the difference is the record mode stamped into the saved file, not what the hardware does. Use **Preview** for a dry run, and remember that **Save Data** only becomes available after **Stop**.
 
-## 6. Save the session config
+## 6. There is nothing to save
 
-**Config → Save Config...** writes an `.ecfg` file capturing the subject list, protocol associations, and callback settings, so tomorrow's session is one load away:
+Tomorrow's session needs no setup file. The [[roster|Subjects-and-Projects]] already remembers which animals are in the project, which protocol each one last ran, and the behavior GUI, saving function, timer period, and data paths the study uses — so tomorrow is the same ticks in **Subjects & Projects**, or one call:
 
 ```matlab
-epsych.RunExpt("C:\path\to\mySession.ecfg")
+epsych.RunExpt("My Project")                        % every active animal
+epsych.RunExpt("My Project", Subjects=["M1","M2"])  % just these two
 ```
+
+The positional argument names a roster **project**, not a file.
 
 ## Example assets
 
@@ -126,7 +129,7 @@ The repository ships demo assets in [examples/](https://github.com/dstolz/epsych
 
 - [examples/first_experiment/](https://github.com/dstolz/epsych2/tree/master/examples/first_experiment) — the [[Your First Experiment|Your-First-Experiment]] tutorial's files: a Go/No-Go flash-detection task in which **you are the subject**, responding by button in an interactive behavior GUI while a real session records your data
 - [examples/detection_task/](https://github.com/dstolz/epsych2/tree/master/examples/detection_task) — a complete simulated Go/No-Go tone detection task that runs with **no hardware**: it builds its protocol in code (`create_detection_protocol.m`), supplies a custom trial selector and behavior GUI, runs a session (`run_detection_session.m`), and decodes the saved data (`explore_saved_data.m`). Walked through end to end in [Detection_Task_Walkthrough.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_Walkthrough.md) — the best next step after this page.
-- [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols and session configs (`StimGen.prot` / `StimGen.ecfg`, plus the newer `StimGen_TDTCalibration.eprot`) and the RPvds circuits for TDT-based stimulus playback and calibration
+- [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) — demo protocols (`StimGen.eprot`, `StimGenCal.eprot`, `StimGen_TDTCalibration.eprot`) and the RPvds circuits for TDT-based stimulus playback and calibration
 - [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui) — a template behavior GUI (`ExampleBehaviorGUI.m`) and a `run_example.m` driver; see [[Building-a-Behavior-GUI]]
 
 ## Where to go next

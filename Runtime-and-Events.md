@@ -11,6 +11,7 @@ Sources: [`obj/+epsych/@Runtime/`](https://github.com/dstolz/epsych2/tree/master
 - [The timer callback chain](#the-timer-callback-chain)
 - [epsych.EventHub: the event broadcaster](#epsycheventhub-the-event-broadcaster)
   - [Subscribing](#subscribing)
+  - [The hub is publicly notifiable, and that is load-bearing](#the-hub-is-publicly-notifiable-and-that-is-load-bearing)
 - [Runtime helper APIs](#runtime-helper-apis)
 - [Related pages](#related-pages)
 
@@ -128,6 +129,19 @@ Two rules for listeners:
 > ⚠️ **`ep_TimerFcn_Stop` deletes `RUNTIME.EVENTS`.** Any listener you added must tolerate its source disappearing, and must be cleaned up in your own destructor. `gui.BehaviorGUI` subclasses get that wiring for free — hand-rolled `addlistener` calls do not.
 
 > 🔑 **Subscribe to the psychophysics object, not the runtime, for derived metrics.** `psychophysics` classes listen to the runtime, recompute, then rebroadcast `NewData` on their own `Helper` — so a display fed from there always renders processed results rather than a half-updated state.
+
+### The hub is publicly notifiable, and that is load-bearing
+
+`EventHub` declares its events `NotifyAccess = 'public'`, so anything holding the hub can fire a real `NewData` / `NewTrial` / `ModeChange` into it. No consumer can tell the difference, and none needs a replay code path.
+
+That is what [[offline session review|Running-a-Session]] is built on. `epsych.ReviewSession` constructs a **real** `epsych.Runtime` with a real hub — required rather than tidy, since `psychophysics.Detection` is not a `Psych` subclass and has no struct-source path; it only knows how to listen to `RUNTIME.EVENTS`.
+
+Two existing conventions make it work with no display component modified:
+
+- **Consumers recompute from the whole array.** `psychophysics.Psych.update_data` assigns `obj.DATA = event.Data.DATA` and recomputes from scratch, and `gui.ParameterScatter`, `gui.History`, and `gui.SessionPerformance` do the equivalent. So **one notify carrying `Data(1:k)` is worth k notifies**, and seeking *backward* costs exactly what seeking forward costs — no replay-from-the-start, no per-component reset to maintain.
+- **Controls already stand down.** `gui.Parameter_Control` greys out on an interface `mode` of `Idle`, so a review that moves its backends to `Idle` disables every control without asking.
+
+The consequence for a **paradigm author**: a GUI that only *displays* needs to do nothing to be reviewable. A GUI that **drives** the rig — a reward button, a training-mode toggle — must stand down on `gui.BehaviorGUI.ReviewMode`, because the base class cannot tell a display from a contingency.
 
 ## Runtime helper APIs
 

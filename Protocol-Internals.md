@@ -12,6 +12,7 @@ Sources: [`obj/+epsych/@Protocol/`](https://github.com/dstolz/epsych2/tree/maste
   - [The COMPILED structure and its stability contract](#the-compiled-structure-and-its-stability-contract)
 - [Validation](#validation)
 - [Serialization](#serialization)
+  - [The version archive inside the file](#the-version-archive-inside-the-file)
   - [The createInterfaceFromStruct_ registry](#the-createinterfacefromstruct_-registry)
 - [How the pieces connect](#how-the-pieces-connect)
 
@@ -75,9 +76,26 @@ Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `
 
 ## Serialization
 
-- **`save(filename)`** — `.eprot` is a MAT file containing a single struct variable `protocol` produced by `toStruct()`; a `.json` extension delegates to `toJSON`. Saving updates `meta.lastModified` and, unless `IncrementVersion=false`, bumps `meta.protocolVersion` to `v(N+1).YYMMDD`. `epsych.RunExpt` compares this version against the file on disk to flag subjects running an out-of-date protocol.
+- **`save(filename)`** — `.eprot` is a MAT file whose `protocol` variable is the struct produced by `toStruct()`; a `.json` extension delegates to `toJSON`. Saving updates `meta.lastModified` and, unless `IncrementVersion=false`, bumps `meta.protocolVersion` to `v(N+1).YYMMDD`. `epsych.RunExpt` compares this version against the file on disk to flag subjects running an out-of-date protocol. Version minting **reconciles with the disk** — `max(in-memory N, on-disk N) + 1` — so a stale object saved over a file that has moved on cannot coin a version the file already holds.
 - **`toStruct()`** — emits meta fields, `Options`, `Info`, `COMPILED` **with the `parameters` handle array removed** (handles cannot be serialized), and `InterfaceData`: one struct per interface with `Type`, `ClassName`, backend-specific connection fields (`Server`, `ConnectionType`, `Host`, `Port`, `BaudRate`, `AutoDetect`, ...), and nested module/parameter structs.
-- **`epsych.Protocol.load(filename)`** (static) — accepts `.eprot`, `.prot`, or `.json`. It handles three MAT layouts: a `protocol` struct, a `protocol_struct`, and a file storing a live `epsych.Protocol` handle object directly.
+- **`epsych.Protocol.load(filename)`** (static) — accepts a MAT protocol file whatever its extension, or `.json`. It handles three MAT layouts: a `protocol` struct, a `protocol_struct`, and a file storing a live `epsych.Protocol` handle object directly. It selectively loads only the `protocol` variable, so the version archive below costs readers nothing.
+
+### The version archive inside the file
+
+A save that changes `protocolVersion` archives the version it replaces **inside the same `.eprot`**, which now holds four MAT variables:
+
+| Variable | Content |
+|---|---|
+| `protocol` | the current version, in the unchanged `toStruct` layout — `formatVersion` stays 1.0, so the phase fast-parse and every legacy reader are unaffected |
+| `history` | full superseded protocol structs, newest first (`Version`, `SavedAt`, `Origin`, `Protocol`) |
+| `historyIndex` | `Version`/`SavedAt`/`Origin` only, so listing versions never decompresses the payloads |
+| `historyFormat` | container format version (`1`) |
+
+`epsych.Protocol.writeProtocolFile` is the **one writer**, atomic, and shared with phase saves so they cannot drop the archive. The statics over it are `listVersions`, `hasVersion`, `loadVersion`, and `restoreVersion(file, v, Mode='newversion'|'exact')` — `'newversion'` brings archived content back as a freshly minted version, git-revert style; `'exact'` rewinds the file verbatim, which is what [[a roster revert|Subject-Roster-Internals]] needs. Either way the replaced content is archived first, so a restore is itself undoable, and the phase cache entry for the path is dropped.
+
+Retention is **keep-all** — a heavily saved file grows without bound, and a warning is logged past ~200 MB. Protocols embedding WAV or calibration buffers are the case to watch. JSON files keep no history.
+
+**What changed** between two versions is `compareVersions(fileA, vA, fileB, vB)` over `diffStructs`, which reads the stored payloads and never rebuilds the object graph — cheap enough for a dialog's selection change, and able to compare a version naming a backend class this installation cannot construct. It takes a file *and* a version per side, which is the shape a subject's history takes when a protocol was revised under a new name. `lastModified` is excluded (every save rewrites it, so it would appear in every comparison saying nothing) and `protocolVersion` always is (it is the identity of the sides, not a difference). Matching is by name, so a rename reads as one add and one remove — nothing in the file records otherwise. It **never throws**: every caller is a dialog that has to say why instead. `gui.compareProtocolVersions` is the one window over it, modal because both callers open it from a modal dialog of their own.
 - **`fromStruct(struct_in)`** — restores options/info/meta, resets `COMPILED.parameters` to empty, then rebuilds interfaces (below). Parameter `Values` are restored in a **second pass** after every interface exists, because value assignment evaluates `Expression`s that may reference parameters on other interfaces; expression-bearing parameters are re-evaluated to a fixpoint (bounded passes, so cycles terminate). During this pass each interface's `Runtime` back-reference temporarily points at the Protocol itself (which also exposes `.Interfaces`) and is detached afterward, even on error.
 - Missing `COMPILED.parameters` after load are rebuilt by `resolveCompiledParameters_`, which resolves `COMPILED.writeparams` names against the restored interfaces' writable parameters.
 

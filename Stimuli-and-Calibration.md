@@ -147,7 +147,7 @@ It returns the same correction in two forms — `r.scale`, a linear factor, and 
 - **Calibration buttons stay disabled** — the loaded protocol does not meet the hardware requirements; see the [CalibrationGui reference](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_CalibrationGui.md) for the interface contract.
 - **`noReferenceTone` error at Measure Reference** — the calibrator is off, not seated, or the microphone is not reaching the acquisition input. The software refuses to store a sensitivity derived from noise.
 - **Everything plays about 13 dB too quiet through a hardware FIR** — the equalizer's level correction has been applied twice: once as `r.scale` and again as `r.unityGainSpl`. Use one anchor or the other; see [Running the equalizer in hardware](#running-the-equalizer-in-hardware).
-- **Logs** — stimgen's messages go into EPsych's own daily `.error_logs/` file, routed there by the log bridge `epsych_startup` installs, so a StimPlayer or calibration failure is diagnosed from the same log as everything else (**Help → Open Current Error Log**). Only standalone stimgen, with no EPsych host, falls back to `fullfile(tempdir,'stimgen_error_logs')` — and the RunExpt self-test says which of the two is in effect. See [[Troubleshooting]].
+- **Logs** — stimgen's messages go into EPsych's own daily `.error_logs/` file, routed there by the log bridge `epsych_startup` installs, so a StimPlayer or calibration failure is diagnosed from the same log as everything else (**Help → Diagnostics → Open Current Error Log**). Only standalone stimgen, with no EPsych host, falls back to `fullfile(tempdir,'stimgen_error_logs')` — and the RunExpt self-test says which of the two is in effect. See [[Troubleshooting]].
 
 ## See also
 

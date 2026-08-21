@@ -46,7 +46,6 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
 | [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
 | [`paradigms/`](https://github.com/dstolz/epsych2/tree/master/paradigms) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
-| [`design/`](https://github.com/dstolz/epsych2/tree/master/design) | Protocol-authoring support; the designer itself is `epsych.ProtocolDesigner` |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
 > ⚠️ **`obj/stimgen/` belongs to another repository.** It is a git submodule with no dependency on EPsych: commit changes in [dstolz/stimgen](https://github.com/dstolz/stimgen) and bump the pointer here as a separate, deliberate commit. Never put an `epsych.*` or `hw.*` reference inside it — that is what `obj/+stimbridge/` exists for.

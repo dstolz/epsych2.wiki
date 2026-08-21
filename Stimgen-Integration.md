@@ -124,7 +124,7 @@ Only when stimgen runs standalone, with no host to install a sink, does it fall 
 
 ## Example assets
 
-The demo protocol, config, and TDT circuit files stayed in epsych2 at [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) because the `.prot`/`.ecfg` files deserialize into `epsych.Protocol` objects and the `.rcx` circuits are TDT-specific — neither is usable from standalone stimgen. The circuit parameter contracts are in [examples/stimgen/README.md](https://github.com/dstolz/epsych2/blob/master/examples/stimgen/README.md).
+The demo protocol and TDT circuit files stayed in epsych2 at [examples/stimgen/](https://github.com/dstolz/epsych2/tree/master/examples/stimgen) because the `.eprot` files deserialize into `epsych.Protocol` objects and the `.rcx` circuits are TDT-specific — neither is usable from standalone stimgen. The circuit parameter contracts are in [examples/stimgen/README.md](https://github.com/dstolz/epsych2/blob/master/examples/stimgen/README.md).
 
 ## See also
 

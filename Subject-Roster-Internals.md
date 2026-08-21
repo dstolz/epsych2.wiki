@@ -27,7 +27,7 @@ Membership is many-to-many — one animal can be in several studies — **and** 
 |---|---|
 | `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `ImportedFrom`, `Created`, `Modified` |
 | `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `Links`, `Archived`, `Created`, `Modified` |
-| `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified` |
+| `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `ProtocolPinned`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified`, plus the `SESSION_FIELDS` |
 
 `Active` is the **per-project** archive flag, which is what makes retiring reversible in one click and `deleteSubject` a last resort: `setActive(s, p, false)` retires a subject from that project only, leaving it active elsewhere with its protocol memory intact.
 
@@ -47,7 +47,7 @@ That seam is why `epsych.Subject` needs no subclassing, and why a roster record 
 
 `-mat`, extension **`.esub`**, holding `formatVersion`, `subjects`, `projects`, `memberships`, `meta`.
 
-MAT rather than JSON for one decisive reason: `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy `Weight = NaN` — the documented "not measured" value. `datetime` also round-trips natively, and `.ecfg`/`.eprot`/`.epj` are `-mat` already. `exportTable` writes a CSV for reading outside MATLAB; it is a one-way snapshot and is never imported back, because a round trip through a spreadsheet mangles both `NaN` and datetimes.
+MAT rather than JSON for one decisive reason: `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy `Weight = NaN` — the documented "not measured" value. `datetime` also round-trips natively, and `.eprot`/`.epj` are `-mat` already. `exportTable` writes a CSV for reading outside MATLAB; it is a one-way snapshot and is never imported back, because a round trip through a spreadsheet mangles both `NaN` and datetimes.
 
 > ⚠️ **MAT, not JSON, and the reason is `Weight = NaN`.** `jsonencode(NaN)` emits `null` and `jsondecode` returns `[]`, which would silently destroy the documented "not measured" value. Any future serialization change has to keep that property — and `exportTable`'s CSV stays one-way for the same reason.
 
@@ -128,15 +128,35 @@ Two invariants hold across all of them. **Empty means inherit**, so a project th
 
 | Method | Does |
 |---|---|
-| `protocolStatus(ids, project)` | `current` / `outdated` / `differs` / `unknown` / `missing` / `none` |
+| `protocolStatus(ids, project)` | `current` / `outdated` / `pinned` / `differs` / `unknown` / `missing` / `none` |
 | `rememberProtocol(id, project, file)` | Records the file and the version now in it |
 | `updateProtocol(ids, project)` | Re-records the version on disk for several at once |
-| `protocolHistory(id, project)` | The history with `OnDiskVersion` and `Recoverable` resolved |
+| `protocolHistory(id, project)` | The history with `OnDiskVersion`, `Source`, and `Recoverable` resolved |
 | `revertProtocol(...)` | Restores an entry from `ProtocolHistory` |
 
-`outdated` means the file has moved on; `differs` means it is not the project's default. Version reads go through `epsych.Protocol.versionOnDisk`/`versionNumber`, shared with `RunExpt.UpdateSubjectList`.
+`outdated` means the file has moved on; `differs` means it is not the project's default; `pinned` means a revert is holding this membership on an earlier version deliberately, and is kept out of `IsOutdated`, the banner, and Update All because there is nothing for the operator to put right. Version reads go through `epsych.Protocol.versionOnDisk`/`versionNumber`, shared with `RunExpt.UpdateSubjectList`; both selectively load the one MAT variable, so a file's version archive costs readers nothing. An unparseable version is `NaN`, which compares false against everything — an unknown version is never reported as outdated.
 
-**Revert restores the pointer and the recorded version, never the bytes.** `Recoverable` tells the two cases apart: `true` when the entry names a *different* `.eprot` that still holds its recorded version, `false` when that file has since been saved over — a v4 that became v5 exists nowhere, since saving keeps no archive. Inventing one would mean copying every `.eprot` on every commit. A lab that needs true rollback should revise protocols as separate files, which this then reverts between exactly.
+### What a revert can give back
+
+Since [protocol files archive the version each save replaces](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Protocol.md#4-version-history), a revert is no longer pointer-only. `Source` in the report names where the recorded version was found:
+
+| `Source` | Situation | Result |
+|---|---|---|
+| `disk` | The entry names an `.eprot` that still holds its version | Exact; re-pointing is enough |
+| `archive` | The file was saved over, but the version is in its embedded archive | Exact either way — see below |
+| `none` | The file predates archiving, or is missing | Pointer and version only; `Recoverable` is false |
+
+`RestoreContent` defaults to **false** for the `archive` case, because rewriting a shared `.eprot` gives the restored content to every subject on it — `OthersOnFile` lists who that is, so a caller can warn first. Left false, the membership is instead **pinned** (`ProtocolPinned`), and `assignToSession` loads `LastProtocolVersion` out of the archive at commit time rather than the file's content.
+
+That pin is load-bearing, not cosmetic. Before it, declining the rewrite recorded a version nothing downstream honoured: the session loaded the file and `rememberProtocol` wrote the file's version straight back over the revert, so **adding the subject to a session silently undid it**. Three rules keep it coherent:
+
+- A pin is set only where the file disagrees and the content is still reachable.
+- `rememberProtocol` clears it whenever the file or version it records differs from what is on record. Honouring a hold hands back the pinned version, so only a move forward ends it.
+- A hold whose version has left the archive **aborts the batch**, rather than quietly running the file.
+
+`RunExpt.UpdateSubjectList` infers the pin with no new CONFIG field: `Protocol.load` always yields current content, so loaded ≠ disk but present in the archive can only be a honoured hold. Those rows show `vN (held)`, unflagged.
+
+**Retired members are outside all of this.** They are skipped by every update, the banner, the tooltip, and Check Protocol Versions, and their Version cell is greyed rather than flagged — a finished animal's recorded protocol is the record of what it ran.
 
 ## Adding a field
 

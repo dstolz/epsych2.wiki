@@ -11,6 +11,7 @@ How EPsych decides which trial to present next: the abstract `epsych.TrialSelect
 - [Minimal custom selector](#minimal-custom-selector)
 - [Built-in: `epsych.DefaultTrialSelector`](#built-in-epsychdefaulttrialselector)
 - [Reference custom implementation: `cl_AppetitiveStimDetect`](#reference-custom-implementation-cl_appetitivestimdetect)
+- [Block-randomizing a value: `epsych.BlockSequence`](#block-randomizing-a-value-epsychblocksequence)
 - [Pairing with threshold-seeking procedures](#pairing-with-threshold-seeking-procedures)
 - [Further reading](#further-reading)
 
@@ -152,6 +153,33 @@ The trials table categorizes rows with a `TrialType` write parameter: `0` = stim
 - **`onRecompile`** is currently a no-op.
 
 Full task documentation: [documentation/paradigms/cl_AppetitiveStimDetect.md](https://github.com/dstolz/epsych2/blob/master/documentation/paradigms/cl_AppetitiveStimDetect.md).
+
+## Block-randomizing a value: `epsych.BlockSequence`
+
+A selector often needs a per-trial value that is *balanced* rather than merely random — an ITI, a hold duration, a level. The obvious tool, `hw.Parameter.isRandom`, is the wrong one: it redraws `randi([Min Max])` inside `set.Value` on every dispatch, so it is memoryless, integer-only, uniform over a *range* rather than a list, and unbalanced over any finite session. Forty trials can easily deliver twelve 500 ms intervals and three 2000 ms ones, and nothing can say afterwards what trial 12 got.
+
+`epsych.BlockSequence` generates the sequence ahead of time in **blocks** — one shuffled permutation of the value list per block — and the **caller supplies the index**, usually `TRIALS.TrialIndex`:
+
+```matlab
+s = epsych.BlockSequence([500 1000 1500 2000], Repeats=[2 2 2 1], Label="ITI");
+[iti, info] = s.valueAt(TRIALS.TrialIndex);
+```
+
+Because the class holds no cursor, a rewind is exact — the same index always returns the same value — which is what makes the sequence a session *record* rather than a generator. `Values` may be numeric, strings, or filenames; the sequence stores positions internally, so every type block-randomizes identically. `Repeats` is a whole number per value, so a 25% catch rate is `Repeats=[3 1]`; fractional weights are refused, because a weight that is not an exact per-block count is precisely what block randomization exists to eliminate.
+
+`MaxConsecutive`, `NoRepeatAcrossBlocks`, and `Jitter` are all **off by default** — each distorts the sampling distribution, so none is inherited silently. An impossible combination is caught analytically by `validate()` before any generation, rather than being quietly relaxed. Jitter is baked in at generation, not applied at read time, so a rewind returns what was actually dispatched.
+
+Record the sequence with the session so the run can be reconstructed:
+
+```matlab
+sessionInfo.ITI = s.toStruct();   % config, seed, and the generated sequence
+```
+
+`Seed` resolves eagerly and never touches the global stream, so it can be recorded and replayed.
+
+> ⚠️ **A parameter driven from a BlockSequence must have `isRandom = false`.** `hw.Parameter.set.Value` calls `randomize_value` on every assignment, which overwrites the balanced value with `randi([Min Max])` at dispatch. The two mechanisms are alternatives, not layers — and anything *else* that drives the same parameter (`gui.StaircaseTraining` in training mode, for one) has to make the sequence stand down too, since suspending `isRandom` does not stop a selector.
+
+Its first consumer is `cl_AppetitiveStimDetect`'s stimulus delay, which is also where the practical traps are written down. Reference: [documentation/epsych/epsych_BlockSequence.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_BlockSequence.md).
 
 ## Pairing with threshold-seeking procedures
 

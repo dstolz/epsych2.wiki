@@ -37,7 +37,7 @@ the session is doing, and nothing you do in the tool reaches a running session
 unless the tool explicitly connects to hardware. In particular, editing a
 protocol in the designer does **not** change the session that already loaded it —
 the session holds the copy it loaded, and you have to say so (right-click the
-subject → **Update to Latest Version**, or **Config → Refresh Config**).
+subject → **Update to Latest Version**, or **Subjects → Reload All Protocols from Disk**, Ctrl+R).
 
 **Always On Top is cleared first.** If you had the session window pinned
 (**View → Always On Top**, `Ctrl+T`), the tool would otherwise open behind it and
@@ -48,7 +48,7 @@ and the reason appears on the status bar; the session — loaded, or running —
 undisturbed. This matters because two of the commonest failures are configuration,
 not bugs: an unpopulated `stimgen` submodule takes out all three stimulus tools at
 once, and an absent peripheral package takes out the commutator. When a tool
-refuses to open, **Help → Open Current Error Log** has the actual exception.
+refuses to open, **Help → Diagnostics → Open Current Error Log** has the actual exception.
 
 ## The Utilities menu at a glance
 

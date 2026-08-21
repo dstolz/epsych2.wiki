@@ -30,7 +30,7 @@ This is the AI-assisted route to the same destination as [[Building a Behavior G
 
 - **One required method.** Everything else — the figure, listeners, teardown, position persistence, update-button wiring — is the base class's job. The model cannot get those wrong because it does not write them.
 - **Wrong guesses fail loudly but harmlessly.** `addControl`/`addButton`/`addMonitor` skip parameter names that do not resolve, so a hallucinated `ToneLevl` produces a missing widget and a debug-level log line, not a crash and not a wrong value written to hardware.
-- **Verification is cheap.** The check in [Step 4](#step-4--verify-before-it-touches-an-animal) constructs the GUI against your real protocol, fires a trial's worth of events, and tears it down — headless, in one `matlab -batch` call.
+- **Verification is cheap.** The check in [Step 4](#step-4--what-good-output-looks-like) constructs the GUI against your real protocol, fires a trial's worth of events, and tears it down — headless, in one `matlab -batch` call.
 - **There are two worked examples in the repo** for the model to imitate, one minimal and one that uses every hook.
 
 ## Step 1 — Give the model the right context

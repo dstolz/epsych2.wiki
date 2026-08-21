@@ -83,7 +83,7 @@ obj/+packagename/@ClassName/
   methodName.m    % optional separate method files
 ```
 
-One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocols (`.prot` also loads), `.ecfg` session configs (MAT files). See [[Developer-Orientation]] for the directory map.
+One class per `@ClassName` directory. Procedural functions are loose `.m` files in the appropriate subdirectory (`helpers/`, `runtime/timerfcns/`, `design/`, ...). File formats: `.eprot` protocol files and `.esub` subject rosters, both MAT files. See [[Developer-Orientation]] for the directory map.
 
 ## Testing and validation
 

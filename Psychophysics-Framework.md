@@ -5,6 +5,8 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
 ## Table of contents
 
 - [Package inventory](#package-inventory)
+  - [psychophysics.Metrics: the arithmetic, on its own](#psychophysicsmetrics-the-arithmetic-on-its-own)
+  - [A′: sensitivity without the Gaussian assumption](#a-sensitivity-without-the-gaussian-assumption)
 - [psychophysics.Psych: the abstract base](#psychophysicspsych-the-abstract-base)
   - [Two construction modes](#two-construction-modes)
   - [What a subclass implements](#what-a-subclass-implements)
@@ -26,6 +28,37 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
 | [`psychophysics.MLP`](https://github.com/dstolz/epsych2/tree/master/obj/%2Bpsychophysics/%40MLP) | `psychophysics.Psych` | 3-parameter (threshold/slope/lapse) Bayesian ML estimation with sweet-point placement (Shen & Richards 2012) |
 | [`psychophysics.Detection`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m) | `handle & matlab.mixin.SetGet` | Hit/FA rates, d′, bias per stimulus value. **Not** a `Psych` subclass — older, runtime-only design |
 | [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40NAFC/NAFC.m) | `psychophysics.Psych` | N-alternative forced choice: per-alternative choice functions, proportion correct against 1/N, confusion matrix, bias. Its own three-mode plot |
+| [`psychophysics.Metrics`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Metrics.m) | — (static only) | The signal-detection arithmetic itself: d′, criterion, ln β, A′, proportion correct, and the z-transform under them. Stateless and not constructible |
+| [`psychophysics.SessionMetrics`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40SessionMetrics/SessionMetrics.m) | `psychophysics.Psych` | Session-level counts, rates, d′, A′ and criterion over a trial window. The computation behind `gui.SessionPerformance` |
+| [`psychophysics.TrialWindow`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/TrialWindow.m) | — (value class) | Which trials a summary covers: all, last N, first N, or an explicit range |
+
+### psychophysics.Metrics: the arithmetic, on its own
+
+The signal-detection formulas live in one stateless class that never touches `epsych.BitMask`, `DATA`, or `RUNTIME` — so it is testable with four integers, and every component that reports a d′ reports the same d′. **Classification deliberately stays with `Psych`**: turning response codes into counts needs the trial window, the exclusion mask, and an aborts policy, which are properties of a session rather than arithmetic. `fromCounts` is the seam between the two.
+
+```matlab
+psychophysics.Metrics.dprime(0.8, 0.2)                      % 1.68
+psychophysics.Metrics.fromCounts(8, 2, 3, 7)                % counts in, everything out
+psychophysics.Metrics.aprime(0.8, 0.2)                      % 0.87
+```
+
+Three things worth knowing:
+
+- **d′ no longer needs the Statistics Toolbox.** The z-transform is built on `erfcinv`. The method is `z`, never `norminv` — an unqualified `norminv` inside a classdef resolves to the toolbox function rather than the static.
+- **The correction for rates of 0 and 1 is named at every call** — `"none"`, `"clamp"` (default bounds `[0.01 0.99]`), `"halfcell"`, or `"loglinear"`. The two trial-count-dependent modes **error** if you do not supply counts rather than silently falling back to a clamp; a silent fallback is exactly how the toolbox came to have three correction defaults nobody chose.
+- **NaN propagates instead of becoming a bound.** MATLAB's `min`/`max` drop NaN, so the obvious `max(min(p,hi),lo)` turned "no catch trials" into "99% false alarms".
+
+> ⚠️ **Aborts are excluded from rate denominators by default, everywhere.** An abort is a lapse of engagement, not a wrong answer, so the hit rate is `nHit/(nHit+nMiss)`. Pass `IncludeAborts=true` to `fromCounts`, `SessionMetrics`, or `Detection` to score them as failures to respond instead. **This changed on 2026-08-19**: `SessionMetrics` already excluded aborts, but `Detection.Hit_Rate`, `gui.SlidingWindowPerformancePlot`, and the offline examples divided by *every* trial at a stimulus value, so one session gave two different d′. Those three now report **higher** hit rates than before on any session containing aborts.
+
+Reference: [documentation/psychophysics/psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md).
+
+### A′: sensitivity without the Gaussian assumption
+
+`psychophysics.Metrics.aprime` is Grier's (1971) nonparametric sensitivity index: chance is 0.5, and it is defined at rates of 0 and 1, where d′ is not. Reach for it when a subject saturates, when trial counts are too low to trust the equal-variance assumption, or when you want a number that reads as "probability correct in an equivalent 2AFC".
+
+Because it is defined at the extremes, **A′ takes no `infCorrection`** — clamping the rates would only bias it toward chance. Every call site passes the correction to `d_prime`/`bias` and withholds it here.
+
+It is exposed as `Detection.APrime` (per stimulus value), `SessionMetrics.Results.APrime`, and a plot type on both `gui.PsychPlot` (`APrime`) and `gui.SlidingWindowPerformancePlot` (`aPrime`) — shown by default nowhere, since d′ remains the default metric. Reference: [documentation/psychophysics/psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md).
 
 ## psychophysics.Psych: the abstract base
 
@@ -68,7 +101,9 @@ Full reference: [documentation/psychophysics/psychophysics_Psych.md](https://git
 
 `psychophysics.Detection` predates the `Psych` base and is online-only: the constructor is `Detection(RUNTIME, Parameter, targetTrialType)` and it attaches its own `RUNTIME.EVENTS.NewData` listener. On each event it stores `event.Data` as `TRIALS`, decodes response codes with `epsych.BitMask.decode` into `M` (logical masks) and `N` (counts), and re-notifies through its own `Helper`.
 
-Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Rate`, `FA_Rate` (catch-trial false-alarm rate), `CR_Rate`, `DPrime`, and `Bias`, each grouped by the unique values of the analyzed parameter. `infCorrection` (default `[0.05 0.95]`) bounds the inverse-normal transform so perfect rates do not produce infinite z-scores. `ttStimulus`/`ttCatch` (defaults `TrialType_0`/`TrialType_1`) define which trials count as signal and catch.
+Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Rate`, `FA_Rate` (catch-trial false-alarm rate), `CR_Rate`, `DPrime`, `Bias`, and `APrime`, each grouped by the unique values of the analyzed parameter. `infCorrection` (default `[0.05 0.95]`) bounds the inverse-normal transform so perfect rates do not produce infinite z-scores; it is passed to d′ and criterion and deliberately withheld from A′. `ttStimulus`/`ttCatch` (defaults `TrialType_0`/`TrialType_1`) define which trials count as signal and catch.
+
+The four statics `d_prime`, `bias`, `a_prime`, and `norminv` now forward to `psychophysics.Metrics`; they are kept because they are public API and an inherited mixin. `Hit_Rate` is no longer simply `[obj.Rate.Hit]` — `Rate` stays the proportion of *all* trials at a value, while the hit rate excludes aborts from its denominator (see above).
 
 `Detection` feeds the standard performance GUIs: `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot`.
 

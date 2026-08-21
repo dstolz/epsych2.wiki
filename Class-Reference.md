@@ -44,9 +44,11 @@ For the packages themselves and where to look when changing things, see
 | `epsych.eventModeChange` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/eventModeChange.m) | Event data for runtime mode transitions. |
 | `epsych.Protocol` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Protocol/Protocol.m) | Create and manage a protocol for hardware parameter definitions, parameter values, |
 | `epsych.ProtocolDesigner` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40ProtocolDesigner/ProtocolDesigner.m) | Edit epsych.Protocol objects from a dedicated UI for interfaces, |
+| `epsych.ReviewSession` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40ReviewSession/ReviewSession.m) | Reopen a finished session in the paradigm's own behavior GUI. |
 | `epsych.RunExpt` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40RunExpt/RunExpt.m) | Run and manage experiment sessions from the main RunExpt GUI. |
 | `epsych.Runtime` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Runtime/Runtime.m) | Runtime state container for EPsych experiment execution. |
 | `epsych.SelfTest` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SelfTest/SelfTest.m) | Pre-flight diagnostics for an epsych.RunExpt session. |
+| `epsych.SessionSnapshot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SessionSnapshot/SessionSnapshot.m) | The description of a session that a saved data file has to carry for the |
 | `epsych.Subject` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Subject/Subject.m) | Abstract base class for experiment subject definitions. |
 | `epsych.SubjectRoster` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SubjectRoster/SubjectRoster.m) | Persistent, shareable roster of subjects organized by project. |
 | `epsych.TrialJournal` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40TrialJournal/TrialJournal.m) | Append-only, crash-safe on-disk journal for per-trial runtime data. |
@@ -66,6 +68,7 @@ For the packages themselves and where to look when changing things, see
 | `hw.Module` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m) | Hardware module container for parameters and metadata. |
 | `hw.NE1000` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40NE1000/NE1000.m) | Hardware interface for a New Era NE-1000 Multi-Phaser programmable |
 | `hw.Parameter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Parameter/Parameter.m) | Represent a hardware or software parameter exposed to EPsych. |
+| `hw.Replay` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Replay/Replay.m) | Backend that answers parameter reads from a saved session record. |
 | `hw.Software` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Software/Software.m) | Software-backed hw.Interface implementation for local parameter storage. |
 | `hw.TDT_RPcox` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40TDT_RPcox/TDT_RPcox.m) | Hardware interface for TDT RPvds devices via the TDTRP wrapper. |
 | `hw.TDT_Synapse` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40TDT_Synapse/TDT_Synapse.m) | Hardware interface for TDT Synapse via the Synapse API wrapper. |
@@ -87,7 +90,6 @@ For the packages themselves and where to look when changing things, see
 | `gui.BasicGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) | Minimal protocol-driven GUI for development and prototyping. |
 | `gui.BehaviorBuilder` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorBuilder/BehaviorBuilder.m) | Design-time builder for gui.BehaviorGUI subclasses. |
 | `gui.BehaviorGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorGUI/BehaviorGUI.m) | Base class for a paradigm's own experiment GUI. |
-| `gui.BoxGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BoxGUI/BoxGUI.m) | Deprecated alias for gui.BehaviorGUI. |
 | `gui.ComponentToolbar` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ComponentToolbar/ComponentToolbar.m) | Icon toolbar that opens a GUI's displays in their own windows. |
 | `gui.ElapsedTrialTimer` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ElapsedTrialTimer/ElapsedTrialTimer.m) | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
 | `gui.FilenameValidator` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40FilenameValidator/FilenameValidator.m) | Edit-field helper that validates and updates the runtime data filename. |
@@ -108,6 +110,7 @@ For the packages themselves and where to look when changing things, see
 | `gui.PhaseSelector` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PhaseSelector/PhaseSelector.m) | GUI component for selecting and saving experimental phases. |
 | `gui.PopOut` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PopOut/PopOut.m) | Mixin giving a display component an independent pop-out window. |
 | `gui.PsychPlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PsychPlot/PsychPlot.m) | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
+| `gui.ReviewTransport` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ReviewTransport/ReviewTransport.m) | Trial scrubber for an epsych.ReviewSession. |
 | `gui.ScreenCapture` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ScreenCapture/ScreenCapture.m) | Camera button that puts a picture of the whole window on the clipboard. |
 | `gui.SelfTest` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SelfTest/SelfTest.m) | Window for running epsych.SelfTest against a live RunExpt session. |
 | `gui.SessionClock` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionClock/SessionClock.m) | Compact status widget showing up to four live-updating readouts: |

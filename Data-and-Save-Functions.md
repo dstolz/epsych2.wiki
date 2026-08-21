@@ -12,6 +12,7 @@ What EPsych saves during and after a session, how to read the per-trial data str
 - [Save functions](#save-functions)
   - [The default: ep_SaveDataFcn](#the-default-ep_savedatafcn)
   - [Substituting your own](#substituting-your-own)
+  - [Write the session snapshot, in one line](#write-the-session-snapshot-in-one-line)
   - [Example: cl_SaveDataFcn](#example-cl_savedatafcn)
 - [Where things are configured](#where-things-are-configured)
 - [See also](#see-also)
@@ -137,9 +138,23 @@ A save function is any function on the MATLAB path with the signature:
 function MySaveDataFcn(RUNTIME)
 ```
 
-one input, no outputs. Configure it in the session GUI: **Customize > Customize...** (Ctrl+U) opens the Customize Settings dialog, where the Saving Function field defaults to `ep_SaveDataFcn`. Enter your function's name; the choice persists across sessions via MATLAB preferences.
+one input, no outputs. Name it on the **project** that uses it: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults → Saving Function**, or per animal in **Subject → Session Settings...**. Committing that project's animals is what puts the name on `FUNCS.SavingFcn`, so a rig alternating between paradigms saves each one the way that paradigm expects. See [[Subjects-and-Projects]].
 
 Inside the function you have the full `RUNTIME` structure: `RUNTIME.NSubjects`, and for each subject `RUNTIME.TRIALS(i).Subject` (name, box ID), `RUNTIME.TRIALS(i).DATA`, and `RUNTIME.TRIALS(i).DataFilename` (the pre-computed default save path).
+
+### Write the session snapshot, in one line
+
+A file holding only `Data` can be re-plotted but not *reopened*: nothing in it says what the protocol's parameters were, so [[offline review|Running-a-Session]] gets the data displays and no controls. One line fixes that:
+
+```matlab
+Data = RUNTIME.TRIALS(i).DATA;
+Info = epsych.SessionSnapshot.forSubject(RUNTIME, i);   % <- add this
+save(fileloc, 'Data', 'Info')
+```
+
+`ep_TimerFcn_Start` captures the snapshot at session start and parks it on `TRIALS(i).SessionInfo`, so the crash-recovery file is reviewable too and `forSubject` is just handing it over. It is a plain struct — no handles, no hardware — carrying the serialized protocol, the compiled trial table and its column map, the subject, and the provenance. `forSubject` never throws: with no snapshot captured it describes the runtime as it stands, and failing that returns a blank, so the file reviews as a legacy file rather than the save failing.
+
+It **blanks buffer contents** (`Buffer`, `Coefficient Buffer`) while keeping the metadata. `toStruct` serializes both `Values` and `Value`, and one 131072-sample calibration buffer measured 245× the whole rest of a protocol — 16 MB into every session `.mat` and every `.epj` info record. Nothing a review can show is lost, which is why `gui.ParameterDebugger` already refuses to read those two types.
 
 ### Example: cl_SaveDataFcn
 
@@ -156,8 +171,8 @@ Copy it as a starting point for your own lab conventions (directory layout, file
 
 | What | Where |
 |---|---|
-| Saving function | RunExpt **Customize > Customize...** dialog (default `ep_SaveDataFcn`) |
-| Data/save paths | RunExpt **Customize > Paths** |
+| Saving function | The project or membership: **Subjects & Projects → Session Defaults** (built-in default `ep_SaveDataFcn`) |
+| Data/save paths | The project or membership, falling back to this rig's **Customize > Paths > Data Save Path** |
 | Crash-recovery `.mat` + `.epj` journal | Created automatically in `RUNTIME.TempDataDir` at run start |
 | Default final filename | `RUNTIME.TRIALS(i).DataFilename`, built from subject name at run start |
 

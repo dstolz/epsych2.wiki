@@ -20,9 +20,35 @@ epsych.RunExpt            % run the session
 
 > 🔑 **You do not need hardware to learn any of this.** Every new protocol starts with an `hw.Software` backend, so protocols compile and sessions run on a laptop with nothing plugged in.
 
-> 🎓 **New to EPsych?** [[Your First Experiment|Your-First-Experiment]] is a hands-on tutorial that walks you through your first complete session — protocol, behavior GUI, live run, and data analysis — with **you as the subject**, pressing a RESPOND button when a lamp flashes. No hardware, about half an hour.
+---
 
-This wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
+## 🎓 Your First Experiment
+
+Never run an EPsych session? [[Your First Experiment|Your-First-Experiment]] is a
+hands-on tutorial that builds a complete Go/No-Go experiment and runs it with
+**you as the subject** — press a RESPOND button when a lamp flashes, withhold
+when it stays dark. It drives the same timer chain, trial selector, crash-safe
+journal, and data files a real rig does, so the only thing missing is the
+hardware. No hardware needed, about half an hour.
+
+| Step | Page | You will |
+|---|---|---|
+| — | [[Start Here\|Your-First-Experiment]] | See what the tutorial builds, and run the whole thing in one command |
+| 1 | [[The Protocol\|First-Experiment-Protocol]] | Build the experiment's design — conditions, timing, data fields — as an `.eprot` file |
+| 2 | [[The Behavior GUI\|First-Experiment-Behavior-GUI]] | Meet the GUI you'll respond in, and see how it stands in for the rig hardware |
+| 3 | [[Run the Session\|First-Experiment-Running]] | Run the experiment — the one-command way, then the real way through `epsych.RunExpt` |
+| 4 | [[Your Data\|First-Experiment-Data]] | Find the saved files and decode your own hit rate, d′, and reaction times |
+| → | [[Two-AFC Task\|Two-AFC-Task]] | The follow-on tutorial: two-choice discrimination, choice curves, and bias |
+
+```matlab
+addpath('examples/first_experiment')
+run_first_experiment            % 40 trials; saves your data automatically
+explore_first_data              % decode + plot the session you just ran
+```
+
+*That is the impatient route. The pages above build the same session a piece at a time.*
+
+Beyond the tutorial, this wiki has **two paths** through those stages. Pick the one that matches what you're here to do.
 
 ---
 
@@ -33,8 +59,6 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | Start here | Then |
 |---|---|
 | [[Installation and Setup\|Installation-and-Setup]] | Get MATLAB, the toolbox, and (optionally) TDT software working |
-| [[Your First Experiment\|Your-First-Experiment]] | Hands-on tutorial: run a complete experiment with yourself as the subject |
-| [[Two-AFC Task\|Two-AFC-Task]] | The follow-on tutorial: two-choice discrimination, choice curves, and bias |
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[What Runs Where\|What-Runs-Where]] | The split that shapes every paradigm: hardware owns the deadlines, MATLAB owns everything else |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
@@ -118,4 +142,5 @@ A protocol (designed once) declares the hardware, parameters, and trial structur
 - **License:** GNU GPL v3.0
 - **Stimulus engine:** [stimgen](https://github.com/dstolz/stimgen), a separate repository attached as a git submodule — clone with `--recurse-submodules`
 - **In-repo reference docs:** [documentation/](https://github.com/dstolz/epsych2/tree/master/documentation) (this wiki is the curated guide; the repo docs are the exhaustive reference)
+- **Published work:** [[Publications]] — peer-reviewed papers whose experiments were run with EPsych, 2013–present
 - **Author:** Daniel Stolzberg, PhD — daniel.stolzberg@gmail.com

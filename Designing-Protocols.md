@@ -21,6 +21,7 @@ A protocol (`.eprot` file) defines everything a session needs: which hardware in
 - [Protocol options](#protocol-options)
 - [Compiling, previewing, validating](#compiling-previewing-validating)
 - [Saving and loading](#saving-and-loading)
+- [Version history](#version-history)
 - [Troubleshooting](#troubleshooting)
 - [Related pages and docs](#related-pages-and-docs)
 
@@ -214,9 +215,28 @@ Validation also happens outside the designer: `epsych.Protocol.validate()` runs 
 
 The **File** menu edits the protocol info text, loads and saves protocols, and can open the current protocol as JSON for inspection. Saving writes an `.eprot` file (a MAT file under the hood); each save increments the `protocolVersion` stamp, which is how RunExpt detects that a subject's loaded protocol is older than the file on disk.
 
-Both the designer's load dialog and RunExpt's protocol pickers also accept `*.prot` files; the designer additionally loads `.json`.
+The designer's load dialog also accepts `.json`; RunExpt's protocol pickers offer `.eprot` only. The older `.prot` extension is no longer offered in any dialog, though `epsych.Protocol.load` still reads such a file when given its path.
 
-> ⚠️ **Saving overwrites the `.eprot` in place — there are no revisions.** The `protocolVersion` stamp is the only trace that the file moved on, and it is what lets the [[subject roster|Subjects-and-Projects]] flag animals still recorded against the older version. If you need to be able to go back to a protocol, save it under a new filename yourself. Bulk renames have no undo either.
+## Version history
+
+**Saving no longer discards what it overwrites.** Every save that changes the `protocolVersion` archives the version it replaces *inside the same `.eprot`* — the file is its own history, so it travels with the protocol when you copy it to another rig.
+
+**File → Version History...** lists what a file holds and offers four things:
+
+- **Compare** any two versions — what actually changed, not just that something did. The comparison lists every added, removed, and altered parameter by `Interface > Module > Parameter`, with a filter, a changed-only tick, and **Copy Report** for a notebook entry. Comparing leaves the dialog open, because what changed is usually what decides whether to open or restore.
+- **Open** an archived version as an unsaved working copy — loaded into the designer and marked modified, with the current path kept, so `Ctrl+S` saves it back as a *new* version.
+- **Restore** an archived version, rewriting the file. The default is git-revert style: the old content comes back as a freshly minted version, so the counter stays monotonic and every out-of-date check keeps working.
+- Do nothing, having read the list.
+
+Three consequences worth knowing:
+
+- **Within one file, a version string identifies content.** A same-version write — a phase save, or `save(..., IncrementVersion=false)` — replaces content without adding an archive entry.
+- **History belongs to the file, not the protocol object.** `Save As` to a new path starts a fresh archive; the original file keeps its own. JSON files keep no history at all.
+- **Retention is keep-all**, so a heavily-saved file grows. A protocol embedding WAV or calibration buffers is the case to watch — a warning is logged past ~200 MB.
+
+The same machinery is what lets the [[subject roster|Subjects-and-Projects]] revert an animal to the protocol version it was actually running. Reference: [documentation/epsych/epsych_Protocol.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Protocol.md).
+
+> ⚠️ **Bulk renames still have no undo**, and neither does a restore of a file someone else is also using — check who else is on that protocol before rewriting it.
 
 ## Troubleshooting
 

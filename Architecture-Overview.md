@@ -16,7 +16,6 @@ This document is a high-level map of the EPsych repository for developers who ne
   - [`obj/+psychophysics/`](#objpsychophysics)
   - [`obj/+peripherals/`](#objperipherals)
   - [`obj/+eplog/`](#objeplog)
-  - [`design/`](#design)
   - [`runtime/`](#runtime)
   - [`TDTfun/`](#tdtfun)
   - [`helpers/`](#helpers)
@@ -182,12 +181,6 @@ The logger behind `vprintf`. `eplog.isEnabled` gates on two globals — `GVerbos
 
 Almost all code should call `vprintf` rather than this package directly. Detailed reference: [eplog/eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md)
 
-### `design/`
-
-Protocol-authoring support. Protocol design itself happens in `epsych.ProtocolDesigner`; this directory holds migration and support tools:
-
-- `ep_AddSubject.m` — wrapper that forwards to the `epsych.DefaultSubject.open` dialog
-
 ### `runtime/`
 
 Runtime execution callbacks, timer lifecycle functions, save functions, and experiment services live here. This area activates once a session is running.
@@ -258,7 +251,7 @@ ERROR ← NOCONFIG → CONFIGLOADED → READY → RUNNING → POSTRUN → STOP
 ### Timer callback chain
 
 ```
-ep_TimerFcn_Start   → build TRIALS, create selectors, resolve the TRIGGERS handles, dispatch first trial
+ep_TimerFcn_Start   → build TRIALS, create selectors, resolve required triggers, dispatch first trial
 ep_TimerFcn_RunTime → poll TrialComplete, save data, select next trial, dispatchNextTrial
 ep_TimerFcn_Stop    → set interfaces Idle, broadcast ModeChange, tear down EVENTS
 ep_TimerFcn_Error   → handle timer errors, preserve data
@@ -322,22 +315,22 @@ See [psychophysics/psychophysics_Psych.md](https://github.com/dstolz/epsych2/blo
 
 Look first at:
 
-- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/RunExpt.m) (especially `ExptDispatch.m`)
-- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Runtime/Runtime.m)
+- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@RunExpt/RunExpt.m) (especially `ExptDispatch.m`)
+- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@Runtime/Runtime.m)
 - [runtime/timerfcns/](https://github.com/dstolz/epsych2/tree/master/runtime/timerfcns/)
 
 ### If you are changing protocol loading or compilation
 
 Look first at:
 
-- [obj/+epsych/@Protocol/Protocol.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@Protocol/Protocol.m) (`compile_internal.m`, `validate_internal.m`, `toStruct.m`/`fromStruct.m`)
-- [obj/+epsych/@ProtocolDesigner/ProtocolDesigner.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@ProtocolDesigner/ProtocolDesigner.m)
+- [obj/+epsych/@Protocol/Protocol.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@Protocol/Protocol.m) (`compile_internal.m`, `validate_internal.m`, `toStruct.m`/`fromStruct.m`)
+- [obj/+epsych/@ProtocolDesigner/ProtocolDesigner.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@ProtocolDesigner/ProtocolDesigner.m)
 
 ### If you are changing hardware integration
 
 Look first at:
 
-- [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/+hw/@Interface/Interface.m)
+- [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/@Interface/Interface.m)
 - The concrete interface for your backend (`TDT_RPcox`, `TDT_Synapse`, `Intan_RHX`, `VlcRecorder`)
 - [TDTfun/](https://github.com/dstolz/epsych2/tree/master/TDTfun/)
 - Tutorial: [hw/hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md)
@@ -350,25 +343,25 @@ Stimulus generation lives in the `stimgen` submodule, so changes there are
 committed to <https://github.com/dstolz/stimgen> and picked up here by updating
 the submodule pointer:
 
-- [obj/stimgen/+stimgen/@StimType/StimType.m](https://github.com/dstolz/stimgen/blob/main/+stimgen/@StimType/StimType.m)
-- [obj/stimgen/+stimgen/@StimPlayer/StimPlayer.m](https://github.com/dstolz/stimgen/blob/main/+stimgen/@StimPlayer/StimPlayer.m)
-- [obj/stimgen/+stimgen/+calibration/](https://github.com/dstolz/stimgen/tree/main/+stimgen/+calibration/)
-- EPsych-side integration: [obj/+stimbridge/](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge/)
+- [obj/stimgen/+stimgen/@StimType/StimType.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/@StimType/StimType.m)
+- [obj/stimgen/+stimgen/@StimPlayer/StimPlayer.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/@StimPlayer/StimPlayer.m)
+- [obj/stimgen/+stimgen/+calibration/](https://github.com/dstolz/stimgen/tree/main/%2Bstimgen/%2Bcalibration/)
+- EPsych-side integration: [obj/+stimbridge/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bstimbridge/)
 
 ### If you are changing online analysis or psychophysics
 
 Look first at:
 
-- [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/+psychophysics/Psych.m)
-- [obj/+gui/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/@OnlinePlot/OnlinePlot.m)
-- [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/+gui/@Performance/Performance.m)
+- [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Psych.m)
+- [obj/+gui/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/@OnlinePlot/OnlinePlot.m)
+- [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/@Performance/Performance.m)
 
 ### If you are changing session GUI behavior
 
 Look first at:
 
-- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/+epsych/@RunExpt/RunExpt.m) (`buildUI.m`, `UpdateGUIstate.m`)
-- [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/+gui/)
+- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@RunExpt/RunExpt.m) (`buildUI.m`, `UpdateGUIstate.m`)
+- [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/)
 
 ### If you are adding a new paradigm
 

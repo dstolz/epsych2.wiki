@@ -96,19 +96,15 @@ To point a session at your class, name it on the **project** that runs it: **Sub
 ### If your code predates the rename
 
 This base class was called `gui.BoxGUI` until August 2026, and the session field
-was `FUNCS.BoxFig`. Existing work keeps running:
+was `FUNCS.BoxFig`. **The deprecation shim has since been removed**: `gui.BoxGUI`
+no longer exists, so a subclass of it fails to construct. Two edits fix it:
 
-- **`gui.BoxGUI` still exists** as a deprecated subclass of `gui.BehaviorGUI`. A
-  subclass of it constructs normally and logs one line telling you to move over.
-- **Saved sessions and rosters are read under both names.** A `.ecfg` carrying
-  `funcs.BoxFig`, or a project whose stored field is `BoxGUI`, loads with
-  `FUNCS.BehaviorGUI` set — nothing migrates on disk, so a rig one release behind
-  can still read files this one writes.
-
-The one thing no alias can cover is a type check: `isa(x, 'epsych.Helper')` is
-false now that the event broadcaster is `epsych.EventHub`. Change those to
-`isa(x, 'epsych.EventHub')`. Renaming your own subclass is otherwise unhurried —
-point the project at the new name, then delete the old class.
+- Change the superclass to `gui.BehaviorGUI` and any `FUNCS.BoxFig` reference to
+  `FUNCS.BehaviorGUI`, then point the project's **Behavior GUI** field at the
+  class name.
+- Change any `isa(x, 'epsych.Helper')` type check to `isa(x, 'epsych.EventHub')` —
+  the event broadcaster was renamed at the same time, and no alias could cover a
+  type check.
 
 The stock choice is `ep_GenericGUI`, a small `gui.BehaviorGUI` subclass that auto-discovers all parameters — worth reading as a second reference ([runtime/guis/@ep_GenericGUI](https://github.com/dstolz/epsych2/tree/master/runtime/guis/@ep_GenericGUI)). A name that is not on the path yet is still accepted, so you can register the GUI with the project before you have finished writing it.
 

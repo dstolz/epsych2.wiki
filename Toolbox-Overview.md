@@ -70,7 +70,7 @@ epsych.RunExpt
 | Manage subjects and put them in a session | **Subjects** button in RunExpt (`Ctrl+B`) | Pick a project, tick today's animals, and commit them with a free box and the protocol each last ran. New animals are created through the same window, with a built-in dialog by default that labs can substitute. See [gui/gui_SubjectManager.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md). |
 | Preview or play stimuli | `stimgen.StimPlayer` | Build a bank of stimuli, preview them through the speakers, and optionally play them through hardware. |
 | Calibrate sound output | `epsych.calibrate` (or RunExpt's **Utilities > StimGen > Calibration GUI...**) | Open the stimgen calibration GUI already wired to EPsych hardware; measure and save speaker calibration so requested dB SPL levels map to correct output voltages. See [obj/stimgen/documentation/stimgen_calibration.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md). |
-| Check what the hardware is actually holding | **Help > Parameter Debugger...** in RunExpt (`Ctrl+E`) | Every parameter the protocol defines, in one table: read them all, read one by double-clicking its name, and type into the writable ones. It reads only when asked, so it can stay open beside a running session. See [gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md). |
+| Check what the hardware is actually holding | **Help > Diagnostics > Parameter Debugger...** in RunExpt (`Ctrl+E`) | Every parameter the protocol defines, in one table: read them all, read one by double-clicking its name, and type into the writable ones. It reads only when asked, so it can stay open beside a running session. See [gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md). |
 | Adjust parameters between sessions | Phase files and the phase selector in task GUIs | Save and reload named parameter sets — a phase is an `.eprot` file — so training phases can be switched without editing the protocol. |
 | Use common utilities | `helpers/` | Shared functions for logging, GUI support, timing, randomization, and analysis used across the toolbox. |
 
@@ -82,7 +82,7 @@ This is the protocol-building side of EPsych. If you are deciding trial structur
 
 ### Session control (`epsych.RunExpt`)
 
-The main GUI most users interact with during an experiment. It manages subjects, protocols, and session state, and starts and stops the experiment. Saved session configurations use `.ecfg` files so a full setup can be reloaded in one step.
+The main GUI most users interact with during an experiment. It manages subjects, protocols, and session state, and starts and stops the experiment. Sessions are assembled from the subject roster: a subject's project membership carries its protocol, box memory, and run configuration, so committing subjects is what configures the session.
 
 ### Stimulus tools (`stimgen`)
 

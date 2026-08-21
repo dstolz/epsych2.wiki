@@ -118,7 +118,7 @@ disp(E.meta)
 
 This confirms the toolbox can report its version and git commit — the same metadata that gets stamped into saved data.
 
-Once a session config is loaded in RunExpt, the built-in Self-Test (**Help → Run Self-Test...**) runs a much deeper validation, including an "Environment & installation" group that checks the path, the stimgen submodule, and logging — including a round-trip proving stimgen's own messages reach the session log. See [[Running-a-Session]].
+Once a session config is loaded in RunExpt, the built-in Self-Test (**Help → Diagnostics → Run Self-Test...**) runs a much deeper validation, including an "Environment & installation" group that checks the path, the stimgen submodule, and logging — including a round-trip proving stimgen's own messages reach the session log. See [[Running-a-Session]].
 
 The other tools install alongside the session window rather than separately: once RunExpt opens, its **Utilities** menu launches the Protocol Designer (`Ctrl+P`), Stimulus Player, Stimulus Inspector, Calibration GUI, and the rest, so there is nothing else to add to the path.
 

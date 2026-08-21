@@ -9,7 +9,7 @@ This document complements the architecture overview with two class-oriented view
 
 The emphasis is on the classes developers are most likely to touch when changing experiment startup, runtime behavior, hardware integration, online analysis, or live GUIs.
 
-> 🗺️ **This map is the shape; [[Class-Reference]] is the directory.** The index carries one page per class — a class diagram, the properties and methods, and what each default means — grouped by topic and alphabetical within a group. Use the maps below when you do not know where a class sits; use the class page when you know which class you need.
+**This map is the shape; the [[Class Reference|Class-Reference]] is the directory.** The wiki index carries one page per class — a class diagram, the properties and methods, and what each default means — grouped by topic and alphabetical within a group. Use the maps below when you do not know where a class sits, and the class page when you know which class you need.
 
 ## Table of contents
 
@@ -37,13 +37,16 @@ EPsych major classes
 │  ├─ ProtocolDesigner
 │  ├─ RunExpt
 │  ├─ Runtime
-│  ├─ Helper
+│  ├─ EventHub
 │  ├─ TrialSelector
 │  │  └─ DefaultTrialSelector
+│  ├─ BlockSequence
 │  ├─ Subject
 │  │  └─ DefaultSubject
 │  ├─ BitMask
 │  ├─ TrialJournal
+│  ├─ ReviewSession
+│  ├─ SessionSnapshot
 │  ├─ eventModeChange
 │  └─ TrialsData
 ├─ hw
@@ -52,6 +55,7 @@ EPsych major classes
 │  │  ├─ TDT_RPcox
 │  │  ├─ Intan_RHX
 │  │  ├─ VlcRecorder
+│  │  ├─ Replay
 │  │  └─ Software
 │  ├─ Module
 │  ├─ Parameter
@@ -69,10 +73,14 @@ Analysis and GUI classes
 ├─ psychophysics
 │  ├─ Psych
 │  │  ├─ Staircase
+│  │  ├─ NAFC
 │  │  ├─ BestPEST
-│  │  └─ MLP
+│  │  ├─ MLP
+│  │  └─ SessionMetrics
 │  ├─ Detect
-│  └─ Detection
+│  ├─ Detection
+│  ├─ Metrics                   (static only; stateless SDT arithmetic)
+│  └─ TrialWindow               (value class)
 ├─ stimgen                      (submodule; concrete stimuli vary by pinned commit)
 │  ├─ StimType
 │  │  └─ ...                    see obj/stimgen/documentation/stimgen_StimTypes.md
@@ -91,6 +99,8 @@ Analysis and GUI classes
 │  └─ InterfaceAdapter
 └─ gui
    ├─ BasicGUI
+   ├─ BehaviorBuilder
+   ├─ ComponentToolbar
    ├─ Helper
    │  └─ Triggers
    ├─ Parameter_Control
@@ -108,6 +118,7 @@ Analysis and GUI classes
    ├─ Performance
    ├─ PhaseSelector
    ├─ PsychPlot
+   ├─ ScreenCapture
    ├─ SlidingWindowPerformancePlot
    ├─ StaircaseTraining
    └─ StatusBar
@@ -151,6 +162,7 @@ Support and task-specific classes
 | hw | `Module` | `handle` | Container for grouped parameters |
 | hw | `Parameter` | `matlab.mixin.SetGet` | Runtime parameter wrapper |
 | psychophysics | `Psych` | `handle & matlab.mixin.SetGet` | Abstract analysis base |
+| psychophysics | `Metrics` | *(static only)* | Stateless signal-detection arithmetic every analysis calls |
 | stimgen | `StimType` | `handle & matlab.mixin.Heterogeneous & matlab.mixin.Copyable & matlab.mixin.SetGet` | Abstract stimulus base |
 | stimgen | `HardwareHost` | `handle` | Abstract contract a host implements to give stimgen GUIs hardware access |
 | stimgen | `calibration.HwAdapter` | `handle` | Abstract play/record contract for the calibration engine |
@@ -158,6 +170,8 @@ Support and task-specific classes
 | eplog | `sink.Sink` | `handle` | Abstract log destination behind `vprintf` |
 
 > 🔑 **Four abstract classes are the toolbox's extension points.** `hw.Interface` (a backend), `epsych.TrialSelector` (trial selection), `psychophysics.Psych` (analysis), and `stimgen.StimType` (a stimulus, in the submodule). Almost every extension is a subclass of one of them.
+
+`psychophysics.Metrics` is the one row above that is not a base class. It is listed here because it is shared infrastructure rather than a component: it holds the signal-detection formulas — d', criterion, A', B'', the corrections for rates of 0 and 1 — that `SessionMetrics`, `Detection`, the performance plots and `teensy.Simulator` all call rather than reimplement. See [psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md).
 
 The `stimgen` package is a git submodule (see [stimgen.md](https://github.com/dstolz/epsych2/blob/master/documentation/stimgen.md)) and
 has no dependency on EPsych. EPsych implements its two abstract classes in
@@ -188,13 +202,18 @@ flowchart TD
     R --> R1[epsych.DefaultTrialSelector<br/>cl_AppetitiveStimDetect]
     D --> I[psychophysics.Psych]
     I --> I1[psychophysics.Staircase]
+    I --> I2[psychophysics.NAFC]
     I --> I4[psychophysics.BestPEST]
     I --> I5[psychophysics.MLP]
     I --> I6[psychophysics.SessionMetrics]
     C --> I3[psychophysics.Detection]
+    I7[psychophysics.Metrics<br/>stateless SDT arithmetic]
+    I3 --> I7
+    I6 --> I7
     H --> J[gui.Parameter_Control<br/>gui.Parameter_Update<br/>gui.Parameter_Monitor<br/>gui.ParameterDebugger<br/>gui.ParameterTracker]
     D --> K[gui.OnlinePlot<br/>gui.PsychPlot<br/>gui.ModeIndicator]
     D --> L[gui.History<br/>gui.SessionPerformance<br/>gui.Performance<br/>gui.SlidingWindowPerformancePlot]
+    L --> I7
     C --> M[cl_AppetitiveDetection_GUI_B]
     C --> N[peripherals.PumpCom]
     C --> O[peripherals.NanoMotorControl<br/>peripherals.NanoMotorControlGUI]
@@ -233,8 +252,9 @@ Trial selection
 └─ epsych.DefaultTrialSelector / cl_AppetitiveStimDetect
    ↓
 Analysis and visualization
-├─ psychophysics.Psych → psychophysics.Staircase / psychophysics.BestPEST / psychophysics.MLP / psychophysics.SessionMetrics
+├─ psychophysics.Psych → psychophysics.Staircase / psychophysics.NAFC / psychophysics.BestPEST / psychophysics.MLP / psychophysics.SessionMetrics
 ├─ psychophysics.Detection
+├─ psychophysics.Metrics  (stateless SDT arithmetic; called by all of the above)
 ├─ gui.Parameter_Control / gui.Parameter_Update / gui.Parameter_Monitor / gui.ParameterDebugger / gui.ParameterTracker
 ├─ gui.OnlinePlot / gui.PsychPlot / gui.ModeIndicator
 └─ gui.History / gui.SessionPerformance / gui.Performance / gui.SlidingWindowPerformancePlot
@@ -270,11 +290,11 @@ If you are tracing a live experiment session, the fastest route through the code
 4. `hw.Module` and `hw.Parameter`
 5. task GUI classes and psychophysics analysis classes attached to the runtime
 
-If you are tracing online plots or task summaries, start with the task GUI class and then follow its references into `psychophysics.*`, `gui.*`, and the `Runtime.Helper` event path.
+If you are tracing online plots or task summaries, start with the task GUI class and then follow its references into `psychophysics.*`, `gui.*`, and the `Runtime.EVENTS` event path.
 
 ## Related documentation
 
-- Per-class reference pages: [[Class-Reference]] — one page per class, with its class diagram and members
+- Per-class reference pages: [[Class Reference|Class-Reference]] (wiki) — one page per class, with its class diagram and members
 - Architecture overview: [Architecture_Overview.md](Architecture-Overview)
 - Runtime details: [epsych/epsych_Runtime.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Runtime.md)
 - Hardware interfaces: [hw/hw_Interface.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface.md)

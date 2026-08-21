@@ -38,7 +38,7 @@ Hardware has none of those problems, because it is doing nothing else:
 
 A response window enforced by hardware is accurate to the device's tick. The same window enforced from a MATLAB timer is accurate to "10 ms, usually" — and *usually* is not a specification you can put in a methods section.
 
-> ⚠️ **Timer jitter is invisible until it bites.** The Self-Test's **Timer** check (**Help → Run Self-Test...**, `Ctrl+D`) runs a throwaway timer configured exactly like the session timer and reports the period your machine actually delivers, its jitter, and any dropped ticks. Run it on any rig you are about to trust with millisecond claims — see [[RunExpt-SelfTest]].
+> ⚠️ **Timer jitter is invisible until it bites.** The Self-Test's **Timer** check (**Help → Diagnostics → Run Self-Test...**, `Ctrl+D`) runs a throwaway timer configured exactly like the session timer and reports the period your machine actually delivers, its jitter, and any dropped ticks. Run it on any rig you are about to trust with millisecond claims — see [[RunExpt-SelfTest]].
 
 ## The seam: three triggers and a set of parameters
 

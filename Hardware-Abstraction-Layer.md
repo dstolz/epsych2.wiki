@@ -6,6 +6,7 @@ How EPsych talks to hardware: the `hw.Interface` / `hw.Module` / `hw.Parameter` 
 
 - [The three-tier model](#the-three-tier-model)
 - [The `hw.Interface` contract](#the-hwinterface-contract)
+  - [When a device will not connect](#when-a-device-will-not-connect)
   - [Discovery helpers (implemented once, inherited by all backends)](#discovery-helpers-implemented-once-inherited-by-all-backends)
 - [`hw.Module`](#hwmodule)
 - [`hw.Parameter`](#hwparameter)
@@ -53,6 +54,22 @@ Source: [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/
 | `getCreationSpec()` | static | Return an `hw.InterfaceSpec` describing constructor options for the Protocol Designer |
 
 The base class also carries a `Runtime` property, set when the interface is registered on `epsych.Runtime.Interfaces`, giving backend code access to the owning session. It inherits `matlab.mixin.Heterogeneous` (mixed-backend arrays) and `matlab.mixin.SetGet`.
+
+### When a device will not connect
+
+A failed `connect()` at session start is **not automatically fatal**. Three hooks, each with a safe default, decide what `epsych.RunExpt` may offer the operator:
+
+| Hook | Default | Says |
+|---|---|---|
+| `connectionRecoveryLabel()` | `''` | The button text for a backend-specific fix (`'Choose COM Port...'`). Empty means offer nothing — it doubles as the capability query |
+| `recoverConnection()` | no-op | Runs that fix; RunExpt retries the connect afterwards |
+| `canRunOffline()` | `false` | Whether **Continue without it** may be offered at all |
+
+Accepting "continue without it" sets `RunOffline`, and `epsych.Runtime.Interfaces` then skips connect and assert for that interface but **keeps it in the array** — removing it would take its parameters out of `dispatchNextTrial` and `readParameters`. The flag is cleared on every connect pass, so the choice lasts exactly one run.
+
+> ⚠️ **Only override `canRunOffline` for a peripheral whose absence is visible.** The reward pump qualifies: its transactions no-op while disconnected, so trial dispatch is inert rather than broken, and the operator will notice unrewarded trials immediately. Never for the interface making the stimulus or taking the data — a session that silently records nothing is worse than one that refuses to start.
+
+`hw.NE1000` is the only backend implementing these so far: a pump that is off or on a renumbered COM port gets the operator a [[port picker|Video-and-Peripherals]] instead of ending the run.
 
 ### Discovery helpers (implemented once, inherited by all backends)
 
@@ -169,6 +186,7 @@ The Protocol Designer never hard-codes constructor dialogs. Each backend's stati
 | `hw.Bpod` | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |
 | `hw.NE1000` | A New Era NE-1000 syringe pump over RS-232, Basic-mode ASCII — reward delivery as `Rate` + `Volume` + a `Start` trigger ([hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md), [[Video-and-Peripherals]]) | Stable |
 | `hw.VlcRecorder` | A VLC process for webcam preview/recording ([hw_VlcRecorder.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_VlcRecorder.md), [[Video-and-Peripherals]]) | Stable |
+| `hw.Replay` | Nothing — it answers parameter reads out of a saved session record, for [[offline review\|Running-a-Session]]. Built from a session snapshot, never saved into an `.eprot`, and deliberately **absent from the four registry sites** so the Protocol Designer cannot offer it | Stable |
 
 > 🚧 **"Under development" means not finished.** `hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and `hw.TDT_Synapse` are actively being built and have not been validated across rigs — **parts of them may not be fully functional yet**. Expect missing capabilities, incomplete parameter discovery, and API or serialization changes without notice. They are documented and shipped so they can be tried and improved; for production data collection prefer `hw.TDT_RPcox` or `hw.Software`, and validate any in-development backend end-to-end on your own hardware first (the Self-Test's Hardware group with **Connect hardware interfaces** enabled is the quickest check).
 

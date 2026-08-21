@@ -6,7 +6,7 @@ The self-test is a pre-flight check for a session. It runs real checks against w
 
 The problem it solves: almost every way a session can fail is only discovered once the session has started. A protocol missing a trigger parameter aborts inside the timer's start callback. An unwritable data directory trips an assertion after the hardware has already gone into run mode. A custom trial selector with a bug throws in the middle of the trial loop. The self-test moves those discoveries to before you press **Run**.
 
-Open it from **Help → Run Self-Test...** (`Ctrl+D`).
+Open it from **Help → Diagnostics → Run Self-Test...** (`Ctrl+D`).
 
 > 🔑 **These are real checks against what is actually loaded, not a static lint.** The self-test compiles protocols, drives the trial selector, and writes and reads back probe files — which is what lets it move failure discovery to *before* you press **Run** rather than partway through a session with an animal in the box.
 
@@ -71,13 +71,13 @@ Compilation always happens on an isolated copy of the protocol, so the self-test
 
 **Trial selection** — resolves the configured selector, then drives it for up to 500 selections against the compiled trial table. Verifies every returned ID is an in-range integer and reports coverage, balance, and selection time — flagging anything slower than the 0.25 s the trial loop warns at. Then calls `onComplete`, `setRuntime`, and `onRecompile` to confirm none of them throw.
 
-**Hardware & connections** — inventories the interfaces, then asks each one to check itself (see [section 7](#7-the-hwinterfaceselftest-hook)). Also checks the Intan path preferences for the spaces that RHX commands cannot express.
+**Hardware & connections** — inventories the interfaces, then asks each one to check itself (see [section 7](#7-the-hwinterfaceselftest-hook)). Also checks the Intan recording paths in force for the session — the project's, else the machine's — for the spaces that RHX commands cannot express.
 
 **Data saving** — proves the data directory and the crash-recovery directory are writable by actually writing, reading, and deleting a probe file; replicates the exact per-trial append pattern the trial loop uses and reads the trials back, reporting the per-trial write time; reserves the session filenames and checks they are unique; and, when video recording is enabled, checks that the recording path resolves and pairs with the data filename.
 
 The default saving function is interactive, so the self-test deliberately does not invoke it. The per-trial round trip covers the disk path it eventually writes to.
 
-**GUI wiring & state** — that every handle the window's code depends on exists, that the control tag conventions the state machine relies on are intact, that the configuration survives a save/load round trip unchanged, and that the event broadcaster reaches its listeners.
+**GUI wiring & state** — that every handle the window's code depends on exists, that the control tag conventions the state machine relies on are intact, that the state machine cycles through its states with the right controls enabled at each one, that the event broadcaster reaches its listeners, and that the configured behavior GUI constructs and tears down.
 
 ## 5) Logging
 

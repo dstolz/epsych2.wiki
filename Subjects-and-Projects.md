@@ -4,7 +4,7 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 
 ![The Subjects & Projects window: a project selected with its members listed, the stale-protocol banner open above the table, and two subjects checked ready to commit](images/SubjectManager.png)
 
-*The roster file's full path across the top, with **Change...** beside it. A project is selected on the left with its summary beneath it; three of its four animals are a version behind the protocol on disk — the banner and the orange **Version** cells — and two rows are checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`.*
+*The roster file's full path across the top, with **Change...** beside it. A project is selected on the left, with the read-only **info card** beneath it naming everything that project will apply — investigator, IACUC protocol, default protocol, data path, behavior GUI. Three of its four animals are a version behind the protocol on disk (the banner and the orange **Version** cells) and two rows are checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`; every row's **Settings** reads `template`, meaning none has diverged from the project's session defaults.*
 
 > 🚧 **Under development.** The roster and its window are new and still being validated on rigs. Nothing here touches saved experiment data, and the roster file is written atomically, but treat it as a convenience layer rather than a system of record until it has a few months of use behind it.
 
@@ -26,7 +26,6 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 - [Finding an animal](#finding-an-animal)
 - [Names cannot be changed once data exists](#names-cannot-be-changed-once-data-exists)
 - [One roster, several rigs](#one-roster-several-rigs)
-- [Bringing in animals you already have](#bringing-in-animals-you-already-have)
 - [Custom add-subject dialogs still work](#custom-add-subject-dialogs-still-work)
 - [Scripting it](#scripting-it)
 - [See also](#see-also)
@@ -69,8 +68,8 @@ The toolbar itself carries fifteen tools in five groups, left to right in the or
 
 | Group | Tools |
 |---|---|
-| Roster | Refresh · Roster File... · Import from Config... · Export CSV... |
-| Project | New · Edit · Delete |
+| Roster | Refresh · Roster File... · Export CSV... |
+| Project | New · Copy · Edit · Delete |
 | Subject | New · Edit · Delete from Roster |
 | Membership | Add to Project · Remove from Project · Retire/Restore |
 | Session | Set Protocol for Checked... · **Add Checked to Session** |
@@ -79,13 +78,13 @@ Everything is also a menu item, and the common actions are buttons beside the wi
 
 ## The first time: choosing where the roster lives
 
-**EPsych keeps no default location for the roster, and there is no fallback.** On a rig that has never been pointed at one, the window opens *unbound*: the header reads `Roster: (no file chosen)`, an explanation of the choice sits where the table would be, and every action is switched off **except New Project, New Subject, and Import**. Clicking one of those three is how you are asked.
+**EPsych keeps no default location for the roster, and there is no fallback.** On a rig that has never been pointed at one, the window opens *unbound*: the header reads `Roster: (no file chosen)`, an explanation of the choice sits where the table would be, and every action is switched off **except New Project and New Subject**. Clicking one of those two is how you are asked.
 
 That prompt has exactly two exits — name a file, or close the window. Cancelling the file browser asks again, and nothing offers to carry on without one, because that would mean filling in an animal with nowhere to save it. Browsing is never interrupted: a roster is only demanded by an action that writes. The same prompt fires for a stale path, for the reason above.
 
 You can also name the file ahead of time, from **File → Roster File...**, the **Change...** button in the header, or the Paths tab of **Customize**. The file need not exist yet — naming a new shared roster before there is anything to put in it is the normal way to start one.
 
-> 🔑 **There is no default roster location and no fallback.** Until someone names a file, the rig has no roster: the window opens unbound, and only **New Project**, **New Subject**, and **Import** are live — clicking one is what triggers the prompt. Browsing never prompts, and "carry on without one" is never offered.
+> 🔑 **There is no default roster location and no fallback.** Until someone names a file, the rig has no roster: the window opens unbound, and only **New Project** and **New Subject** are live — clicking one is what triggers the prompt. Browsing never prompts, and "carry on without one" is never offered.
 
 Why you are asked rather than given a default: the only copy of a lab's animal records should not sit somewhere nobody chose, cannot find, and would not think to back up. Whether that is one shared file on a network drive or a private file per workstation is a decision only the lab can make, and it is worth making once, deliberately.
 
@@ -130,7 +129,7 @@ Protocol is read-only in the grid itself, and that is a limitation rather than a
 
 ## Protocol versions
 
-A protocol gets edited between sessions and nobody notices. `Save` in the Protocol Designer overwrites the `.eprot` in place, and the animals that were on last week's version go on running with nothing saying so — the roster is the only thing in EPsych that can tell, because it recorded the version each animal last ran.
+A protocol gets edited between sessions and nobody notices. `Save` in the Protocol Designer overwrites the `.eprot` in place, and the animals that were on last week's version go on running with nothing saying so. A *subject* carries no version of its own, so the roster is the only thing in EPsych that can tell — it recorded the version each animal last ran.
 
 The **Version** column shows the version each subject is **on**, not the newest one available, so a row is a statement about that animal rather than about the file:
 
@@ -138,22 +137,38 @@ The **Version** column shows the version each subject is **on**, not the newest 
 |---|---|
 | `v7.260814` | The recorded version, and the file still holds it |
 | `v7.260814` in **bold orange** | The file has been saved since — this subject is behind |
+| `v4.260801 (held)` | Behind the file **on purpose**: a revert is holding this animal on that version. Not flagged, because there is nothing to put right |
 | `not recorded`, greyed | Never committed to a session, so there is nothing to compare |
 | `(missing)`, bold orange | The `.eprot` is gone |
 
+A retired member is outside the version workflow entirely: its Version cell is greyed rather than flagged, and it is skipped by every update, the banner, and the tooltip. A finished animal's recorded protocol is the record of what it ran, and no session will follow to make a newer version true.
+
 When anything is behind, a banner opens above the table naming the count, with **Update All to Latest** beside it, and the table's tooltip names the subjects and both versions. It announces itself because a stale protocol is exactly what nobody thinks to go looking for; it collapses to nothing the moment there is nothing to say.
 
-The **Protocol** menu (and the right-click menu, for one row) does the rest: **Check Protocol Versions** for a full report, **Open in Protocol Designer** for the selected row's file, **Update Checked to Latest Version**, **Update All in Project to Latest Version**, **Switch Checked to Project Default Protocol**, and **Revert Protocol Version...**. "All in Project" deliberately covers retired members and rows hidden by the filter — an "all" that quietly meant "all visible" would leave stragglers behind exactly when you believed otherwise.
+The **Protocol** menu (and the right-click menu, for one row) does the rest: **Check Protocol Versions** for a full report, **Open in Protocol Designer** for the selected row's file, **Update Checked to Latest Version**, **Update All in Project to Latest Version**, **Switch Checked to Project Default Protocol**, and **Revert Protocol Version...**. "All in Project" deliberately covers rows hidden by the filter — an "all" that quietly meant "all visible" would leave stragglers behind exactly when you believed otherwise. It does *not* cover retired members, for the reason above.
 
 Updating changes no protocol *content*, and none is needed: a session loads the `.eprot` when the animal is committed, so the newest saved version runs either way. What it records is the version each animal is now expected to be on, which is what clears the warning and makes the *next* unexpected edit visible.
 
-**Revert restores the pointer, not the bytes.** The dialog lists what the roster recorded and marks each entry with whether going back is exact. It is exact when the entry names a *different* `.eprot` that still holds its recorded version. It is not exact when that file has since been saved over — a v4 that became v5 exists nowhere on disk, since saving keeps no archive — and those entries say so (`[file now holds v5]`). Reverting is itself undoable: the protocol you leave goes onto the history in place of the one restored.
+### Reverting an animal to an earlier protocol
 
-If your lab needs true rollback, revise protocols as **separate files** (`Save As` per revision) rather than saving over one. The roster reverts between separate files exactly.
+**Protocol → Revert Protocol Version...** lists what the roster recorded for that animal and puts it back. Reverting is itself undoable: the protocol you leave goes onto the history in place of the one restored, so running it twice returns you where you started. **Show Changes...** in the dialog compares what the animal runs now against the entry it would go back to, so the decision is made on what actually differs rather than on two version strings.
 
-> ⚠️ **Revert restores the pointer and the recorded version — never the bytes of an overwritten file.** Saving in the Protocol Designer keeps no archive, so a v4 that became v5 exists nowhere on disk and the dialog marks that entry `[file now holds v5]`. The only true rollback is a per-revision `Save As`.
+Where the old version can still be *found* decides what a revert can give back:
 
-> 🔑 **The roster is the only thing that can notice a protocol edited between sessions.** Because it records the version each animal last ran, the **Version** column, the banner, and **Update All** exist at all. Updating records the version — it changes no protocol content, since a session always loads whatever the `.eprot` currently holds.
+| Situation | What you get |
+|---|---|
+| The entry names a different `.eprot` that still holds its version | Exact. Re-pointing is enough. |
+| The file was saved over, but that version is in the file's [[embedded archive\|Designing-Protocols]] | Exact, two ways — see below. |
+| The file predates version archiving, or is gone | Pointer and version only; the dialog says the content is not recoverable. |
+
+For the middle case the dialog asks you to choose, because the two answers affect different people:
+
+- **Hold this animal back** (the default). Nothing on disk changes. This subject alone is *pinned* to the old version, and its sessions load it out of the file's archive; everyone else on the shared file goes on getting what the file holds. The row then reads `vN (held)` and is not flagged as behind.
+- **Rewrite the file.** The `.eprot` itself is rewound to that version, so **every** animal on it gets the restored content. The dialog names the other memberships recorded on that file at a different version before you opt in. The replaced content is archived, so this is undoable too.
+
+A hold ends the moment anything else is recorded — updating the protocol, changing the protocol file, or a script pointing the animal elsewhere. And a hold whose version has since gone from the archive **aborts the commit** rather than quietly running the file's current content.
+
+> 🔑 **The roster is the only thing that can notice a protocol edited between sessions.** Because it records the version each animal last ran, the **Version** column, the banner, and **Update All** exist at all. Updating records the version — it changes no protocol content, since a session loads whatever the `.eprot` currently holds, unless a hold says otherwise.
 
 ## What a project carries
 
@@ -217,7 +232,7 @@ Only one behavior GUI runs per session, so committing two projects into one sess
 
 ### Links
 
-A project's links render under the summary as ordinary clickable text — the electronic notebook, the shared sheet, the analysis folder on the NAS — with the full address as each one's tooltip. In the dialog they are an editable two-column table with **Add**, **Remove**, and **Open**, so an address can be checked *before* it is saved.
+A project's links render at the foot of the info card as ordinary clickable text — the electronic notebook, the shared sheet, the analysis folder on the NAS — with the full address as each one's tooltip. In the dialog they are an editable two-column table with **Add**, **Remove**, and **Open**, so an address can be checked *before* it is saved.
 
 Only `http`, `https`, `mailto`, and `file` addresses are accepted, and everything else is refused with the reason. That is not fussiness: a roster is a **shared** file, so an address in it is something another person typed, and a `matlab:` address would make an `.esub` executable on every rig that clicks it. Addresses are also tidied on the way in — a bare `docs.google.com/...` gains its `https://`, `C:\lab\My Logs\notes.html` and `\\nas\gap\logs` become proper `file:` URLs, and a blank label is filled in from the host or the file name. A `file:` link naming a folder opens in the file manager rather than a browser.
 
@@ -287,12 +302,6 @@ What the window does when the file is not cooperating:
 There is no file watcher. The roster is re-read when the window opens, on <kbd>F5</kbd>, and inside every change — and the window shows when it last read, so staleness is visible rather than guessed at.
 
 For a copy you can read outside MATLAB, **File → Export CSV...**. It is a one-way snapshot and is never imported back: a round trip through a spreadsheet mangles both datetimes and the `NaN` that means "weight not measured".
-
-## Bringing in animals you already have
-
-**File → Import from Config...** reads subjects and their protocol paths out of an existing `.ecfg`. It reads only those two things — no protocol is reconstructed — so it opens a colleague's config whose hardware this rig does not have.
-
-Import is offered, never automatic, and never overwrites. An existing name defaults to **Link** (join the two records), with **Import** and **Skip** as the alternatives; where the animal came from is recorded separately from your notes, and the `.ecfg` is never rewritten. Loading a config with unrostered subjects only *mentions* them in the status bar — a modal every morning would be intolerable on a rig that loads the same config daily.
 
 ## Custom add-subject dialogs still work
 

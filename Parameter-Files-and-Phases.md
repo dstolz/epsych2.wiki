@@ -77,7 +77,7 @@ A JSON phase file is also accepted: one object per parameter — name, value, bo
 
 ### Using the phase selector
 
-`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot`, `*.prot`, and `*.json` files, each listed by filename.
+`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot` and `*.json` files, each listed by filename.
 
 - **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
 - **Load** — apply the phase. Values are written to the live parameters and synchronized into the trial table so trials already dispatched use them, and a recompile is requested for the next safe trial boundary so the phase's *trial structure* takes effect too.

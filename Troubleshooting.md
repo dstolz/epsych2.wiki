@@ -23,7 +23,7 @@ How to diagnose problems with an EPsych installation or session: the built-in Se
 
 Almost every way a session can fail is normally discovered only after the session has started — a protocol missing a trigger parameter aborts inside the timer's start callback, an unwritable data directory trips an assertion after the hardware is already in run mode. The self-test moves those discoveries to *before* you press Run. It runs real checks against whatever is currently loaded in `epsych.RunExpt`: compiling the protocol, exercising the trial selector, writing and reading back data files, probing hardware.
 
-Open it from the session GUI: **Help > Run Self-Test...** (Ctrl+D). The tree on the left lists the **nine check groups** (all ticked by default); **Run All** runs everything, **Run Selected** runs the ticked groups. Each check produces a row tinted by status, and selecting a row shows details plus a **What to do** remedy line for anything that failed or warned. **Copy Report** / **Save Report...** produce a plain-text report to send to whoever maintains the rig.
+Open it from the session GUI: **Help > Diagnostics > Run Self-Test...** (Ctrl+D). The tree on the left lists the **nine check groups** (all ticked by default); **Run All** runs everything, **Run Selected** runs the ticked groups. Each check produces a row tinted by status, and selecting a row shows details plus a **What to do** remedy line for anything that failed or warned. **Copy Report** / **Save Report...** produce a plain-text report to send to whoever maintains the rig.
 
 ![The Self-Test window](images/SelfTest.png)
 
@@ -41,7 +41,7 @@ The nine groups:
 | Trial selection | Drives the selector for up to 500 selections; checks IDs, coverage, balance, speed |
 | Hardware & connections | Interface inventory; each backend's own `selfTest` checks |
 | Data saving | Proves data and crash-recovery directories writable by actually writing; replicates the per-trial append pattern |
-| GUI wiring & state | Handles, tags, config save/load round trip, event broadcaster reaches listeners |
+| GUI wiring & state | Handles, tags, the state machine cycle, the event broadcaster reaching listeners, the behavior GUI constructing and tearing down |
 
 > 🔑 **The Self-Test runs real checks against what is actually loaded.** It compiles the protocol, drives the selector, and writes and reads back probe files — it is not a static lint. Read-only groups stay available mid-session, which is exactly what you want when a running rig behaves oddly.
 
@@ -69,9 +69,9 @@ All EPsych messages go through `vprintf` — now a thin façade over the `obj/+e
 
 That path is the default; the directory is configurable in **Customize → Customize... → Error Log Path** (it must be absolute).
 
-The quickest way to the file is **Help → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `eplog.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
+The quickest way to the file is **Help → Diagnostics → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Diagnostics → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `eplog.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
 
-> 🔑 **The log records everything, whatever the console shows.** Console verbosity (`GVerbosity`) and log verbosity are separate gates, and the log's default is "log everything" — so a quiet command window costs you nothing. Reach the file through **Help → Open Current Error Log** (it flushes first) or `eplog.Logger.instance().LogFile`; never rebuild the path by hand.
+> 🔑 **The log records everything, whatever the console shows.** Console verbosity (`GVerbosity`) and log verbosity are separate gates, and the log's default is "log everything" — so a quiet command window costs you nothing. Reach the file through **Help → Diagnostics → Open Current Error Log** (it flushes first) or `eplog.Logger.instance().LogFile`; never rebuild the path by hand.
 
 Each log entry includes the timestamp, the calling function, and the line number — so the log reconstructs what happened even when the console showed nothing. Caught exceptions are logged with identifier, message, and the full stack.
 
@@ -189,7 +189,13 @@ Validate in this order — it separates MATLAB path problems from hardware probl
 
 > 🔑 **Reproduce at `GVerbosity = 3` before collecting the log.** A report with version metadata, a detailed log, and a saved Self-Test report is usually diagnosable without a second round trip; one without them rarely is.
 
-File issues at [https://github.com/dstolz/epsych2/issues](https://github.com/dstolz/epsych2/issues). Include:
+**Use the session window: Help → GitHub → Report an Issue...** It composes the report for you — the toolbox version, the commit, the MATLAB release, the host, and this session's state, subjects, interfaces, and callbacks, plus the tail of the day's error log — and **shows it for review before anything opens**. Both sections are editable and the log excerpt can be dropped entirely, because the tracker is public and a log line can name a subject or a data path. Pressing **Open Issue** opens GitHub's bug-report form with those sections already filled in, puts the full log on the clipboard, and shows the log file in the file browser so you can drag it onto the issue as an attachment.
+
+**Help → GitHub → Request a Feature...** goes straight to the browser with no preview, because the only thing prefilled is a version line — no paths, no subject names, no log. Requests about *stimulus generation* belong in [dstolz/stimgen](https://github.com/dstolz/stimgen/issues) instead; its code is a pinned submodule here.
+
+Reference: [documentation/epsych/RunExpt_ReportIssue.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/RunExpt_ReportIssue.md).
+
+To file by hand instead, go to [https://github.com/dstolz/epsych2/issues](https://github.com/dstolz/epsych2/issues) and include:
 
 1. **Version metadata**, so the report ties to an exact commit:
 
@@ -198,7 +204,7 @@ File issues at [https://github.com/dstolz/epsych2/issues](https://github.com/dst
    disp(E.meta)
    ```
 
-2. **The daily log** — grab it with **Help → Open Current Error Log**, which flushes the logger first. Stimgen messages are in the same file. Set `GVerbosity = 3` (or 4) and reproduce the problem before collecting it, so the log has detail.
+2. **The daily log** — grab it with **Help → Diagnostics → Open Current Error Log**, which flushes the logger first. Stimgen messages are in the same file. Set `GVerbosity = 3` (or 4) and reproduce the problem before collecting it, so the log has detail.
 3. **A Self-Test report** — **Save Report...** writes it beside the daily log; **Copy Report** puts it on the clipboard.
 4. What you did, what you expected, and what happened instead.
 
