@@ -134,7 +134,7 @@ Two consequences a reader would otherwise re-derive:
 | Property | Returns |
 |---|---|
 | `DATA` | `TRIALS.DATA`, with any field still holding an `hw.Parameter` handle unwrapped to its `Value` — legacy records only; the runtime writes plain values |
-| `responseCodes` | `uint32` row from `DATA.RespCode`, else empty |
+| `responseCodes` | `uint32` row from `DATA.RespCode`, else `DATA.ResponseCode`, else empty |
 | `ResponsesEnum` / `ResponsesChar` | The response codes as `epsych.BitMask` values / cellstr names |
 | `trialIndex`, `Trial_Index` | `TRIALS.TrialIndex`; `Trial_Index` returns `1` rather than `[]` before any trial |
 | `trialCount` | Trials matching `targetTrialType`, or all of them when it is `Undefined` |
@@ -188,6 +188,7 @@ Their `bounds` argument defaults to `[0.01 0.99]` — **not** the `[0.05 0.95]` 
 
 ## Defaults that are decisions
 
+- **A response code is read from `RespCode` first, `ResponseCode` second.** `ResponseCode` is the older name for the same field and is still what many saved sessions carry. Reading only `RespCode` made such a session analyze as **zero trials — silently**, because every count, rate and d′ then comes back empty rather than erroring, so the failure looked like a subject who never responded. `Detection` is not a `Psych` subclass, so it needs its own resolver; `RespCode` wins where a file carries both, matching every other resolver in the package. Standing check: [tmp/smoke_test_detection_respcode.m](https://github.com/dstolz/epsych2/blob/master/tmp/smoke_test_detection_respcode.m).
 - **Reading `DPrime`, `APrime`, `Bias`, `Hit_Rate` or `FA_Rate` writes `targetTrialType`.** Each getter flips the property to `ttCatch`, reads the catch-trial rate, then flips it to `ttStimulus` and leaves it there. A getter with a side effect on an observable property: anything listening to `targetTrialType`, and any subsequent read of `Count`, `Rate` or `trialValues`, sees the stimulus type whatever it was set to before.
 - **`Rate` is the proportion of all trials at a value, and stays that way.** `Hit_Rate` used to be `[obj.Rate.Hit]` and no longer is; `Rate` was left alone because it is what displays showing a per-outcome breakdown read.
 - **`FA_Rate` is one session-wide number, replicated.** A catch trial carries no stimulus value, so there is nothing to group it by; replication is what lets it be drawn on the same x-axis as the hit rates.
