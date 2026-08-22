@@ -116,6 +116,7 @@ For the packages themselves and where to look when changing things, see
 | [[gui.ScreenCapture\|gui.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
 | [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |
 | [[gui.SessionClock\|gui.SessionClock-Class-Reference]] | Compact status widget showing up to four live-updating readouts: |
+| [[gui.SessionGate\|gui.SessionGate-Class-Reference]] | Hold a session at a "Begin Experiment" button. |
 | [[gui.SessionPerformance\|gui.SessionPerformance-Class-Reference]] | Generic session performance summary for custom behavior GUIs. |
 | [[gui.SlidingWindowPerformancePlot\|gui.SlidingWindowPerformancePlot-Class-Reference]] | Live-updating performance plot for psychophysics data |
 | [[gui.StaircaseTraining\|gui.StaircaseTraining-Class-Reference]] | Configure staircase training parameters (immediate commit). |
