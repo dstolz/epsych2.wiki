@@ -36,25 +36,25 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| `epsych.BitMask` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40BitMask/BitMask.m) | Enumerated bit indices used for EPsych trial and response coding. |
-| `epsych.BlockSequence` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40BlockSequence/BlockSequence.m) | Pregenerated, block-randomized sequence of values, indexed by the caller. |
-| `epsych.DefaultSubject` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40DefaultSubject/DefaultSubject.m) | Concrete subject implementation with a built-in uifigure data-entry dialog. |
-| `epsych.DefaultTrialSelector` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40DefaultTrialSelector/DefaultTrialSelector.m) | Default balancing trial selector. |
-| `epsych.EventHub` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40EventHub/EventHub.m) | Event broadcaster shared by the components of one session. |
-| `epsych.eventModeChange` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/eventModeChange.m) | Event data for runtime mode transitions. |
-| `epsych.Protocol` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Protocol/Protocol.m) | Create and manage a protocol for hardware parameter definitions, parameter values, |
-| `epsych.ProtocolDesigner` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40ProtocolDesigner/ProtocolDesigner.m) | Edit epsych.Protocol objects from a dedicated UI for interfaces, |
-| `epsych.ReviewSession` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40ReviewSession/ReviewSession.m) | Reopen a finished session in the paradigm's own behavior GUI. |
-| `epsych.RunExpt` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40RunExpt/RunExpt.m) | Run and manage experiment sessions from the main RunExpt GUI. |
-| `epsych.Runtime` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Runtime/Runtime.m) | Runtime state container for EPsych experiment execution. |
-| `epsych.SelfTest` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SelfTest/SelfTest.m) | Pre-flight diagnostics for an epsych.RunExpt session. |
+| [[epsych.BitMask\|epsych.BitMask-Class-Reference]] | Enumerated bit indices used for EPsych trial and response coding. |
+| [[epsych.BlockSequence\|epsych.BlockSequence-Class-Reference]] | Pregenerated, block-randomized sequence of values, indexed by the caller. |
+| [[epsych.DefaultSubject\|epsych.DefaultSubject-Class-Reference]] | Concrete subject implementation with a built-in uifigure data-entry dialog. |
+| [[epsych.DefaultTrialSelector\|epsych.DefaultTrialSelector-Class-Reference]] | Default balancing trial selector. |
+| [[epsych.EventHub\|epsych.EventHub-Class-Reference]] | Event broadcaster shared by the components of one session. |
+| [[epsych.eventModeChange\|epsych.eventModeChange-Class-Reference]] | Event data for runtime mode transitions. |
+| [[epsych.Protocol\|epsych.Protocol-Class-Reference]] | Create and manage a protocol for hardware parameter definitions, parameter values, |
+| [[epsych.ProtocolDesigner\|epsych.ProtocolDesigner-Class-Reference]] | Edit epsych.Protocol objects from a dedicated UI for interfaces, |
+| [[epsych.ReviewSession\|epsych.ReviewSession-Class-Reference]] | Reopen a finished session in the paradigm's own behavior GUI. |
+| [[epsych.RunExpt\|epsych.RunExpt-Class-Reference]] | Run and manage experiment sessions from the main RunExpt GUI. |
+| [[epsych.Runtime\|epsych.Runtime-Class-Reference]] | Runtime state container for EPsych experiment execution. |
+| [[epsych.SelfTest\|epsych.SelfTest-Class-Reference]] | Pre-flight diagnostics for an epsych.RunExpt session. |
 | [[epsych.SessionNotes\|epsych.SessionNotes-Class-Reference]] | The operator's typed notes for one session, and the one place they live. |
-| `epsych.SessionSnapshot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SessionSnapshot/SessionSnapshot.m) | The description of a session that a saved data file has to carry for the |
-| `epsych.Subject` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Subject/Subject.m) | Abstract base class for experiment subject definitions. |
-| `epsych.SubjectRoster` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SubjectRoster/SubjectRoster.m) | Persistent, shareable roster of subjects organized by project. |
-| `epsych.TrialJournal` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40TrialJournal/TrialJournal.m) | Append-only, crash-safe on-disk journal for per-trial runtime data. |
-| `epsych.TrialsData` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/TrialsData.m) | Event data wrapper for per-trial runtime updates. |
-| `epsych.TrialSelector` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40TrialSelector/TrialSelector.m) | Abstract base class for pluggable trial selection. |
+| [[epsych.SessionSnapshot\|epsych.SessionSnapshot-Class-Reference]] | The description of a session that a saved data file has to carry for the |
+| [[epsych.Subject\|epsych.Subject-Class-Reference]] | Abstract base class for experiment subject definitions. |
+| [[epsych.SubjectRoster\|epsych.SubjectRoster-Class-Reference]] | Persistent, shareable roster of subjects organized by project. |
+| [[epsych.TrialJournal\|epsych.TrialJournal-Class-Reference]] | Append-only, crash-safe on-disk journal for per-trial runtime data. |
+| [[epsych.TrialsData\|epsych.TrialsData-Class-Reference]] | Event data wrapper for per-trial runtime updates. |
+| [[epsych.TrialSelector\|epsych.TrialSelector-Class-Reference]] | Abstract base class for pluggable trial selection. |
 
 ### Hardware abstraction — `hw`
 
