@@ -361,7 +361,7 @@ Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/b
 
 ![gui.ParameterScatter](images/components/ParameterScatter.png)
 
-*Stimulus delay against trial index, colored by decoded response. All three axes are dropdowns.*
+*Response latency against stimulus delay, colored by decoded response. All three axes are dropdowns — this aiming separates the three outcomes cleanly: hits around 300–500 ms whatever the delay, correct rejects pinned at the 1300 ms end of the response window, aborts at zero.*
 
 **Purpose.** The general "what happened across the session" view. Not a fixed chart — the operator re-aims it mid-session when they want to see something else.
 
