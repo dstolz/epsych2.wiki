@@ -2,8 +2,6 @@
 
 `epsych.SubjectRoster` is the file-backed store behind [[Subjects-and-Projects]]. This page is for someone writing MATLAB against it — automating the morning setup, adding a field, or working out why a shared file behaves the way it does. The operator's guide to the window is the other page.
 
-> 🚧 **Under development.** The roster is new. Run `smoke_test_subject_roster.m` after any change to it.
-
 ## Table of contents
 
 - [Three arrays and a join table](#three-arrays-and-a-join-table)

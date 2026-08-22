@@ -6,8 +6,6 @@ The lab's animals, the studies they belong to, and what each one last ran, kept 
 
 *The roster file's full path across the top, with **Change...** beside it. A project is selected on the left, with the read-only **info card** beneath it naming everything that project will apply — investigator, IACUC protocol, default protocol, data path, behavior GUI. Three of its four animals are a version behind the protocol on disk (the banner and the orange **Version** cells) and two rows are checked, which enables **Add Checked to Session**. `M004` has never been committed, so it reads `not recorded`; every row's **Settings** reads `template`, meaning none has diverged from the project's session defaults.*
 
-> 🚧 **Under development.** The roster and its window are new and still being validated on rigs. Nothing here touches saved experiment data, and the roster file is written atomically, but treat it as a convenience layer rather than a system of record until it has a few months of use behind it.
-
 ## Table of contents
 
 - [The idea](#the-idea)

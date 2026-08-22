@@ -63,7 +63,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[What Runs Where\|What-Runs-Where]] | The split that shapes every paradigm: hardware owns the deadlines, MATLAB owns everything else |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
 | [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |
-| [[Subjects and Projects\|Subjects-and-Projects]] 🚧 | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
+| [[Subjects and Projects\|Subjects-and-Projects]] | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
@@ -86,7 +86,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Runtime and Events\|Runtime-and-Events]] | `epsych.Runtime`, the timer chain, and the `NewTrial`/`NewData`/`ModeChange` event system |
 | [[Trial Lifecycle\|Trial-Lifecycle]] | A trial from dispatch to data save, and where your code hooks in |
 | [[Protocol Internals\|Protocol-Internals]] | The `epsych.Protocol` data model, compile, and serialization |
-| [[Subject Roster Internals\|Subject-Roster-Internals]] 🚧 | `epsych.SubjectRoster`: the join table, the shared-file model, and the session commit |
+| [[Subject Roster Internals\|Subject-Roster-Internals]] | `epsych.SubjectRoster`: the join table, the shared-file model, and the session commit |
 | [[Hardware Abstraction Layer\|Hardware-Abstraction-Layer]] | `hw.Interface`, `hw.Module`, `hw.Parameter`, and the backend roster |
 | [[hw.Interface Class Reference\|hw.Interface-Class-Reference]] | Class card for `hw.Interface`: the abstract contract, the inherited helpers, and a class diagram of the layer |
 | [[Writing a Hardware Backend\|Writing-a-Hardware-Backend]] | Author a new backend — including the registration gotchas |
@@ -97,7 +97,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 
-> 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`), software-only (`hw.Software`), and NE-1000 pump (`hw.NE1000`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status. The [[subject roster|Subjects-and-Projects]] carries the same marker for the same reason — it is new, and it is the one new thing an operator uses every morning.
+> 🚧 **Under development.** The **Teensy**, **Bpod**, and **Intan RHX** hardware integrations (`hw.Teensy`, `hw.Bpod`, `hw.Intan_RHX`, and the `obj/+teensy/` trial-program tooling) are still being built and validated. They are documented here because they are usable and worth experimenting with, but expect gaps, rough edges, and API changes without notice — do not depend on them for production data collection. The TDT (`hw.TDT_RPcox`), software-only (`hw.Software`), and NE-1000 pump (`hw.NE1000`) paths are the mature ones. See [[Hardware-Abstraction-Layer]] for per-backend status. The [[subject roster|Subjects-and-Projects]] carried this marker while it was being validated and no longer does — it and its window are stable.
 
 ## 📄 Reference overviews
 

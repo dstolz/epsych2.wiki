@@ -33,7 +33,7 @@
 
 ---
 
-**🐭 Subjects & Projects** 🚧
+**🐭 Subjects & Projects**
 
 - [[Subjects and Projects|Subjects-and-Projects]]
 - [[Subject Roster Internals|Subject-Roster-Internals]]
@@ -79,6 +79,6 @@
 
 ---
 
-🚧 = under development (Teensy, Bpod, Intan RHX, the subject roster)
+🚧 = under development (Teensy, Bpod, Intan RHX)
 
 [Repository](https://github.com/dstolz/epsych2) · [Reference docs](https://github.com/dstolz/epsych2/tree/master/documentation) · [stimgen](https://github.com/dstolz/stimgen)
