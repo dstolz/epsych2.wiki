@@ -88,43 +88,43 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| `gui.BasicGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BasicGUI/BasicGUI.m) | Minimal protocol-driven GUI for development and prototyping. |
-| `gui.BehaviorBuilder` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorBuilder/BehaviorBuilder.m) | Design-time builder for gui.BehaviorGUI subclasses. |
-| `gui.BehaviorGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorGUI/BehaviorGUI.m) | Base class for a paradigm's own experiment GUI. |
-| `gui.ComponentToolbar` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ComponentToolbar/ComponentToolbar.m) | Icon toolbar that opens a GUI's displays in their own windows. |
-| `gui.ElapsedTrialTimer` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ElapsedTrialTimer/ElapsedTrialTimer.m) | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
-| `gui.FilenameValidator` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40FilenameValidator/FilenameValidator.m) | Edit-field helper that validates and updates the runtime data filename. |
-| `gui.GenericTimer` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/GenericTimer.m) | Small wrapper around MATLAB timers for GUI refresh loops. |
-| `gui.Helper` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Helper/Helper.m) | Small static GUI utilities (highlighting, timed color changes, metrics). |
-| `gui.History` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40History/History.m) | Trial-by-trial history table for behavioral sessions. |
-| `gui.MicrophonePlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/MicrophonePlot.m) | Simple live plot of a microphone/level parameter. |
-| `gui.ModeIndicator` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ModeIndicator/ModeIndicator.m) | Lamp-and-label component that reflects the current hw.DeviceState. |
-| `gui.NextTrial` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40NextTrial/NextTrial.m) | Generic "upcoming trial" display for custom behavior GUIs. |
+| [[gui.BasicGUI\|gui.BasicGUI-Class-Reference]] | Minimal protocol-driven GUI for development and prototyping. |
+| [[gui.BehaviorBuilder\|gui.BehaviorBuilder-Class-Reference]] | Design-time builder for gui.BehaviorGUI subclasses. |
+| [[gui.BehaviorGUI\|gui.BehaviorGUI-Class-Reference]] | Base class for a paradigm's own experiment GUI. |
+| [[gui.ComponentToolbar\|gui.ComponentToolbar-Class-Reference]] | Icon toolbar that opens a GUI's displays in their own windows. |
+| [[gui.ElapsedTrialTimer\|gui.ElapsedTrialTimer-Class-Reference]] | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
+| [[gui.FilenameValidator\|gui.FilenameValidator-Class-Reference]] | Edit-field helper that validates and updates the runtime data filename. |
+| [[gui.GenericTimer\|gui.GenericTimer-Class-Reference]] | Small wrapper around MATLAB timers for GUI refresh loops. |
+| [[gui.Helper\|gui.Helper-Class-Reference]] | Small static GUI utilities (highlighting, timed color changes, metrics). |
+| [[gui.History\|gui.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
+| [[gui.MicrophonePlot\|gui.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
+| [[gui.ModeIndicator\|gui.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
+| [[gui.NextTrial\|gui.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
 | [[gui.Notes\|gui.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
-| `gui.OnlinePlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40OnlinePlot/OnlinePlot.m) | Real-time multi-trace plotting for behavioral hardware. |
-| `gui.ParameterDebugger` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterDebugger/ParameterDebugger.m) | Read and write every parameter a protocol defines, from one window. |
-| `gui.ParameterScatter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterScatter/ParameterScatter.m) | Generic trial-parameter scatter plot for custom behavior GUIs. |
-| `gui.ParameterTracker` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterTracker/ParameterTracker.m) | Plot the value of one or more hw.Parameter objects against time, live. |
-| `gui.Parameter_Control` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/Parameter_Control.m) | Bind a hw.Parameter to a small UI control. |
-| `gui.Parameter_Monitor` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Parameter_Monitor/Parameter_Monitor.m) | Poll hw.Parameter objects and display their current values. |
-| `gui.Parameter_Update` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/Parameter_Update.m) | Update button controller for committing pending parameter edits. |
-| `gui.Performance` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Performance/Performance.m) | Performance displays and updates a table summarizing behavioral performance metrics. |
-| `gui.PhaseSelector` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PhaseSelector/PhaseSelector.m) | GUI component for selecting and saving experimental phases. |
-| `gui.PopOut` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PopOut/PopOut.m) | Mixin giving a display component an independent pop-out window. |
-| `gui.PsychPlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PsychPlot/PsychPlot.m) | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
-| `gui.ReviewTransport` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ReviewTransport/ReviewTransport.m) | Trial scrubber for an epsych.ReviewSession. |
-| `gui.ScreenCapture` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ScreenCapture/ScreenCapture.m) | Camera button that puts a picture of the whole window on the clipboard. |
-| `gui.SelfTest` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SelfTest/SelfTest.m) | Window for running epsych.SelfTest against a live RunExpt session. |
-| `gui.SessionClock` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionClock/SessionClock.m) | Compact status widget showing up to four live-updating readouts: |
-| `gui.SessionPerformance` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionPerformance/SessionPerformance.m) | Generic session performance summary for custom behavior GUIs. |
-| `gui.SlidingWindowPerformancePlot` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SlidingWindowPerformancePlot/SlidingWindowPerformancePlot.m) | Live-updating performance plot for psychophysics data |
-| `gui.StaircaseTraining` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40StaircaseTraining/StaircaseTraining.m) | Configure staircase training parameters (immediate commit). |
-| `gui.StatusBar` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40StatusBar/StatusBar.m) | Footer status-label component for uifigure-based GUIs. |
-| `gui.SubjectManager` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SubjectManager/SubjectManager.m) | Browse subjects by project and put several of them into a session at once. |
-| `gui.SyringePump` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SyringePump/SyringePump.m) | Operator panel for a New Era NE-1000 syringe pump (hw.NE1000). |
-| `gui.Triggers` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Triggers/Triggers.m) | Simple GUI helper that displays available TDT trigger tags and allows |
-| `gui.VideoConverterSetup` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40VideoConverterSetup/VideoConverterSetup.m) | Simple GUI for util.VideoConverter: pick a root folder and a filename |
-| `gui.VlcRecorderSetup` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40VlcRecorderSetup/VlcRecorderSetup.m) | Configure hw.VlcRecorder capture parameters (device, frame rate, |
+| [[gui.OnlinePlot\|gui.OnlinePlot-Class-Reference]] | Real-time multi-trace plotting for behavioral hardware. |
+| [[gui.ParameterDebugger\|gui.ParameterDebugger-Class-Reference]] | Read and write every parameter a protocol defines, from one window. |
+| [[gui.ParameterScatter\|gui.ParameterScatter-Class-Reference]] | Generic trial-parameter scatter plot for custom behavior GUIs. |
+| [[gui.ParameterTracker\|gui.ParameterTracker-Class-Reference]] | Plot the value of one or more hw.Parameter objects against time, live. |
+| [[gui.Parameter_Control\|gui.Parameter_Control-Class-Reference]] | Bind a hw.Parameter to a small UI control. |
+| [[gui.Parameter_Monitor\|gui.Parameter_Monitor-Class-Reference]] | Poll hw.Parameter objects and display their current values. |
+| [[gui.Parameter_Update\|gui.Parameter_Update-Class-Reference]] | Update button controller for committing pending parameter edits. |
+| [[gui.Performance\|gui.Performance-Class-Reference]] | Performance displays and updates a table summarizing behavioral performance metrics. |
+| [[gui.PhaseSelector\|gui.PhaseSelector-Class-Reference]] | GUI component for selecting and saving experimental phases. |
+| [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |
+| [[gui.PsychPlot\|gui.PsychPlot-Class-Reference]] | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
+| [[gui.ReviewTransport\|gui.ReviewTransport-Class-Reference]] | Trial scrubber for an epsych.ReviewSession. |
+| [[gui.ScreenCapture\|gui.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
+| [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |
+| [[gui.SessionClock\|gui.SessionClock-Class-Reference]] | Compact status widget showing up to four live-updating readouts: |
+| [[gui.SessionPerformance\|gui.SessionPerformance-Class-Reference]] | Generic session performance summary for custom behavior GUIs. |
+| [[gui.SlidingWindowPerformancePlot\|gui.SlidingWindowPerformancePlot-Class-Reference]] | Live-updating performance plot for psychophysics data |
+| [[gui.StaircaseTraining\|gui.StaircaseTraining-Class-Reference]] | Configure staircase training parameters (immediate commit). |
+| [[gui.StatusBar\|gui.StatusBar-Class-Reference]] | Footer status-label component for uifigure-based GUIs. |
+| [[gui.SubjectManager\|gui.SubjectManager-Class-Reference]] | Browse subjects by project and put several of them into a session at once. |
+| [[gui.SyringePump\|gui.SyringePump-Class-Reference]] | Operator panel for a New Era NE-1000 syringe pump (hw.NE1000). |
+| [[gui.Triggers\|gui.Triggers-Class-Reference]] | Simple GUI helper that displays available TDT trigger tags and allows |
+| [[gui.VideoConverterSetup\|gui.VideoConverterSetup-Class-Reference]] | Simple GUI for util.VideoConverter: pick a root folder and a filename |
+| [[gui.VlcRecorderSetup\|gui.VlcRecorderSetup-Class-Reference]] | Configure hw.VlcRecorder capture parameters (device, frame rate, |
 
 ### Psychophysics and analysis — `psychophysics`
 

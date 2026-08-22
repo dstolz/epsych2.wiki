@@ -1,0 +1,221 @@
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.BehaviorGUI` Class Reference
+
+The abstract base class for a paradigm's own experiment window: [obj/+gui/@BehaviorGUI/BehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40BehaviorGUI/BehaviorGUI.m).
+
+This page is the class card. For writing a subclass, read [[Building-a-Behavior-GUI]]; for the parts you assemble, [[Behavior-GUI-Components]]; for the long-form API, the repo doc linked at the bottom.
+
+## Table of contents
+
+- [Class diagram](#class-diagram)
+- [What a subclass must define](#what-a-subclass-must-define)
+- [Properties](#properties)
+- [The helper DSL](#the-helper-dsl)
+- [Event hooks](#event-hooks)
+- [Lifecycle and teardown](#lifecycle-and-teardown)
+- [ReviewMode](#reviewmode)
+- [Defaults that are decisions](#defaults-that-are-decisions)
+- [Usage](#usage)
+- [See also](#see-also)
+
+## Class diagram
+
+```mermaid
+classDiagram
+    direction TB
+
+    class BehaviorGUI {
+        <<abstract>>
+        +RUNTIME
+        +P
+        +Psych
+        +h_figure
+        +hButtons
+        +PreferenceTag
+        +RestorePopOuts
+        +ReviewMode
+        +hl_NewTrial
+        +hl_NewData
+        +hl_ModeChange
+        #build(fig)*
+        +addControl(parent, param, options)
+        +addButton(parent, param, options)
+        +controlColumn(parent, options)
+        +addUpdateButton(parent)
+        +addMonitor(parent, params, options)
+        +addNextTrial(...)
+        +addPerformance(...)
+        +addSyringePump(...)
+        +addNotes(...)
+        +addNotesButton(...)
+        +addScreenCapture(...)
+        +addPopOutButton(...)
+        +addComponentToolbar(fig, options)
+        +register(comp, name)
+        +defer(fcn)
+        +createPsych(RUNTIME)
+        +onNewTrial(src, event)
+        +onNewData(src, event)
+        +onModeChange(src, event)
+        +onFirstTrial(src, event)
+        +savePopOutLayout()
+        +restorePopOutLayout()
+        +closeGUI()
+        +delete()
+    }
+
+    class Runtime {
+        +EVENTS
+        +TRIALS
+        +ReviewMode
+    }
+
+    class PopOut {
+        <<abstract>>
+        +PopOutStateChanged
+    }
+
+    class Psych {
+        <<abstract>>
+    }
+
+    class MyTaskGUI {
+        #build(fig)
+    }
+
+    BehaviorGUI <|-- MyTaskGUI
+    BehaviorGUI --> Runtime : RUNTIME
+    BehaviorGUI ..> PopOut : registers, and listens for PopOutStateChanged
+    BehaviorGUI --> Psych : Psych, from createPsych
+
+    note for BehaviorGUI "Handle class, one instance per session. The base owns the WHOLE lifecycle — figure, position, single-instance enforcement, listeners, teardown registry. A subclass writes build(fig)."
+```
+
+`BehaviorGUI` and `PopOut` are in the `gui` package, `Runtime` in `epsych`, `Psych` in `psychophysics`.
+
+## What a subclass must define
+
+**One method**: `build(obj, fig)` — populate the figure with layout and components. That is the entire required surface.
+
+The base class owns everything else: the window and its remembered position, single-instance enforcement, the runtime event listeners, the commit-button wiring, and a teardown registry that guarantees no listener or timer outlives the window.
+
+## Properties
+
+| Property | Attributes | Role |
+|---|---|---|
+| `RUNTIME` | `SetAccess = protected` | The `epsych.Runtime` |
+| `P` | `SetAccess = protected` | Parameters keyed by `validName`. **May be empty before hardware exists** |
+| `Psych` | `SetAccess = protected` | The analysis object from `createPsych`, or `[]` |
+| `h_figure` | `SetAccess = protected` | The main `uifigure` |
+| `hButtons` | `SetAccess = protected` | `addButton` controls keyed by `validName` |
+| `PreferenceTag` | `SetAccess = protected` | The figure `Tag` and the `getpref`/`setpref` group |
+| `RestorePopOuts` | public | Reopen the displays left open last session. Default `false` |
+| `ReviewMode` | `Dependent, SetAccess = private` | True when opened over a **finished** session |
+| `hl_NewTrial`, `hl_NewData`, `hl_ModeChange` | `Hidden, SetAccess = protected` | The event listeners |
+
+## The helper DSL
+
+Every helper constructs **and registers** what it makes, so teardown is guaranteed.
+
+| Group | Helpers |
+|---|---|
+| Parameters | `addControl`, `addButton`, `controlColumn`, `addUpdateButton`, `addMonitor` |
+| Displays | `addNextTrial`, `addPerformance` |
+| Add-ons | `addSyringePump`, `addNotes`, `addNotesButton`, `addScreenCapture` |
+| Windows | `addPopOutButton`, `addComponentToolbar` |
+| Manual | `register(comp, name)` for any component built with its native API; `defer(fcn)` to queue a closure until the first `NewTrial` |
+
+Components without a helper are built with their native API and handed to `register`, which is all a helper does beyond filling in arguments:
+
+```matlab
+obj.register(gui.History(obj.Psych, panel));
+obj.register(gui.ParameterScatter(obj.RUNTIME, panel, XParameter='Trial Number'));
+obj.register(gui.SessionClock(panel));
+```
+
+`defer` exists because trial data and late-bound parameters do not exist when `build` runs.
+
+## Event hooks
+
+Override any of these instead of wiring listeners by hand:
+
+| Hook | Called |
+|---|---|
+| `onNewTrial(src, event)` | A trial began |
+| `onNewData(src, event)` | A trial completed |
+| `onModeChange(src, event)` | The session's mode changed |
+| `onFirstTrial(src, event)` | Once, at the first `NewTrial` — where the deferred closures run |
+| `createPsych(RUNTIME)` | Return the paradigm's analysis object, which lands on `Psych` |
+
+## Lifecycle and teardown
+
+Components are held in `Components_` and **deleted in reverse registration order** on teardown, which is the order that lets a component built on top of another go first. `TearingDown_` is set by `delete` before components go, so a component's own destruction is not mistaken for an operator action.
+
+`RestorePopOuts` records which displays were open under `OpenPopOuts`, rewritten at **each change** rather than at teardown — so a killed MATLAB still remembers. An entry this GUI cannot resolve is skipped but kept in `UnresolvedPopOuts_`, because a protocol showing fewer displays must not erase the fuller layout.
+
+## ReviewMode
+
+True when this GUI was opened over a finished session by `epsych.ReviewSession` rather than over a running one.
+
+**Displays need not care.** The events, the trial data, and the parameter reads are all real, so a component that only shows things works unchanged.
+
+This is for the *other* kind of subclass — one that drives the rig, running its own timer, writing parameters, and raising `x_TrialComplete_*` to hand the trial back. That code must stand down in a review, and **the base class cannot do it for you**: it does not know which of your methods are display and which are contingency.
+
+> 🔑 **The rule of thumb: guard anything that would still be a mistake if the hardware were switched off.**
+
+```matlab
+function onNewTrial(obj, ~, ~)
+    if obj.ReviewMode, return; end
+    obj.beginTrial_();
+end
+```
+
+## Defaults that are decisions
+
+- **`build` is the only abstract method.** Every other seam is a concrete hook with a working default, so a subclass writes what it needs and nothing else.
+- **Helpers register what they create.** A GUI that leaked a polling timer or an event listener would keep loading the runtime after its window closed; making registration automatic removes the chance to forget.
+- **`P` may be empty before hardware exists**, and `addControl` **skips a parameter it cannot resolve** rather than failing. That is what lets the pre-flight self-test launch a GUI against a hardware-free runtime — and what makes a review of a file with no protocol degrade to "displays but no controls" instead of not opening.
+- **Parameter edits are staged by default** and applied together at the commit button, so a half-typed number never reaches an animal mid-trial.
+- **`addComponentToolbar` is called first but collects last.** The automatic entries are gathered *after* `build` returns, so a GUI can ask for the toolbar on its first line and still list everything built afterwards.
+- **Only one instance runs per session**, enforced by `closeExistingInstance_`.
+- **`register(comp, name)` is what pins a component's identity** when a GUI holds two of a class — otherwise the name is the class name spaced out, uniquified by registration order.
+
+## Usage
+
+```matlab
+classdef MyTaskGUI < gui.BehaviorGUI
+    methods
+        function obj = MyTaskGUI(RUNTIME)
+            obj@gui.BehaviorGUI(RUNTIME, Name='My Task');
+            if nargout == 0, clear obj; end
+        end
+    end
+
+    methods (Access = protected)
+        function build(obj, fig)
+            g   = uigridlayout(fig, [1 2]);
+            col = obj.controlColumn(g, Title='Trial Controls', Row=1, Column=1);
+            obj.addControl(col, 'ITIDur', Text='Intertrial Interval (s)');
+            obj.addButton(col, 'DropPellet', Text='Pellet');
+            obj.addUpdateButton(col);
+
+            p = uipanel(g, 'Title', 'Monitor');
+            obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5);
+        end
+
+        function onNewData(obj, src, event)
+            % runs after every completed trial
+        end
+    end
+end
+```
+
+The session launches it as `feval(FUNCS.BehaviorGUI, RUNTIME)` — one input, no outputs.
+
+## See also
+
+- [[Class-Reference]] — every other class in the toolbox, indexed by topic
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]]
+- [[gui.BehaviorBuilder Class Reference|gui.BehaviorBuilder-Class-Reference]] — generates subclasses of this
+- [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]
+- [[Behavior-GUI]] · [[Building-a-Behavior-GUI]] · [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]
+- Repo doc: [gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md)
