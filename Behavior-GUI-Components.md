@@ -409,6 +409,47 @@ Reference: [[Training-and-Online-Analysis]], [[Psychophysics-Framework]]
 
 ## Session control
 
+### gui.SessionGate
+
+![gui.SessionGate](images/components/SessionGate.png)
+
+*Both states of the same button: armed and waiting on top, and below it the status line it becomes once the session is released.*
+
+**Purpose.** Hold a session at a **Begin Experiment** button until the operator is actually at the rig. The syringe line has to be purged, the animal placed, the headstage seated — none of which is done by the time `RunExpt` starts the trial loop.
+
+**Implementation.** The button and the wait are **two calls in two places**, and this is the part to get right:
+
+```matlab
+function obj = MyGUI(RUNTIME, options)
+    arguments
+        RUNTIME (1,1)
+        options.WaitForBegin (1,1) logical = true
+    end
+    obj@gui.BehaviorGUI(RUNTIME, Name='My Task');
+    if options.WaitForBegin
+        obj.waitForSessionGate();   % <- the hold, in the CONSTRUCTOR
+    end
+    if nargout == 0, clear obj; end
+end
+
+function build(obj, fig)
+    g = uigridlayout(fig, [2 1]);
+    obj.addSessionGate(g);          % <- the button, in build
+end
+```
+
+The wait cannot go in `build`: `build` runs from inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click. Blocking in the constructor works because `RunExpt` builds the behavior GUI from the PsychTimer's `StartFcn` — `start()` does not return until that callback does, and a timer will not fire its `TimerFcn` during another of its own callbacks, so the whole trial loop is held without the runtime knowing a gate exists. The wait `pause`s rather than spins, so the pump panel's readout, its port picker and its manual controls all keep working while the operator primes the line.
+
+Pressing the button **retires** it into a status line — `Experiment Running`, `Preview Running`, or `Session Complete` — in the space it already occupies. Removing it would reflow the layout mid-session; merely greying it would leave the operator unable to tell a record run from a preview, and someone who cannot see that a run is a preview will believe data is being saved. `attachRuntime` (which `addSessionGate` does for you) catches up when a run starts without a press, so a script never leaves an armed button in front of a running trial loop.
+
+`waitForSessionGate` returns immediately when the GUI has no gate, and in `ReviewMode` — a review has no session to hold, and blocking would hang [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]] inside `feval`.
+
+Reference: [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]], [gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md); worked example in [PumpBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/syringepump/PumpBehaviorGUI.m).
+
+<br>
+
+---
+
 ### gui.PhaseSelector
 
 ![gui.PhaseSelector](images/components/PhaseSelector.png)
@@ -603,7 +644,7 @@ Present and usable, but without a place in the gallery above:
 
 | Component | Note |
 |---|---|
-| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. Reads the `RUNTIME.HW`/`RUNTIME.TDT` structures, so it is TDT-session-specific rather than a general behavior-GUI component |
+| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. TDT-oriented by convention rather than by API — the parameters it looks for are the ones the standard RPvds macros publish — so it is placeable from [[Behavior-GUI-Builder]] but must be given an explicit source |
 | `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
 | `gui.ParameterTracker` | The debugger's companion window, opened from it with **Track Selected** (`Ctrl+T`): scalar parameters plotted against time, one colour each. It *does* poll — its own timer, an operator-set rate (0.1–20 Hz), and a Pause button — which is why it is a separate window rather than part of the debugger. See [[Running-a-Session]] |
 | `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |

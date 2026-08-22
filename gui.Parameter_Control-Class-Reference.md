@@ -102,7 +102,16 @@ gui.Parameter_Control(layout, pCatchRate, EnabledBy=hCatch);
 
 `EnabledBy` greys the new control while the governor reads false, `DisabledBy` while it reads true. Either is re-applied on **every** change to the governor — from the operator *or* from the parameter, so a phase load moves the greying with it. `setEnabled` does the same by hand, and `addDependent` wires a governor after the fact.
 
-The dependent is **greyed rather than hidden**, so the configuration that resumes when the governor flips back stays readable.
+The dependent is **greyed rather than hidden**, so the configuration that resumes when the governor flips back stays readable. Greying covers every widget the control owns **and its label** — a `range` control owns two entry fields, and a greyed field beside a black label reads as an oversight.
+
+Enable is the **AND of two independent gates**, held in separate fields:
+
+| Gate | Set by | Closes when |
+|---|---|---|
+| Interface mode | a `mode` `PostSet` listener on the parameter's interface | the hardware is `Idle`/`Standby` |
+| Dependency | `EnabledBy` / `DisabledBy` / `setEnabled` | the governor says so |
+
+They must stay apart: were they one flag, ungating a control would light it up over an idle rig, and starting the rig would light up a control the operator had gated off.
 
 ## Defaults that are decisions
 
@@ -111,6 +120,8 @@ The dependent is **greyed rather than hidden**, so the configuration that resume
 - **Edits are staged by default** (`autoCommit = false`) and applied together at a `gui.Parameter_Update` button, so a half-typed number never reaches an animal mid-trial.
 - **Colour encodes provenance**: green for a staged operator edit, blue for an auto-committed one, amber for a change that came from elsewhere, red for a rejected one.
 - **The control greys itself at `Idle`/`Standby`** via a `mode` `PostSet` listener on the parameter's interface. That listener is why a review moves its backends `Standby → Idle` only *after* the window is built — `mode` is `AbortSet`, so a control built at `Idle` would never see the transition.
+- **Dependency gating re-applies from `runPostUpdateFcn`, not from `PostUpdateFcn`.** `PostUpdateFcn` is a single slot a paradigm may already be using for something else, so gating must not be built on top of it; `runPostUpdateFcn` is the shared seam both the operator-edit and external-write paths already run through, which is what makes a phase load move the greying with it.
+- **A dependent deleted before its governor is dropped from the list**, not skipped. A governing control outlives the panel a dependent was torn down with, and the list would otherwise accumulate stale entries for the whole session.
 
 > ⚠️ **Set `Runtime` on an `autoCommit` **Value** control, or the edit silently reverts.** Without it the edit lives only on the `hw.Parameter`: the dispatcher re-applies the stale trial-table value at the next trial boundary, and a phase save records the table value — reverting the edit both ways. Leave it **empty** for session-control toggles (Reminder, Deliver Trials, …), which rely on that same table re-assert to self-clear.
 

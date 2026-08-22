@@ -44,10 +44,19 @@ classDiagram
         +addMonitor(parent, params, options)
         +addNextTrial(...)
         +addPerformance(...)
+        +addHistory(...)
+        +addScatter(...)
+        +addPsychPlot(parent)
+        +addStaircasePlot(parent)
+        +addSessionClock(...)
+        +addTrialTimer(...)
+        +addModeIndicator(...)
         +addSyringePump(...)
         +addNotes(...)
         +addNotesButton(...)
         +addScreenCapture(...)
+        +addSessionGate(...)
+        +waitForSessionGate(timeout) bool
         +addPopOutButton(...)
         +addComponentToolbar(fig, options)
         +register(comp, name)
@@ -119,20 +128,31 @@ Every helper constructs **and registers** what it makes, so teardown is guarante
 | Group | Helpers |
 |---|---|
 | Parameters | `addControl`, `addButton`, `controlColumn`, `addUpdateButton`, `addMonitor` |
-| Displays | `addNextTrial`, `addPerformance` |
-| Add-ons | `addSyringePump`, `addNotes`, `addNotesButton`, `addScreenCapture` |
+| Displays | `addNextTrial`, `addPerformance`, `addHistory`, `addScatter`, `addPsychPlot`, `addStaircasePlot`, `addSessionClock`, `addTrialTimer`, `addModeIndicator` |
+| Add-ons | `addSyringePump`, `addNotes`, `addNotesButton`, `addScreenCapture`, `addSessionGate` |
 | Windows | `addPopOutButton`, `addComponentToolbar` |
 | Manual | `register(comp, name)` for any component built with its native API; `defer(fcn)` to queue a closure until the first `NewTrial` |
 
-Components without a helper are built with their native API and handed to `register`, which is all a helper does beyond filling in arguments:
+**A helper whose component needs something the session has not got returns `[]`** and says so at debug level, the same tolerance `addControl` has for a parameter name that does not resolve. `addHistory`, `addPsychPlot` and `addStaircasePlot` need an analysis object, so they are the ones this bites — and it is what keeps a GUI opening against a runtime with no interfaces ([[RunExpt-SelfTest]] check I6).
+
+Three of them are worth a note beyond the table:
+
+- **`addPsychPlot`** creates a **classic** axes inside the container you give it, because `gui.PsychPlot` cannot draw into a `uiaxes`. Pass a panel or a grid cell, not an axes of your own.
+- **`addStaircasePlot`** returns the `uiaxes` rather than a component: a `psychophysics.Staircase` draws **itself** and owns its own listener, so there is nothing extra to register.
+- **`addSessionClock`** builds its own panel, so place it through the returned object: `c.PanelH.Layout.Row = 1`.
+
+Components still without a helper are built with their native API and handed to `register`, which is all a helper does beyond filling in arguments and attaching the runtime:
 
 ```matlab
-obj.register(gui.History(obj.Psych, panel));
-obj.register(gui.ParameterScatter(obj.RUNTIME, panel, XParameter='Trial Number'));
-obj.register(gui.SessionClock(panel));
+obj.register(gui.PhaseSelector(obj.RUNTIME));
+obj.register(gui.StatusBar(panel));
 ```
 
 `defer` exists because trial data and late-bound parameters do not exist when `build` runs.
+
+### The session gate is two calls, not one
+
+`addSessionGate` places the button; `waitForSessionGate` is what actually holds the session, and it **cannot be called from `build`** — `build` runs inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click. Put the wait in your own constructor, after the base one returns. It returns `true` immediately when there is no gate, and in `ReviewMode`. See [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]].
 
 ## Event hooks
 
@@ -178,6 +198,7 @@ end
 - **`addComponentToolbar` is called first but collects last.** The automatic entries are gathered *after* `build` returns, so a GUI can ask for the toolbar on its first line and still list everything built afterwards.
 - **Only one instance runs per session**, enforced by `closeExistingInstance_`.
 - **`register(comp, name)` is what pins a component's identity** when a GUI holds two of a class — otherwise the name is the class name spaced out, uniquified by registration order.
+- **A display helper returns `[]` rather than throwing** when the analysis it needs was never built, extending `addControl`'s tolerance to the whole DSL. One missing psych object must not take down every component placed after it in `build`.
 
 ## Usage
 
@@ -214,7 +235,7 @@ The session launches it as `feval(FUNCS.BehaviorGUI, RUNTIME)` — one input, no
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]] · [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]]
 - [[gui.BehaviorBuilder Class Reference|gui.BehaviorBuilder-Class-Reference]] — generates subclasses of this
 - [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]
 - [[Behavior-GUI]] · [[Building-a-Behavior-GUI]] · [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]

@@ -76,7 +76,9 @@ The design **round-trips** through an `.eblt` layout-spec file (JSON) the builde
 - **The spec model and codegen are headless statics.** `specNew` / `specValidate` / `saveSpecFile` / `writeCode` need no window, which is what `tmp/smoke_test_behaviorbuilder.m` exercises as the standing check.
 - **Session Notes in its Button-only form is the one case that CLEARS a region's pop-out flag** — that button already opens the window a pop-out button would.
 
-> 🔑 **Adding a palette component is two edits**: one `componentCatalog.m` row and one emitter branch in `generateCode.m`.
+- **A component that cannot be placed is left off the palette rather than half-supported.** `gui.ParameterTracker` builds its own `uifigure`, so it has no region to occupy; `gui.OnlinePlot` is on the palette but its source is mandatory, because an empty one opens a `listdlg` at construction and a generated `build` must never block on a dialog.
+
+> 🔑 **Adding a palette component is two edits** — one `componentCatalog.m` row and one emitter branch in `generateCode.m` — **or four if it carries options**: also a `defaultOptions` case and a `normalizeRegion_` case in `BehaviorBuilder.m` (which is where its validation lives), plus a dialog branch in `configureRegion.m`.
 
 ## Usage
 

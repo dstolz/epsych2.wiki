@@ -47,10 +47,16 @@ gui.BehaviorBuilder('MyTask.eblt')      % re-open an existing one
 | Category | Components |
 |---|---|
 | **Controls** | **Control Column** — parameter controls in a titled column, with the Update button added for you · **Button Row** — trigger and toggle buttons, optionally with a Screen Capture button |
-| **Displays** | **Parameter Monitor** · **Next Trial** · **Session Performance** · **Parameter Scatter** · **Trial History*** · **Psych Plot*** · **Staircase Plot*** · **Session Clock** · **Trial Timer** · **Mode Indicator** |
-| **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** |
+| **Displays** | **Parameter Monitor** · **Next Trial** · **Session Performance** · **Parameter Scatter** · **Trial History*** · **Psych Plot*** · **Staircase Plot*** · **Sliding Window*** · **Online Plot** — names the parameters or bitmask bank to trace · **Session Clock** · **Trial Timer** · **Mode Indicator** |
+| **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** · **Session Gate** — the button label · **Phase Selector** — the phase folder · **Status Bar** — its initial text · **Filename Field** — the default `.mat` name |
 
 \* needs a psych analysis. Every component that adopts [[gui.PopOut|Behavior-GUI-Components]] can be given a pop-out button from the inspector checkbox.
+
+**Session Gate places only the button.** The hold itself is `obj.waitForSessionGate()` in a constructor, and the builder never generates a constructor — so the emitted region carries a comment saying so, and a design that wants the session actually held needs that one line added by hand afterwards. See [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]].
+
+**Online Plot must name at least one source.** Left empty, `gui.OnlinePlot` opens a `listdlg` at construction, and a generated `build` must never block on a dialog; validation refuses a sourceless region rather than emitting one. Its dialog lists the protocol's Read parameters and takes bitmask **bank** names as free text, because a bank's `~BMid-*` parameters are invisible and so never reach the layout spec's parameter snapshot.
+
+**`gui.ParameterTracker` is deliberately not on the palette**: it builds its own window, so there is no region for it to occupy. Open it from [[gui.ParameterDebugger|gui.ParameterDebugger-Class-Reference]], or declare it as a lazy entry on a component toolbar.
 
 **Session Notes** is the one exception to that pop-out checkbox. In its **Button only** form the region *is* a pop-out opener — the button's whole job is to open the notes in a window — so validation clears the region's pop-out flag rather than generating a second button onto the same window, and the emitted line is `obj.addNotesButton(...)` instead of `obj.addNotes(...)`. Two notes regions in one design get uniqued `PreferenceTag`s like any other repeated component.
 

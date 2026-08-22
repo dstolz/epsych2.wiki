@@ -55,6 +55,8 @@ The default patterns are `error`, `failed`, `not found`, `invalid`, `mismatch`, 
 - **`ErrorPatterns` is public and extensible** rather than a fixed list, so a paradigm or a dialog can teach the bar its own vocabulary without touching the class.
 - **`must ` carries a trailing space** on purpose: it matches "must be positive" without matching "mustard" or a subject named "Must".
 - **Double-clicking the label copies its text to the clipboard**, because a status message is often the thing someone needs to paste into a bug report.
+- **`Position` is optional and unsized in the `arguments` block**, checked below it instead. Declaring it `(1,4) double = []` makes the default itself invalid, and MATLAB validates a default at the moment it is used — so `gui.StatusBar(parent)`, the span-the-parent form, threw. Every caller in the toolbox passes a `Position` it does not want for exactly that reason. Omitted, the bar now spans the bottom of its parent; a wrong-length one is refused with `gui:StatusBar:badPosition`.
+- **A `uigridlayout` parent still needs an explicit `Position`.** The fallback reads `parent.Position(3)`, which a grid layout does not have; `RunExpt` and `teensy.TrialDesigner` both pass a throwaway value and then set `Label.Layout.Row`, which is what actually places it.
 
 ## Usage
 

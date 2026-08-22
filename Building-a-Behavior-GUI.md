@@ -121,6 +121,15 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. |
 | `addUpdateButton(parent)` | A `gui.Parameter_Update` commit button. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
 | `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
+| `addHistory(parent, ...)` | A `gui.History` per-trial outcome table over `obj.Psych`. Returns `[]` when there is no analysis object. See [[Training-and-Online-Analysis]]. |
+| `addScatter(parent, XParameter=, YParameter=, ColorParameter=, ...)` | A `gui.ParameterScatter` over any two recorded trial parameters. Driven by the runtime rather than an analysis object, so it works in a paradigm with none. |
+| `addPsychPlot(parent)` | A `gui.PsychPlot` psychometric curve over `obj.Psych`. It needs a **classic** axes, so pass a panel or grid cell and the helper makes one inside it. |
+| `addStaircasePlot(parent)` | Plots `obj.Psych`'s staircase track, reversals and threshold into a new `uiaxes` and returns the axes. A `psychophysics.Staircase` draws itself, so there is no component to register. |
+| `addSessionClock(parent, ...)` | A `gui.SessionClock`, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. |
+| `addTrialTimer(parent, ...)` | A `gui.ElapsedTrialTimer` showing time since the last completed trial. |
+| `addModeIndicator(parent, FontSize=)` | A `gui.ModeIndicator` lamp showing the session's run mode. |
+| `addSessionGate(parent, Text=, ...)` | A `gui.SessionGate` **Begin Experiment** button, for a rig that must not dispatch until the animal is placed. Pair it with `waitForSessionGate()` in your constructor — see below. |
+| `waitForSessionGate(timeout)` | Holds the session until the gate opens; returns whether it did. Call it from the **subclass constructor**, never from `build`. Returns `true` immediately with no gate, and in `ReviewMode`. |
 | `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
 | `addComponentToolbar(fig, Style=, Exclude=, AutoDiscover=)` | A `gui.ComponentToolbar` across the top of the figure: one tool per display, opening it in a window of its own. Call it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
 | `addNotes(parent, TimeStamp=, Subject=, Editable=, ...)` | A `gui.Notes` pad: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. The log fills whatever row the layout gives it. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
@@ -177,10 +186,11 @@ A second worked subclass, [examples/first_experiment/FirstExperimentBehaviorGUI.
 
 ## Common additions
 
-- **Trial history table**: `obj.register(gui.History(obj.Psych, panel))` — see [[Training-and-Online-Analysis]].
-- **Parameter scatter plot**: `obj.register(gui.ParameterScatter(obj.RUNTIME, panel, XParameter='Trial Number', YParameter='Depth'))`.
+- **Trial history table**: `obj.addHistory(panel)` — see [[Training-and-Online-Analysis]].
+- **Parameter scatter plot**: `obj.addScatter(panel, XParameter='Trial Number', YParameter='Depth')`.
 - **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
-- **Psychometric plots**: give `createPsych` a real analysis object and hand its output to `gui.PsychPlot` / `gui.Performance`.
+- **Psychometric plots**: give `createPsych` a real analysis object, then `obj.addPsychPlot(panel)` or `obj.addStaircasePlot(panel)`.
+- **A Begin Experiment gate**: `obj.addSessionGate(col)` in `build` plus `obj.waitForSessionGate()` in your constructor, when nothing should run until the operator is at the box.
 - **Reward pump panel**: `obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
 - **A notes pad**: `obj.addNotes(g)`, or `obj.addNotesButton(row)` when the layout is full — trial-stamped remarks that end up in the data file. See [[Data-and-Save-Functions]].
 
