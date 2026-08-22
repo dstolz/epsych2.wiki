@@ -4,7 +4,9 @@ A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstol
 
 This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
 
-> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up. (`gui.OnlinePlot` is the one exception to the *session* part: it shows sub-second hardware state rather than trial outcomes, so its shot is driven by a mock backend in real time.)
+> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against **real saved sessions**, reopened through [[epsych.ReviewSession-Class-Reference|epsych.ReviewSession]] — real parameters with real names, units and limits, and real trial outcomes. What you see is the current build against real data, not a mock-up.
+>
+> Two files, because no one session exercises everything. Most shots come from a 57-trial appetitive AM-detection session (`cl_AppetitiveStimDetect`), which carries a full protocol snapshot and so gives the controls, monitors and debugger the rig's own parameter tree. The three plots of performance *against stimulus level* — `gui.PsychPlot`, `gui.Performance`, `gui.SlidingWindowPerformancePlot` — come from a 354-trial session run at five AM depths, because that first session is stimulus-delay training with the depth pinned. Three shots have no session behind them at all: `gui.OnlinePlot` shows sub-second hardware state rather than trial outcomes, so it is driven by a mock backend in real time; `gui.SyringePump` runs over an in-process pump mock (the appetitive rig rewards with pellets); and the `psychophysics.Staircase` plot is still the older simulated capture.
 
 ## Table of contents
 
@@ -145,7 +147,7 @@ Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/d
 
 ![gui.Parameter_Monitor in graphical mode](images/components/Parameter_Monitor_Graphical.png)
 
-*`type='graphical'`: the boolean `InTrial` renders as a lamp, numerics as value labels with their units. This is the compact form for a corner of a behavior GUI.*
+*`type='graphical'`: booleans (`InTrial`, `RespWindow`) render as lamps, numerics as value labels with their units. This is the compact form for a corner of a behavior GUI.*
 
 **Purpose.** The read side. Show live parameter values without the operator being able to change them.
 
@@ -359,7 +361,7 @@ Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/b
 
 ![gui.ParameterScatter](images/components/ParameterScatter.png)
 
-*Tone level against trial index, colored by decoded response. All three axes are dropdowns.*
+*Stimulus delay against trial index, colored by decoded response. All three axes are dropdowns.*
 
 **Purpose.** The general "what happened across the session" view. Not a fixed chart — the operator re-aims it mid-session when they want to see something else.
 
@@ -412,7 +414,7 @@ obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 
 ![gui.SlidingWindowPerformancePlot](images/components/SlidingWindowPerformancePlot.png)
 
-*d′ per stimulus level over a 30-trial sliding window, one trace per level.*
+*d′ per stimulus level over a 100-trial sliding window, one trace per level. The steps are real: only a fifth of the trials carry a stimulus, so a window holds a handful of trials at each depth.*
 
 **Purpose.** Performance *over time* rather than pooled over the session — how you see a subject warming up, satiating, or drifting.
 
@@ -557,7 +559,7 @@ Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/do
 
 ![gui.Notes](images/components/Notes.png)
 
-*The panel form — a log of what has been typed, an entry line, and the commit button beside it — with the one-button form at the lower right. Three notes across a session: one before the first trial, one at trial 37, one at trial 118.*
+*The panel form — a log of what has been typed, an entry line, and the commit button beside it — with the one-button form at the lower right. Three notes across a session: one before the first trial, one at trial 18, one at trial 44.*
 
 **Purpose.** The rig notebook, in the window the operator is already watching. Type a line, tap `Enter`, and it is committed to the log and **saved with the session's data** — the ear plug that slipped, the bottle that ran dry, the reason trial 60 looks wrong. Anything worth writing on a sticky note usually belongs here instead, where it arrives in the data file attached to the trial it was about.
 

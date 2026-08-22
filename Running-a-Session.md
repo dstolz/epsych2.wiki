@@ -113,7 +113,7 @@ Full reference: [documentation/overviews/RunExpt_SelfTest.md](https://github.com
 
 ![The Parameter Debugger over a detection protocol](images/components/ParameterDebugger.png)
 
-*A detection protocol's thirteen parameters after **Read All** — every Value cell green, because every read came back. The trigger rows have no value to show; the legend along the bottom decodes the tints, and the count on the right (`1 of 1 interface(s) live`) says the backend really was connected.*
+*An appetitive detection protocol's forty parameters after **Read All** — every Value cell green, because every read came back. The trigger rows have no value to show; the legend along the bottom decodes the tints, and the count on the right (`2 of 2 interface(s) live`) says both backends really were connected. The interfaces read `Replay` because this shot is of a finished session reopened for review; on a live rig they name the real backend.*
 
 **It never polls.** A read happens only when you ask for one — **Read All** (`F5`), **Read Selected** (`Ctrl+Enter`), or a double-click on a parameter's name. That is what makes it safe to leave open beside a running experiment: it adds no hardware traffic of its own. When you want a value that updates itself, use the polling monitor in your behavior GUI instead ([[Behavior-GUI-Components]]).
 
