@@ -46,6 +46,7 @@ classDiagram
         +addPerformance(...)
         +addHistory(...)
         +addScatter(...)
+        +addOnlinePlot(...)
         +addPsychPlot(parent)
         +addStaircasePlot(parent)
         +addSessionClock(...)
@@ -128,16 +129,17 @@ Every helper constructs **and registers** what it makes, so teardown is guarante
 | Group | Helpers |
 |---|---|
 | Parameters | `addControl`, `addButton`, `controlColumn`, `addUpdateButton`, `addMonitor` |
-| Displays | `addNextTrial`, `addPerformance`, `addHistory`, `addScatter`, `addPsychPlot`, `addStaircasePlot`, `addSessionClock`, `addTrialTimer`, `addModeIndicator` |
+| Displays | `addNextTrial`, `addPerformance`, `addHistory`, `addScatter`, `addOnlinePlot`, `addPsychPlot`, `addStaircasePlot`, `addSessionClock`, `addTrialTimer`, `addModeIndicator` |
 | Add-ons | `addSyringePump`, `addNotes`, `addNotesButton`, `addScreenCapture`, `addSessionGate` |
 | Windows | `addPopOutButton`, `addComponentToolbar` |
 | Manual | `register(comp, name)` for any component built with its native API; `defer(fcn)` to queue a closure until the first `NewTrial` |
 
 **A helper whose component needs something the session has not got returns `[]`** and says so at debug level, the same tolerance `addControl` has for a parameter name that does not resolve. `addHistory`, `addPsychPlot` and `addStaircasePlot` need an analysis object, so they are the ones this bites — and it is what keeps a GUI opening against a runtime with no interfaces ([[RunExpt-SelfTest]] check I6).
 
-Three of them are worth a note beyond the table:
+Four of them are worth a note beyond the table:
 
 - **`addPsychPlot`** creates a **classic** axes inside the container you give it, because `gui.PsychPlot` cannot draw into a `uiaxes`. Pass a panel or a grid cell, not an axes of your own.
+- **`addOnlinePlot`** makes a classic axes the same way, and returns `[]` when `Source` is empty rather than letting `gui.OnlinePlot` open its list dialog — a starting session must never block on one. `TimeWindow=` applies only when nothing was remembered under the preference key.
 - **`addStaircasePlot`** returns the `uiaxes` rather than a component: a `psychophysics.Staircase` draws **itself** and owns its own listener, so there is nothing extra to register.
 - **`addSessionClock`** builds its own panel, so place it through the returned object: `c.PanelH.Layout.Row = 1`.
 

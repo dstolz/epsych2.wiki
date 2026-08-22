@@ -38,6 +38,7 @@ classDiagram
     class Parameter_Monitor
     class SyringePump
     class PsychPlot
+    class OnlinePlot
     class Notes
     class Staircase
 
@@ -53,6 +54,7 @@ classDiagram
     PopOut <|-- Parameter_Monitor
     PopOut <|-- SyringePump
     PopOut <|-- PsychPlot
+    PopOut <|-- OnlinePlot
     PopOut <|-- Notes
     PopOut <|-- Staircase
     BehaviorGUI ..> PopOut : listens to PopOutStateChanged

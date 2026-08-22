@@ -4,7 +4,7 @@ A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstol
 
 This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
 
-> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up.
+> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against a simulated 150-trial detection session, so what you see is the current build, not a mock-up. (`gui.OnlinePlot` is the one exception to the *session* part: it shows sub-second hardware state rather than trial outcomes, so its shot is driven by a mock backend in real time.)
 
 ## Table of contents
 
@@ -21,6 +21,8 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
   - [gui.ModeIndicator](#guimodeindicator)
   - [gui.StatusBar](#guistatusbar)
   - [gui.FilenameValidator](#guifilenamevalidator)
+- [Hardware activity](#hardware-activity)
+  - [gui.OnlinePlot](#guionlineplot)
 - [Online analysis](#online-analysis)
   - [gui.History](#guihistory)
   - [gui.SessionPerformance](#guisessionperformance)
@@ -259,6 +261,41 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 **Purpose.** Let the operator correct the data filename from the behavior GUI, at the rig, instead of restarting the session.
 
 **Implementation.** An edit field bound to the runtime's data filename. On commit it enforces a `.mat` extension, rejects invalid filename characters, and warns before overwriting an existing file — reverting to the previous value if you decline. When `RUNTIME.isTest` is true it paints itself the same light blue as RunExpt's preview mode, so a preview filename cannot be mistaken for a live save target.
+
+<br>
+
+---
+
+<br>
+
+## Hardware activity
+
+### gui.OnlinePlot
+
+![gui.OnlinePlot](images/components/OnlinePlot.png)
+
+*Six digital lines from one box on a scrolling time axis, newest at the right. The dashed verticals are trial onsets, numbered from `_TrialNum~<BoxID>`.*
+
+**Purpose.** What the hardware is doing *right now* — lick spouts, stimulus gates, reward valves and trial flags firing against each other in time. Every other display on this page answers "how is the subject performing"; this one answers "is the rig wired up and behaving".
+
+**Implementation.** Two sources. In *parameter mode* each `hw.Parameter` (by handle or name) becomes a trace. In *bitmask-bank mode* the source is the name of a bank the standard RPvds macros publish — a `~BMid-<bank>` parameter plus one `~BM-<bank>#<bit>^<label>` per bit — and the bank is read **once per tick** and decoded into one trace per labelled bit, which is what makes a dense digital display affordable during a run. Right-click → **Set Plot to Trial-Locked** anchors the window on the last trial onset instead of scrolling freely.
+
+**Reads are batched per interface, not issued per trace.** `hw.Parameter.get.Value` costs an `isprop` probe plus an `IsConnected` probe before the value, and on `hw.TDT_RPcox` that connection probe is itself a `GetStatus` COM call per module — so an N-trace plot paid 2N round trips a tick where N+1 would do. Every backend except `hw.Software` and `hw.VlcRecorder` takes a whole `hw.Parameter` array in one `get_parameter`, so the traces are grouped by owning interface and read one call each. A backend that refuses the array is demoted to per-parameter polling **once**, rather than failing a call every tick.
+
+**Which traces, in what order, and how they look are settable both ways.** From code: `setWatched`, `setTraceOrder`, `setTraceColor`, `setTraceWidth`, and the aesthetic properties. From the right-click menu: **Select Traces...**, **Reorder Traces...**, palette, line width, per-trace colour, redraw rate, grid, time window. The menu items call the same public setters, so nothing the operator can do is out of a script's reach.
+
+The arrangement persists per `PreferenceTag`, with two rules that keep a remembered layout from fighting the paradigm that built the plot: the **order and per-trace style are always re-applied**, matched by trace *name*, so a colour follows its signal through a reorder or a protocol edit; the **trace selection is re-applied only when the operator chose it by hand**, because a `source` passed to the constructor is what a paradigm's `build()` asked for and a stale saved list must not silently replace it.
+
+Popping it out is worth more here than elsewhere: the pop-out is a fully independent instance with its own timer, read plan, buffers and preference key, so the usual move — watching a *different* set of traces large on a second monitor — works without disturbing the embedded plot.
+
+```matlab
+obj.Plot = obj.addOnlinePlot(panel, Source={'Lick','StimOn','Reward'});
+obj.Plot.setTraceOrder({'Reward','StimOn','Lick'});   % top of the axes last
+```
+
+> ⚠️ **A generated `build` must name its source.** Left empty, `gui.OnlinePlot` opens a `listdlg` at construction — which is why `addOnlinePlot` returns `[]` and logs instead of blocking a starting session, and why [[Behavior-GUI-Builder]] refuses a sourceless region.
+
+Reference: [gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_OnlinePlot.md)
 
 <br>
 
@@ -644,7 +681,6 @@ Present and usable, but without a place in the gallery above:
 
 | Component | Note |
 |---|---|
-| `gui.OnlinePlot` | Real-time multi-trace plot of parameters or an RPvds bitmask bank. TDT-oriented by convention rather than by API — the parameters it looks for are the ones the standard RPvds macros publish — so it is placeable from [[Behavior-GUI-Builder]] but must be given an explicit source |
 | `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
 | `gui.ParameterTracker` | The debugger's companion window, opened from it with **Track Selected** (`Ctrl+T`): scalar parameters plotted against time, one colour each. It *does* poll — its own timer, an operator-set rate (0.1–20 Hz), and a Pause button — which is why it is a separate window rather than part of the debugger. See [[Running-a-Session]] |
 | `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |

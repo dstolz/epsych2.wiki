@@ -80,9 +80,9 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| `stimbridge.InterfaceAdapter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bstimbridge/InterfaceAdapter.m) | Concrete calibration adapter wrapping an hw.Interface instance. |
-| `stimbridge.LogBridge` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bstimbridge/LogBridge.m) | Routes stimgen's log messages into the EPsych session log. |
-| `stimbridge.RuntimeHost` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bstimbridge/RuntimeHost.m) | EPsych implementation of the stimgen.HardwareHost contract. |
+| [[stimbridge.InterfaceAdapter\|stimbridge.InterfaceAdapter-Class-Reference]] | Concrete calibration adapter wrapping an hw.Interface instance. |
+| [[stimbridge.LogBridge\|stimbridge.LogBridge-Class-Reference]] | Routes stimgen's log messages into the EPsych session log. |
+| [[stimbridge.RuntimeHost\|stimbridge.RuntimeHost-Class-Reference]] | EPsych implementation of the stimgen.HardwareHost contract. |
 
 ### GUI components — `gui`
 
@@ -131,69 +131,69 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| `psychophysics.BestPEST` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40BestPEST/BestPEST.m) | Maximum likelihood threshold estimation using the Best PEST procedure. |
-| `psychophysics.Detection` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m) | Class for analyzing psychophysical detection task data |
-| `psychophysics.Metrics` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Metrics.m) | Stateless signal-detection arithmetic, shared by every analysis class. |
-| `psychophysics.MLP` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40MLP/MLP.m) | Three-parameter Bayesian maximum-likelihood procedure for estimating |
-| `psychophysics.NAFC` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40NAFC/NAFC.m) | N-alternative forced choice analysis with customizable plotting. |
-| `psychophysics.Psych` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Psych.m) | Abstract base class for psychophysics analyses in online and offline modes. |
-| `psychophysics.SessionMetrics` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40SessionMetrics/SessionMetrics.m) | Session-level behavioral summary over a configurable window of trials. |
-| `psychophysics.Staircase` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Staircase/Staircase.m) | Track adaptive reversals and compute staircase thresholds. |
-| `psychophysics.TrialWindow` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/TrialWindow.m) | Immutable description of which trials an analysis should use. |
+| [[psychophysics.BestPEST\|psychophysics.BestPEST-Class-Reference]] | Maximum likelihood threshold estimation using the Best PEST procedure. |
+| [[psychophysics.Detection\|psychophysics.Detection-Class-Reference]] | Class for analyzing psychophysical detection task data |
+| [[psychophysics.Metrics\|psychophysics.Metrics-Class-Reference]] | Stateless signal-detection arithmetic, shared by every analysis class. |
+| [[psychophysics.MLP\|psychophysics.MLP-Class-Reference]] | Three-parameter Bayesian maximum-likelihood procedure for estimating |
+| [[psychophysics.NAFC\|psychophysics.NAFC-Class-Reference]] | N-alternative forced choice analysis with customizable plotting. |
+| [[psychophysics.Psych\|psychophysics.Psych-Class-Reference]] | Abstract base class for psychophysics analyses in online and offline modes. |
+| [[psychophysics.SessionMetrics\|psychophysics.SessionMetrics-Class-Reference]] | Session-level behavioral summary over a configurable window of trials. |
+| [[psychophysics.Staircase\|psychophysics.Staircase-Class-Reference]] | Track adaptive reversals and compute staircase thresholds. |
+| [[psychophysics.TrialWindow\|psychophysics.TrialWindow-Class-Reference]] | Immutable description of which trials an analysis should use. |
 
 ### Teensy trial programs — `teensy`
 
 | Class | What it is |
 |---|---|
-| `teensy.Action` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Action.m) | One thing the board does on entering, leaving or transitioning out of a state. |
-| `teensy.BoardProfile` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/BoardProfile.m) | Pin capability table for a Teensy board. |
-| `teensy.Channel` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Channel.m) | Logical binding between a name used in a trial program and a board pin. |
-| `teensy.Compiler` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/%40Compiler/Compiler.m) | Turn a teensy.Program into the wire program the firmware executes. |
-| `teensy.Condition` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Condition.m) | One node of the boolean expression that guards a transition. |
-| `teensy.Program` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/%40Program/Program.m) | A trial contingency expressed as an explicit state machine. |
-| `teensy.Simulator` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/%40Simulator/Simulator.m) | Execute a teensy.Program in MATLAB, with no board attached. |
-| `teensy.State` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/State.m) | One node of a trial contingency: what happens, and what leads away from it. |
-| `teensy.Templates` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Templates.m) | Ready-made operant paradigms for the Teensy Trial Designer. |
-| `teensy.Transition` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Transition.m) | One guarded edge out of a state. |
-| `teensy.TrialDesigner` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/%40TrialDesigner/TrialDesigner.m) | Design, simulate and upload Teensy trial contingencies. |
-| `teensy.Variable` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bteensy/Variable.m) | Named, per-trial-settable quantity that becomes an hw.Parameter. |
+| [[teensy.Action\|teensy.Action-Class-Reference]] | One thing the board does on entering, leaving or transitioning out of a state. |
+| [[teensy.BoardProfile\|teensy.BoardProfile-Class-Reference]] | Pin capability table for a Teensy board. |
+| [[teensy.Channel\|teensy.Channel-Class-Reference]] | Logical binding between a name used in a trial program and a board pin. |
+| [[teensy.Compiler\|teensy.Compiler-Class-Reference]] | Turn a teensy.Program into the wire program the firmware executes. |
+| [[teensy.Condition\|teensy.Condition-Class-Reference]] | One node of the boolean expression that guards a transition. |
+| [[teensy.Program\|teensy.Program-Class-Reference]] | A trial contingency expressed as an explicit state machine. |
+| [[teensy.Simulator\|teensy.Simulator-Class-Reference]] | Execute a teensy.Program in MATLAB, with no board attached. |
+| [[teensy.State\|teensy.State-Class-Reference]] | One node of a trial contingency: what happens, and what leads away from it. |
+| [[teensy.Templates\|teensy.Templates-Class-Reference]] | Ready-made operant paradigms for the Teensy Trial Designer. |
+| [[teensy.Transition\|teensy.Transition-Class-Reference]] | One guarded edge out of a state. |
+| [[teensy.TrialDesigner\|teensy.TrialDesigner-Class-Reference]] | Design, simulate and upload Teensy trial contingencies. |
+| [[teensy.Variable\|teensy.Variable-Class-Reference]] | Named, per-trial-settable quantity that becomes an hw.Parameter. |
 
 ### Logging — `eplog`
 
 | Class | What it is |
 |---|---|
-| `eplog.Level` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/Level.m) | Named verbosity levels for the EPsych logger. |
-| `eplog.Logger` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%40Logger/Logger.m) | Session-wide log dispatcher. |
-| `eplog.sink.Console` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%2Bsink/Console.m) | Writes log records to the MATLAB command window. |
-| `eplog.sink.FileSink` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%2Bsink/FileSink.m) | Shared lifecycle for sinks that write a daily file. |
-| `eplog.sink.JsonLines` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%2Bsink/JsonLines.m) | Structured daily log, one JSON object per line. |
-| `eplog.sink.Sink` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%2Bsink/Sink.m) | Destination for log records. |
-| `eplog.sink.TextFile` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Beplog/%2Bsink/TextFile.m) | Daily human-readable log file. |
+| [[eplog.Level\|eplog.Level-Class-Reference]] | Named verbosity levels for the EPsych logger. |
+| [[eplog.Logger\|eplog.Logger-Class-Reference]] | Session-wide log dispatcher. |
+| [[eplog.sink.Console\|eplog.sink.Console-Class-Reference]] | Writes log records to the MATLAB command window. |
+| [[eplog.sink.FileSink\|eplog.sink.FileSink-Class-Reference]] | Shared lifecycle for sinks that write a daily file. |
+| [[eplog.sink.JsonLines\|eplog.sink.JsonLines-Class-Reference]] | Structured daily log, one JSON object per line. |
+| [[eplog.sink.Sink\|eplog.sink.Sink-Class-Reference]] | Destination for log records. |
+| [[eplog.sink.TextFile\|eplog.sink.TextFile-Class-Reference]] | Daily human-readable log file. |
 
 ### Peripherals and media — `peripherals, util`
 
 | Class | What it is |
 |---|---|
-| `peripherals.NanoMotorControl` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bperipherals/%40NanoMotorControl/NanoMotorControl.m) | Serial interface for the Arduino Nano DM320T stepper controller sketch. |
-| `peripherals.NanoMotorControlGUI` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bperipherals/%40NanoMotorControlGUI/NanoMotorControlGUI.m) | NANAMOTORCONTROLGUI GUI front-end for NanoMotorControl. |
-| `peripherals.PumpCom` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Bperipherals/%40PumpCom/PumpCom.m) | Serial interface for a syringe pump used during reward delivery. |
-| `util.ProgressEventData` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Butil/ProgressEventData.m) | Event data for util.VideoConverter's Progress event (and the |
-| `util.VideoConverter` — [source](https://github.com/dstolz/epsych2/blob/master/obj/%2Butil/%40VideoConverter/VideoConverter.m) | Batch video format conversion using ffmpeg as tracked child processes. |
+| [[peripherals.NanoMotorControl\|peripherals.NanoMotorControl-Class-Reference]] | Serial interface for the Arduino Nano DM320T stepper controller sketch. |
+| [[peripherals.NanoMotorControlGUI\|peripherals.NanoMotorControlGUI-Class-Reference]] | NANAMOTORCONTROLGUI GUI front-end for NanoMotorControl. |
+| [[peripherals.PumpCom\|peripherals.PumpCom-Class-Reference]] | Serial interface for a syringe pump used during reward delivery. |
+| [[util.ProgressEventData\|util.ProgressEventData-Class-Reference]] | Event data for util.VideoConverter's Progress event (and the |
+| [[util.VideoConverter\|util.VideoConverter-Class-Reference]] | Batch video format conversion using ffmpeg as tracked child processes. |
 
 ### Paradigms and runtime shells — `paradigms/, runtime/`
 
 | Class | What it is |
 |---|---|
-| `cl_AppetitiveDetection_BehaviorGUI` — [source](https://github.com/dstolz/epsych2/blob/master/paradigms/BehaviorGUIs/%40cl_AppetitiveDetection_BehaviorGUI/cl_AppetitiveDetection_BehaviorGUI.m) | Appetitive detection task control GUI. |
-| `cl_AppetitiveStimDetect` — [source](https://github.com/dstolz/epsych2/blob/master/paradigms/TrialSelectors/%40cl_AppetitiveStimDetect/cl_AppetitiveStimDetect.m) | Trial selector for the appetitive stimulus-detection task. |
-| `ep_GenericGUI` — [source](https://github.com/dstolz/epsych2/blob/master/runtime/guis/%40ep_GenericGUI/ep_GenericGUI.m) | Generic Behavior Behavior GUI for EPsych experiments. |
+| [[cl_AppetitiveDetection_BehaviorGUI\|cl_AppetitiveDetection_BehaviorGUI-Class-Reference]] | Appetitive detection task control GUI. |
+| [[cl_AppetitiveStimDetect\|cl_AppetitiveStimDetect-Class-Reference]] | Trial selector for the appetitive stimulus-detection task. |
+| [[ep_GenericGUI\|ep_GenericGUI-Class-Reference]] | Generic Behavior Behavior GUI for EPsych experiments. |
 
 ### Toolbox level — `top level`
 
 | Class | What it is |
 |---|---|
-| `EPsychInfo` — [source](https://github.com/dstolz/epsych2/blob/master/helpers/%40EPsychInfo/EPsychInfo.m) | EPsych repository and release metadata helper. |
-| `PRGMSTATE` — [source](https://github.com/dstolz/epsych2/blob/master/obj/PRGMSTATE.m) | Program state enumeration for epsych.RunExpt |
+| [[EPsychInfo\|EPsychInfo-Class-Reference]] | EPsych repository and release metadata helper. |
+| [[PRGMSTATE\|PRGMSTATE-Class-Reference]] | Program state enumeration for epsych.RunExpt |
 <!-- END CLASS INDEX -->
 
 ## See also
