@@ -141,13 +141,13 @@ obj.TrialCount(nextTrialID) = obj.TrialCount(nextTrialID) + 1;
 
 The trials table categorizes rows with a `TrialType` write parameter: `0` = stimulus, `1` = catch, `2` = reminder. The selector always returns the *first* matching row for a category and instead varies the stimulus by editing the table.
 
-- **`initialize`** builds named lookups from `TRIALS.parameters`: `obj.P` (parameter handles) and `obj.T` (trial-table columns). Required protocol parameters: `TrialType`, `Depth`, `ReminderTrials`, `StepOnHit`, `StepOnMiss`, `P_Catch`, `RepeatDelayOnAbort`, `StimDelay` (optional: `StepDirectionOnHit`/`StepDirectionOnMiss` to invert staircase direction).
+- **`initialize`** builds named lookups from `TRIALS.parameters`: `obj.P` (parameter handles) and `obj.T` (trial-table columns). Required protocol parameters: `TrialType`, `Depth`, `ReminderTrials`, `Depth_StepOnHit`, `Depth_StepOnMiss`, `P_Catch`, `RepeatDelayOnAbort`, `StimDelay`.
 - **`selectNext`** — the closed loop:
   1. First trial → first stimulus row.
   2. `ReminderTrials == 1` → reminder row.
   3. Decode the response history with `epsych.BitMask.decode([TRIALS.DATA.RespCode])`.
-  4. On **Hit**: step `Depth` down by `StepOnHit` (weaker). On **Miss**: step up by `StepOnMiss` (stronger). On Abort / CorrectReject / FalseAlarm: hold the depth — a pending step therefore survives intervening catch trials.
-  5. Only on Hit/Miss: clamp to `Depth.Min`/`Depth.Max`, then write the new depth into every stimulus row of the **live** trials table through the `runtime_` handle stored by `setRuntime`, so the dispatcher sends the value to hardware on the next stimulus trial.
+  4. On **Hit**: `Depth = lastDepth + Depth_StepOnHit`. On **Miss**: `+ Depth_StepOnMiss`. Both steps are **signed** — negative on Hit is what makes the stimulus weaker — and `lastDepth` is read from `[TRIALS.DATA.Depth]`, the depth as *recorded*. On Abort / CorrectReject / FalseAlarm: hold the depth, so a pending step survives intervening catch trials.
+  5. Only on Hit/Miss: write the new depth into every stimulus row of the **live** trials table through the `runtime_` handle stored by `setRuntime`, so the dispatcher sends the value to hardware on the next stimulus trial. **The selector applies no clamp** — `hw.Parameter` enforces `Depth.Min`/`Depth.Max` at dispatch, and because step 4 reads back the recorded (clamped) depth, the staircase cannot drift past a bound.
   6. Schedule a catch row with probability `P_Catch` (suppressed after an abort or a catch trial; forced after ten consecutive stimulus trials); otherwise return the stimulus row.
 - **Abort handling**: with `RepeatDelayOnAbort` enabled, `StimDelay` randomization is temporarily suspended so the identical delay repeats; after three consecutive aborts it is restored (private helper `restore_stimdelay_randomization_`).
 - **`onRecompile`** is currently a no-op.

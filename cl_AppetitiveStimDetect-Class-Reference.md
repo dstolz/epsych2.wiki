@@ -138,7 +138,7 @@ The compiled trials table must carry a `TrialType` write parameter with at least
 
 | Parameter | Effect when present |
 |---|---|
-| `StepDirectionOnHit`, `StepDirectionOnMiss` | Sign of the depth step (`-1` down, `+1` up); resolved by the private `stepSign_`, which falls back to `-1` on Hit and `+1` on Miss when the protocol declares neither |
+| `StepDirectionOnHit`, `StepDirectionOnMiss` | **No effect.** `stepSign_` would resolve them to `-1`/`+1`, but nothing in the selection path calls it — the staircase adds `Depth_StepOnHit`/`OnMiss` directly, so the step carries its own sign |
 | `StimDelayList` | Its `Min`/`Max` are the ends of the block-randomized delay list. **Declaring it is what switches the delay** from `StimDelay.isRandom` to a balanced [[epsych.BlockSequence|epsych.BlockSequence-Class-Reference]] |
 | `StimDelayStep` | Spacing between list values, in ms. Created by the selector when absent |
 | `StimDelayJitter` | ±ms added to each delivered delay |
@@ -224,7 +224,7 @@ Each of these is static and runtime-free so it can be exercised headlessly — a
 | `stimDelayBlockActive_` | Whether the sequence owns `StimDelay` right now |
 | `restore_stimdelay_randomization_` | Restore a suspended `isRandom` — **a no-op under the block sequence** |
 | `warnStimDelayBounds_` | Announce a list that `StimDelay`'s own `Min`/`Max` would clip |
-| `stepSign_` | Resolve an optional `StepDirectionOnHit`/`OnMiss` to ±1 |
+| `stepSign_` | Resolve an optional `StepDirectionOnHit`/`OnMiss` to ±1. **Dead code** — no caller in the selection path |
 
 ## Internal state worth knowing about
 
