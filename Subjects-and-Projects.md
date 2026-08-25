@@ -94,16 +94,20 @@ The path is checked when you choose it, not at the first save, so an unusable on
 2. Tick the animals running today.
 3. Press **Add Checked to Session**.
 
-Each ticked animal gets the lowest free box and the protocol it last ran, and the project's behavior GUI is applied to the session — so a four-box session is two clicks rather than four dialogs and four file browsers. Type a number in the **Box** column to override an assignment; leave it blank for "the lowest free one".
+Each ticked animal gets the lowest free box and the protocol it last ran, and the settings its membership carries — behavior GUI, saving function, data path, recording roots — are applied to the session, so a four-box session is two clicks rather than four dialogs and four file browsers. Type a number in the **Box** column to override an assignment; leave it blank for "the lowest free one".
+
+**What you tick becomes the session's whole subject list.** Anyone already in the session window's table is removed as the batch lands, because ticking here is the answer to "who is running today" and an animal left over from the last commit would sit in a box dispatching trials. Re-ticking an animal that is already in the session is normal rather than a duplicate: it keeps its place, and its box if you left the Box cell alone. The names that were displaced are listed in the commit report.
 
 The batch is validated before the session is touched at all, because a half-populated session is worse than none:
 
 | What happens | When |
 |---|---|
-| **The whole batch aborts**, nothing is committed | a named protocol is missing or fails to load; more than 16 boxes would be needed; a session is running; no session window is open |
-| **That row is skipped**, the rest go in | the animal is already in the session, its typed box is taken, or no protocol can be resolved for it at all |
+| **The whole batch aborts**, nothing is committed | a named protocol is missing or fails to load; more than 16 boxes would be needed; a session is running; no session window is open; the ticked animals' memberships disagree about a session setting |
+| **That row is skipped**, the rest go in | its typed box is taken, or no protocol can be resolved for it at all |
 
 The distinction is intent: an animal with *no* protocol simply is not ready, while a protocol that was named and cannot be loaded means your intent cannot be honoured.
+
+That last abort follows from a session having one saving function and one behavior GUI: two animals whose memberships answer either of those differently cannot run together, so the batch is refused with the field named and who carries which value. The **Settings** column shows the divergence before you click — `template` for a row still on its project's defaults, `edited` for one that has diverged — and the two fixes it names are **Subject → Session Settings...** for the one animal and **Project → Re-apply Project Template to Checked** for the rest.
 
 > 🔑 **Committing is all-or-nothing on the failures that matter.** A missing or unloadable protocol, more than 16 boxes, or a running session aborts the whole batch and touches the session not at all — a half-populated session is worse than none. Rows that are merely not ready are skipped individually, and the window stays open so you can read why.
 
@@ -181,7 +185,7 @@ A hold ends the moment anything else is recorded — updating the protocol, chan
 | **Links** | The study's addresses: notebook, sheet, NAS folder |
 | **Archived** | Hides the project from the list without touching anything |
 
-**Session Defaults** holds everything the project applies to the session when its subjects are committed:
+**Session Defaults** holds what the study does to a session:
 
 | Field | What it does |
 |---|---|
@@ -196,6 +200,10 @@ A hold ends the moment anything else is recorded — updating the protocol, chan
 
 Whatever is set shows in the read-only summary under the project list, so you can see what a commit will apply without opening the dialog.
 
+That tab is a **template** rather than a live setting. Each field is stamped onto a subject's *membership* the moment it joins the project, and it is the membership — not the project — that is read when the animal is committed, which is why picking a subject picks everything needed to run it. Editing the template afterwards therefore reaches nobody on its own: **Project → Re-apply Project Template to Checked** is the deliberate push onto existing members, and **Subject → Session Settings...** is how one animal diverges from it.
+
+The trial loop's four PsychTimer callbacks — `TimerStartFcn`, `TimerRunTimeFcn`, `TimerStopFcn`, `TimerErrorFcn` — ride the membership with everything above and are still applied to the session when a subject is committed, but **neither dialog offers them**. They name the trial loop itself, which is part of a paradigm's code rather than something an operator chooses, so a project or membership written here leaves all four empty and the session runs the built-in `ep_TimerFcn_*` loop. A lab running its own loop sets them on the roster record from a script (see [[Subject-Roster-Internals]]); the summary card then reads `custom timer functions`, which is the only place a hand-set loop shows.
+
 ### Why these are on the project and not on the rig
 
 Each of these is a decision a *paradigm* makes, and a paradigm is what a project is. Put them on the rig instead and a workstation alternating between two studies has to be re-pointed by hand between sessions — and when nobody does, it quietly runs the second study with the first one's saving function, timer period, and recording roots. The session follows the animals it is running.
@@ -204,7 +212,7 @@ Each of these is a decision a *paradigm* makes, and a paradigm is what a project
 
 Two rules hold across every field on the tab. **Empty means inherit** — a project that does not name something leaves the session's own value alone. And **nothing is written back to the rig's preferences**: the next session without a project gets the machine's own values back.
 
-> 🔑 **Two rules govern every Session Defaults field: empty means inherit, and nothing is written back to the rig.** A project applies its settings at commit and leaves the workstation's own preferences untouched — so the session follows the animals it is running, and the next session without a project gets the machine's values back.
+> 🔑 **Two rules govern every Session Defaults field: empty means inherit, and nothing is written back to the rig.** The settings ride the committed animals into the session and leave the workstation's own preferences untouched — so the session follows the animals it is running, and the next session without them gets the machine's values back.
 
 ### Nothing on that tab opens blank
 

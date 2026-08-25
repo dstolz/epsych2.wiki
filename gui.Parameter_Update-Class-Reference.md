@@ -18,15 +18,18 @@ classDiagram
         +color_nothingToUpdate
         +color_updateImmediately
         +color_resetChanges
+        +commitPending()
         +commit_changes(src, event)
         +reset_changes(src, event)
         +value_changed(src, event)
+        +modifiers_changed(mods)
         +key_press(src, event)
         +key_release(src, event)
         -RUNTIME
         -updateImmediately
         -resetPending
         -hl_values
+        -hl_modifiers
     }
 
     class Parameter_Control {
@@ -34,58 +37,122 @@ classDiagram
         +autoCommit
     }
 
+    class KeyBindings {
+        +ModifiersChanged
+        +getOrCreate(fig)$
+    }
+
+    class SessionNotes {
+        +log(RUNTIME, text, varargin)$
+    }
+
     class BehaviorGUI {
-        +addUpdateButton(parent)
+        +addUpdateButton(parent, KeyBinding)
     }
 
     Parameter_Update --> Parameter_Control : watchedHandles, listens to ValueUpdated
+    Parameter_Update --> KeyBindings : listens to ModifiersChanged
+    Parameter_Update ..> SessionNotes : records each commit
     BehaviorGUI ..> Parameter_Update : addUpdateButton
 
-    note for Parameter_Update "Handle class owning one uibutton. Its label, colour and enabled state are all derived from whether any watched control has an uncommitted edit."
+    note for Parameter_Update "Handle class owning one uibutton. Its label, colour and enabled state are all derived from whether any watched control has an uncommitted edit. It installs no figure key callback of its own."
 ```
 
-All three classes are in the `gui` package; the diagram drops the prefix.
+`Parameter_Update`, `Parameter_Control`, `KeyBindings` and `BehaviorGUI` are in the `gui` package; `SessionNotes` is `epsych.SessionNotes`. The diagram drops the prefixes.
 
 ## Properties
 
 | Property | Attributes | Role |
 |---|---|---|
-| `Button`, `Figure` | `SetAccess = immutable` | The `uibutton` and the figure whose key events it watches |
+| `Button`, `Figure` | `SetAccess = immutable` | The `uibutton` and the figure it lives on |
 | `watchedHandles` | public | The `gui.Parameter_Control` handles to watch. **Its setter wires the listeners** |
 | `color_needToUpdate` | | Green — edits are pending |
-| `color_nothingToUpdate` | | Grey — nothing staged |
-| `color_updateImmediately` | | Orange — the modifier is held |
+| `color_nothingToUpdate` | | Grey — nothing staged; seeded from the button's own background at construction |
+| `color_updateImmediately` | | Orange — the `Ctrl+Shift+Alt` chord is held |
 | `color_resetChanges` | | Red — armed to discard |
+| `RUNTIME` | private | The session whose `TRIALS` table a commit writes, and whose `NOTES` a commit records into |
+| `updateImmediately`, `resetPending` | private | What the next click will do, given the modifiers currently held |
+| `hl_values`, `hl_modifiers` | private | The `ValueUpdated` listeners on the watched controls, and the `ModifiersChanged` listener on a `gui.KeyBindings`. Both are deleted in `delete` |
+
+## Construction
+
+```matlab
+u = gui.Parameter_Update(RUNTIME, parent, KeySource = obj.Keys)
+```
+
+`KeySource` is a [[gui.KeyBindings|gui.KeyBindings-Class-Reference]]. The button repaints while modifiers are held, so it has to see them — but a figure has exactly **one** `WindowKeyPressFcn` slot, and this class used to claim it outright. Now it never touches a figure callback: given a `KeySource` it listens to that instance's `ModifiersChanged` event, and given none (a standalone window with no behavior GUI around it) it joins or starts the figure's shared instance through `gui.KeyBindings.getOrCreate`.
 
 ## Methods
 
 | Method | Role |
 |---|---|
-| `commit_changes` | Push every staged edit to the runtime and the trial table |
-| `reset_changes` | **Discard** pending edits — hold `Ctrl` and click |
-| `value_changed` | The `ValueUpdated` listener |
-| `key_press` / `key_release` / `modifiers_changed` | Track the modifier keys that re-arm the button |
+| `commitPending()` | What a **keyboard shortcut** calls. Returns immediately when nothing is pending, matching the button's own disabled state, then defers to `commit_changes` |
+| `commit_changes(src, event)` | Push every staged edit to the trial table, and — in immediate mode or for a software parameter — to `hw.Parameter.Value`. Records each change as a session note |
+| `reset_changes(src, event)` | **Discard** pending edits — hold `Ctrl` and click. Calls each control's `reset_value`; nothing reaches hardware or the trial table |
+| `value_changed(src, event)` | The `ValueUpdated` listener: repaints label, colour and `Enable` |
+| `modifiers_changed(mods)` | Repaint the button to advertise what a click will do given the modifiers held. Guarded with `isempty(obj.watchedHandles)` because the modifier listener is live from construction, before any handles are watched |
+| `key_press` / `key_release` | Legacy adapters onto `modifiers_changed`, kept for a caller wiring key events by hand |
+| `button_pushed(src, event)` | Routes the click to `reset_changes` or `commit_changes` |
+| `set.watchedHandles(h)` | Registering the controls **is** what wires the `ValueUpdated` listeners |
+
+## What a commit writes
+
+`commit_changes` walks the watched controls with a pending edit and splits three ways:
+
+| Case | What happens |
+|---|---|
+| Control bound to a property other than `Value` (`Min`, `Max`, `isRandom`, …) | `setBoundValue` writes that property immediately — host-side state with no trials-table column — and the loop moves on |
+| Immediate mode (`Ctrl+Shift+Alt`), or an `hw.Software` parent | `P.Value = control.Value` right now, **and** the trials-table column if there is one |
+| Otherwise (deferred, the default) | Only the trials-table column, so the value reaches the animal at the next trial boundary |
+
+A deferred edit to a parameter with **no** trials-table column reaches nothing: that is reported to the operator at level 0 rather than silently staged.
+
+`RUNTIME.TRIALS.writeParamIdx` maps `P.validName` to the column, and is built at start-up by [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m). The implementation still notes *CURRENTLY ONLY WORKS FOR SINGLE SUBJECT* — a multi-box rig needs one updater per subject.
+
+## Session notes
+
+Every commit is recorded into `RUNTIME.NOTES` through `epsych.SessionNotes.log`, so the change is in every subject's data file whether or not the GUI shows a `gui.Notes` component:
+
+| Path | Entry |
+|---|---|
+| Immediate write | `Updated StimDelay: 1000 -> 1500` |
+| Bound property other than `Value` | `Updated Depth.Min: 5 -> 10` |
+| Deferred commit | `Staged StimDelay = 1500 for the next trial` |
+
+Three rules, and each is a decision:
+
+- **Nothing is read back from the device to build a note.** `hw.Parameter.get.Value` is a round trip that rethrows whatever the backend throws, so a read this method was not already making could fail the write that had already landed. The immediate path reuses the `P.ValueStr` reads it was making either side of the write; the deferred path names the value **requested**, formatted from the control.
+- **A staged note is held back until the trial table is written.** The notes are collected in a local cell and committed only after `R.TRIALS.trials = T` lands, because a throw part way through the loop abandons the write-back and a note already committed would assert a staging that never happened. A parameter with no column gets no staged note at all.
+- **A commit that changed nothing records nothing.** The immediate and bound-property paths both gate on `~isequal` of the before and after strings.
 
 ## Defaults that are decisions
 
 - **The button is the only thing that commits.** Controls stage by default, so an operator typing a number is not writing it to hardware keystroke by keystroke — the edit reaches the animal when they say so.
-- **Discard is `Ctrl`-click, not a second button.** Discarding is rare and destructive, so it shares the button that is already under the cursor and announces itself by turning red before the click lands.
+- **Discard is `Ctrl`-click, not a second button.** Discarding is rare and destructive, so it shares the button that is already under the cursor and announces itself by turning red before the click lands. The `Ctrl+Shift+Alt` chord wins, so a partially released chord that leaves only `Ctrl` held falls through to reset.
 - **The colour is the state.** Green means there is something to commit; grey means there is not. An operator can tell from across the room whether an edit is still pending.
 - **`watchedHandles` is populated automatically after `build`** by `gui.BehaviorGUI` — every registered non-trigger, non-`autoCommit` control. A GUI does not list them by hand, so a control added later cannot be forgotten.
+- **The shortcut is inert when the button is.** `commitPending` exists precisely so a stray `Ctrl+Enter` cannot rewrite the trial table and log a commit that changed nothing.
+- **No figure callback is claimed.** Two components each claiming and chaining the one key slot could chain each other and recurse per keystroke; the shared `gui.KeyBindings` is the fix.
 
 ## Usage
 
 ```matlab
-u = gui.Parameter_Update(RUNTIME, parent);
+u = gui.Parameter_Update(RUNTIME, parent);   % standalone: joins the figure's KeyBindings
 u.watchedHandles = [c1 c2 c3];
 ```
 
-From a behavior GUI, one line: `obj.addUpdateButton(col)` — and the watched list fills itself in.
+From a behavior GUI, one line — and the watched list fills itself in, with `Ctrl+Enter` bound to `commitPending`:
+
+```matlab
+obj.addUpdateButton(col);                    % KeyBinding='none' drops the chord
+```
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] — what it commits
-- [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — fills `watchedHandles`
+- [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] — where the modifiers come from
+- [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — fills `watchedHandles`, binds `Ctrl+Enter`
+- [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — where each commit is recorded
 - [[Parameter-Files-and-Phases]] · [[Behavior-GUI-Components]]
 - Repo doc: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md)

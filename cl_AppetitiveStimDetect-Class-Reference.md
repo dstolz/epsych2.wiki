@@ -12,6 +12,7 @@ This page is the class card. For the selector contract, read [[Trial-Selectors]]
 - [Lifecycle](#lifecycle)
 - [Configuration and parameters](#configuration-and-parameters)
 - [Selection logic](#selection-logic)
+  - [The depth staircase](#the-depth-staircase)
 - [The block-randomized stimulus delay](#the-block-randomized-stimulus-delay)
 - [Methods](#methods)
 - [Internal state worth knowing about](#internal-state-worth-knowing-about)
@@ -161,6 +162,17 @@ Declaring them in the protocol yourself is preferable, since they then persist a
 7. **Last**, apply the reminder override if one is pending.
 8. Write the selected row's stimulus delay.
 
+### The depth staircase
+
+The step is a plain **signed add**: `nextStim = lastStim + Depth_StepOnHit.Value` (or `Depth_StepOnMiss.Value`).
+
+**There is no step-direction parameter.** The direction *is* the sign of the step value — a negative `Depth_StepOnHit` is what steps down to a weaker stimulus, and inverting the staircase means negating the step. `StepDirectionOnHit`/`StepDirectionOnMiss` were never read; the private helper that would have resolved them (`stepSign_`) was removed as dead code, and a protocol still declaring them can drop them.
+
+Two consequences of *where* the arithmetic happens:
+
+- The selector writes the stepped value **unclamped**. `Depth.Min`/`Depth.Max` are enforced by `hw.Parameter` one step later, at dispatch — the staircase is bounded in effect, not in the arithmetic.
+- Each step nevertheless starts from `[TRIALS.DATA.Depth]`, the depth **as recorded for the last stimulus trial**, which is the clamped value that was actually dispatched. So a single pending table entry can sit outside the bounds, but the excess is discarded rather than accumulated — the staircase cannot run away past a bound.
+
 ### The catch-trial hazard
 
 A flat catch probability produces geometric waiting times, so the false-alarm rate ends up estimated from an unevenly spaced sample. Instead:
@@ -238,6 +250,7 @@ These are private, and three of them explain behavior that is otherwise inexplic
 
 ## Defaults that are decisions
 
+- **The staircase direction is the sign of the step, not a parameter.** One number per outcome is the whole configuration; a separate direction parameter would let a protocol state a direction that contradicts its own step value, and the helper that once resolved one was deleted rather than kept as an unread option.
 - **The step lives on its own parameter, and it has to.** `hw.Parameter` clamps `Value` into `[Min Max]` on every assignment, and `gui.Parameter_Control` limits the edit field to the same range — so a 250 ms step stored on a `StimDelayList` whose `Min` is 1000 silently becomes 1000, both when written and when typed. `StimDelayStep` is a parameter whose `Min`/`Max` really are bounds on its value, created by the selector and seeded from `StimDelayList`'s own value so a protocol that only defines the list still works.
 - **`StimDelay.isRandom` is held false for the whole session** while block randomization is on, and re-asserted on every selection pass rather than once at setup — a phase load can turn it back on halfway through a session. `randomize_value` runs inside `set.Value`, so an `isRandom` left true overwrites the balanced value at dispatch. The two mechanisms are alternatives, not layers, which is why the GUI's **Randomize Stimulus Delay** checkbox binds to `StimDelayBlockEnabled` here rather than to `isRandom`.
 - **Repeat-on-abort is a held index, not a stashed value.** Because the caller owns the index, repeating a delay means simply not advancing it: the next trial reads the same position and gets the identical value, jitter included. Nothing is stashed and no randomization is suspended. The third consecutive abort releases the hold, as it always did.

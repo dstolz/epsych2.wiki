@@ -13,6 +13,7 @@ This page shows a lab member how to build a custom behavior GUI for their task: 
 - [Attaching the GUI to a session](#attaching-the-gui-to-a-session)
   - [If your code predates the rename](#if-your-code-predates-the-rename)
 - [Component helpers](#component-helpers)
+- [Keyboard shortcuts](#keyboard-shortcuts)
 - [Event hooks](#event-hooks)
 - [What the base class does for you](#what-the-base-class-does-for-you)
 - [A worked subclass](#a-worked-subclass)
@@ -119,11 +120,12 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `addControl(parent, param, ...)` | A `gui.Parameter_Control` widget bound to a parameter (by handle or by name; `~`/`!` trigger prefixes tolerated). Options include `Type` (default `'auto'`), `Text`, `autoCommit`, `BoundProperty`, and validation hooks. Unresolved names return `[]` quietly. See [[Parameter-Files-and-Phases]]. |
 | `addButton(parent, param, ...)` | An auto-committing button. `~`-prefixed parameters become toggles, others momentary push buttons that fire `Parameter.Trigger`. |
 | `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. |
-| `addUpdateButton(parent)` | A `gui.Parameter_Update` commit button. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
+| `addUpdateButton(parent, KeyBinding=)` | A `gui.Parameter_Update` commit button, bound to **`Ctrl+Enter`** by default. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
 | `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
 | `addHistory(parent, ...)` | A `gui.History` per-trial outcome table over `obj.Psych`. Returns `[]` when there is no analysis object. See [[Training-and-Online-Analysis]]. |
 | `addScatter(parent, XParameter=, YParameter=, ColorParameter=, ...)` | A `gui.ParameterScatter` over any two recorded trial parameters. Driven by the runtime rather than an analysis object, so it works in a paradigm with none. |
 | `addOnlinePlot(parent, Source=, BoxID=, TimeWindow=, ...)` | A `gui.OnlinePlot` of live hardware activity — one trace per parameter, or per labelled bit of an RPvds bitmask bank. Makes a **classic** axes inside `parent`. `Source` is required in practice: left empty the helper returns `[]` and logs, rather than opening a list dialog in front of a starting session. |
+| `addBufferPlot(parent, Buffers=, SampleRate=, Layout=, NumTrialsShown=)` | A `gui.BufferPlot` of what is *inside* one or more buffer parameters, redrawn once per completed trial. It takes each buffer out of the trial record the runtime already read, so it costs the device nothing. Unlike `addOnlinePlot` it has nothing to refuse — an empty `Buffers` auto-selects the session's `Buffer` parameters. `SampleRate="auto"` takes the rate from the owning `hw.Module`, turning the x axis from samples into time. |
 | `addPsychPlot(parent)` | A `gui.PsychPlot` psychometric curve over `obj.Psych`. It needs a **classic** axes, so pass a panel or grid cell and the helper makes one inside it. |
 | `addStaircasePlot(parent)` | Plots `obj.Psych`'s staircase track, reversals and threshold into a new `uiaxes` and returns the axes. A `psychophysics.Staircase` draws itself, so there is no component to register. |
 | `addSessionClock(parent, ...)` | A `gui.SessionClock`, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. |
@@ -131,11 +133,12 @@ All helpers register what they create, guaranteeing teardown when the GUI closes
 | `addModeIndicator(parent, FontSize=)` | A `gui.ModeIndicator` lamp showing the session's run mode. |
 | `addSessionGate(parent, Text=, ...)` | A `gui.SessionGate` **Begin Experiment** button, for a rig that must not dispatch until the animal is placed. Pair it with `waitForSessionGate()` in your constructor — see below. |
 | `waitForSessionGate(timeout)` | Holds the session until the gate opens; returns whether it did. Call it from the **subclass constructor**, never from `build`. Returns `true` immediately with no gate, and in `ReviewMode`. |
+| `addRegenerateTrial(parent, ...)` | A `gui.RegenerateTrial` button that re-dispatches the trial the rig is holding, so randomized parameters redraw and committed edits reach the hardware without waiting for the next trial. **Dead until Ctrl+Alt+Shift are all held** — and it **interrupts the trial in progress without asking**, so read its entry in [[Behavior GUI Components|Behavior-GUI-Components]] first and keep it clear of the trigger buttons a mis-click can reach. |
 | `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
 | `addComponentToolbar(fig, Style=, Exclude=, AutoDiscover=)` | A `gui.ComponentToolbar` across the top of the figure: one tool per display, opening it in a window of its own. Call it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
-| `addNotes(parent, TimeStamp=, Subject=, Editable=, ...)` | A `gui.Notes` pad: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. The log fills whatever row the layout gives it. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
+| `addNotes(parent, TimeStamp=, Subject=, Editable=, KeyBinding=, ...)` | A `gui.Notes` pad, bound to **`Ctrl+Shift+N`** by default: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. The log fills whatever row the layout gives it. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
 | `addNotesButton(parent, Text=, ...)` | The same notes as a single button, for a GUI with no room for a log. It opens them in a window of its own, over the same store. |
-| `addScreenCapture(parent, Text=, Target=)` | A `gui.ScreenCapture` camera button. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
+| `addScreenCapture(parent, Text=, Target=, KeyBinding=)` | A `gui.ScreenCapture` camera button, bound to **`Ctrl+Shift+C`** by default. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
 | `addPopOutButton(parent, component, Text=)` | A button that opens one `gui.PopOut` component in a separate window. A component that is not poppable is skipped with a log message rather than an error. |
 | `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
 | `defer(fcn)` | Queues a closure until the first `NewTrial`, when trial data and late-bound parameters exist. |
@@ -145,6 +148,30 @@ By default, edits made in `addControl` widgets are *staged* (highlighted, not ap
 > ⚠️ **Anything you build outside the helpers must go through `register`.** The helpers register what they create; a component you construct yourself does not, and deleting the figure removes only its graphics — the listener or timer behind it leaks. `register(comp)` is what guarantees teardown, and it is why a subclass needs no destructor.
 
 Beyond these helpers there is a whole shelf of components you construct directly and hand to `register` — history tables, performance summaries, scatter plots, clocks, phase selectors. [[Behavior GUI Components|Behavior-GUI-Components]] shows each one on its own, with what it is for and how it is wired.
+
+## Keyboard shortcuts
+
+A figure has exactly **one** `WindowKeyPressFcn` slot, so a GUI whose components each claimed it silently lost whichever binding got there first. The base class owns that slot through `obj.Keys` — a [[gui.KeyBindings|gui.KeyBindings-Class-Reference]] built *before* `build` and re-claimed *after* it — and hands out bindings instead:
+
+```matlab
+function build(obj, fig)
+    obj.Keys.bind('leftarrow',  @() obj.respondSide(0), ...
+        Description='Respond LEFT',  Group='Subject response');
+    obj.Keys.bind('rightarrow', @() obj.respondSide(1), ...
+        Description='Respond RIGHT', Group='Subject response');
+    obj.addUpdateButton(col);      % Ctrl+Enter — and the arrow keys still work
+end
+```
+
+That last line is the point: binding a key and *then* calling a helper used to leave the key dead. Bind in any order now.
+
+- A chord is the **whole** modifier set — `ctrl+shift+r` does not fire `ctrl+r` — and spelling is normalized, so `Ctrl+Shift+R` and `shift+ctrl+r` are one binding.
+- A **duplicate chord errors** rather than warning. Bindings live in code, so a collision is a paradigm bug, and failing on the first run beats leaving one command quietly dead; `Replace=true` is the deliberate override.
+- `Owner=` ties a binding to a component so it dies with it. `EnableInReview=true` opts a read-only command into an [[epsych.ReviewSession|epsych.ReviewSession-Class-Reference]], where dispatch is otherwise suppressed.
+- **`Ctrl+Shift+?` or `F1` lists everything bound** — the only place an operator can see it, since nothing is persisted and there is no rebinding UI.
+- `addSessionGate`, `addSyringePump` and `addRegenerateTrial` deliberately ship **no** chord: they start a session dispatching trials, move a syringe, or interrupt the trial in progress.
+
+> ⚠️ **A shortcut that seems dead is usually a focused text field.** A uifigure delivers no window key event while an edit field or text area has focus — which is also what stops a chord firing while the operator types a note. Click the background first.
 
 ## Event hooks
 
@@ -167,10 +194,10 @@ Inside hooks, `obj.RUNTIME` is the live runtime and `obj.P` is a struct of all p
 
 ## What the base class does for you
 
-Constructor sequence: single-instance replacement → cache `obj.P` → `createPsych` → create the `uifigure` → `build(fig)` → wire the update button's watched controls from the registry → attach the three event listeners.
+Constructor sequence: single-instance replacement → cache `obj.P` → `createPsych` → create the `uifigure` → construct `obj.Keys` → `build(fig)` → re-claim the figure's key slot → wire the update button's watched controls from the registry → attach the three event listeners.
 
 - **Single instance**: constructing a second GUI with the same `PreferenceTag` (defaults to the class name) saves the old window's position and tears the old instance down first.
-- **Position persistence**: the window position is saved via MATLAB preferences on close and restored next launch; `DefaultPosition` applies only when nothing is saved.
+- **Position persistence**: the window position is saved via MATLAB preferences on close and restored next launch; `DefaultPosition` applies only when nothing is saved. The **maximized state** is remembered too, so a GUI closed maximized reopens maximized — and a maximized window deliberately does *not* overwrite the saved position, because a maximized figure's `Position` reports the screen-filling bounds, so un-maximizing the reopened window restores the last normal size.
 - **Teardown**: closing the figure routes through the base, which deletes the event listeners, every registered component in reverse order, the psych object, then the figure. Deleting a figure alone would only remove graphics — the registry is what prevents leaked listeners and timers. A subclass normally needs **no destructor at all**; if you own resources the registry cannot know about, add one and call `delete@gui.BehaviorGUI(obj)` at the end.
 
 Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, and `Visible` (set `false` to build hidden, useful in tests).
@@ -189,6 +216,7 @@ A second worked subclass, [examples/first_experiment/FirstExperimentBehaviorGUI.
 
 - **Trial history table**: `obj.addHistory(panel)` — see [[Training-and-Online-Analysis]].
 - **Parameter scatter plot**: `obj.addScatter(panel, XParameter='Trial Number', YParameter='Depth')`.
+- **Buffer contents per trial**: `obj.addBufferPlot(pnl, Buffers="Waveform~1", SampleRate="auto")` — the recorded waveform or lick trace for the trial just finished, taken from the trial record rather than re-read off the device.
 - **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
 - **Psychometric plots**: give `createPsych` a real analysis object, then `obj.addPsychPlot(panel)` or `obj.addStaircasePlot(panel)`.
 - **A Begin Experiment gate**: `obj.addSessionGate(col)` in `build` plus `obj.waitForSessionGate()` in your constructor, when nothing should run until the operator is at the box.

@@ -22,6 +22,7 @@ classDiagram
         +forSubject(subjectIdx)
         +render(TimeStamp, Subject)
         +currentTrial(subjectIdx)
+        +log(RUNTIME, text, varargin)$
         +emptyRecords()$
         +fromSnapshot(snapshot)$
         +formatRecord(rec, stamp)$
@@ -52,16 +53,31 @@ classDiagram
         +append the whole log per commit
     }
 
+    class Parameter_Update {
+        +commit paths
+    }
+
+    class Parameter_Control {
+        +autoCommit edits
+    }
+
+    class PhaseSelector {
+        +load and save
+    }
+
     Runtime "1" o-- "1" SessionNotes : RUNTIME.NOTES
     SessionNotes --> Runtime : back-reference, Transient
     Notes "0..*" --> "1" SessionNotes : views, listens to NotesChanged
     SessionSnapshot ..> SessionNotes : forSubject folds into Info
     SessionNotes ..> TrialJournal : one record named notes
+    Parameter_Update ..> SessionNotes : SessionNotes.log
+    Parameter_Control ..> SessionNotes : SessionNotes.log
+    PhaseSelector ..> SessionNotes : SessionNotes.log
 
     note for SessionNotes "Handle class, one per session. Every commit does two things beyond storing: it rewrites the whole log into each subject's journal, and it fires NotesChanged so every view re-renders."
 ```
 
-`SessionNotes`, `Runtime`, `SessionSnapshot` and `TrialJournal` are in the `epsych` package and `Notes` is `gui.Notes`; the diagram drops the prefixes.
+`SessionNotes`, `Runtime`, `SessionSnapshot` and `TrialJournal` are in the `epsych` package; `Notes`, `Parameter_Update`, `Parameter_Control` and `PhaseSelector` are in `gui`. The diagram drops the prefixes.
 
 ## Properties
 
@@ -85,6 +101,7 @@ The back-reference is what makes `add` a one-argument call: a paradigm callback 
 | `forSubject(subjectIdx)` | The records that belong in one subject's data file: the notes tagged with that subject, **plus** every session-wide (`Subject == 0`) note. With `0`, or no index, every record |
 | `render(TimeStamp=, Subject=)` | The log as a cellstr, one line per note. Once the text has been hand-edited it is returned as it stands — the operator's version *is* the log — and `TimeStamp` then describes only how later notes are stamped |
 | `currentTrial(subjectIdx)` | Completed trials for one subject, or the **furthest along any subject is** for a session-wide note on a multi-box rig. Zero before the first trial completes, and zero with no runtime at all |
+| `log(RUNTIME, text, ...)` | Static. The entry point for **automatic** session-record entries — a parameter commit, a phase load. `RUNTIME` may be an `epsych.Runtime`, a store directly, or a legacy struct carrying a `NOTES` field. With values after `text` it is a printf format string, matching `vprintf`'s format policy. **Never throws**, and records nothing when there is no live store or the runtime is in `ReviewMode` |
 | `emptyRecords()` | Static. The empty struct array with the right fields, so an empty store has the same shape as a full one |
 | `fromSnapshot(snapshot)` | Static. Rebuilds a store from a saved file's `Info`, for `epsych.ReviewSession`. A file that predates notes yields an **empty store rather than an error** |
 | `formatRecord(rec, stamp)` | Static. One record as a stamped line |
@@ -110,6 +127,23 @@ This is the whole synchronisation mechanism: any number of `gui.Notes` views —
 | `"clock"` | `[T042 09:31:07] ear plug slipped` — wall clock |
 | `"none"` | `[T042] ear plug slipped` |
 
+## Automatic session-record entries
+
+The store does not only hold what the operator types. The stock commit paths record what the operator changed through the never-throwing static `epsych.SessionNotes.log`, so those actions are in every data file whether or not the behavior GUI shows a `gui.Notes` component:
+
+| Action | Recorded by | Entry |
+|---|---|---|
+| Update Parameters commit (immediate) | `gui.Parameter_Update` | `Updated StimDelay: 1000 -> 1500` — one per changed parameter |
+| Update Parameters commit (deferred) | `gui.Parameter_Update` | `Staged StimDelay = 1500 for the next trial` |
+| autoCommit control edit | `gui.Parameter_Control` | `Updated Depth.Min: 5 -> 10` — the bound property is named when it is not `Value` |
+| `StimType` selection | `gui.Parameter_Control` | `Updated Stim: stimgen.Tone` |
+| Phase load / save | `gui.PhaseSelector` | `Loaded phase "Stage2"; updated: Depth, P_Catch` · `Saved phase "Stage2"` |
+| Debugger hand-write | `gui.ParameterDebugger` | `Parameter Debugger wrote StimDelay = 1200` |
+
+Deliberately *not* recorded: automatic per-trial writes (a staircase stepping a parameter, the dispatcher re-applying the trial table — the paradigm running, already in the trial record), `addButton` toggles and triggers, and a commit of the value the parameter already held.
+
+**No call site reads the parameter back to build its note.** `hw.Parameter.get.Value` is a device round trip that rethrows whatever the backend throws, so a read the commit was not already making would let the record of a successful write fail the write that had already landed. Every entry is built from values the caller already holds, which means an entry names the value **requested** — what the device holds after clamping, an `Expression`, or `isRandom` is the trial record's job.
+
 ## Defaults that are decisions
 
 - **The trial number, not just a timestamp.** A wall clock has to be reconciled against the session's own start before it means anything; the trial index is already the axis the data is on. The clock is carried in the record regardless, so choosing `"elapsed"` loses nothing.
@@ -118,7 +152,8 @@ This is the whole synchronisation mechanism: any number of `gui.Notes` views —
 - **Hand-edited text wins.** An operator who turns on *Editable* and fixes a line meant the fix. A line whose stamp is gone parses with `Trial = NaN` rather than being dropped, because discarding what someone deliberately typed is the worse failure — and `IsEdited` (`Info.NotesEdited` in the file) is what tells a later reader which version is theirs.
 - **The whole log is rewritten per journal record.** Notes are typed at human rates and run to a few hundred bytes; rewriting them costs nothing next to the certainty of never having to stitch fragments together after a crash. The journal reader resolves records last-wins, so the recovery file always holds the newest complete log.
 - **`fromSnapshot` leaves the store unbound to a runtime.** A review has no journal to write to and no trial count to stamp with; `gui.Notes` refuses new notes in a review anyway.
-- **Nothing throws.** `currentTrial` logs and returns 0 rather than failing, because a note must never be the thing that takes a session down.
+- **Nothing throws.** `currentTrial` logs and returns 0 rather than failing, and the static `log` swallows everything at verbosity 3, because a note must never be the thing that takes a session down — least of all the note recording a write that already landed.
+- **`log` no-ops in a review.** What a review shows is the log the file was saved with; replaying a commit must not append to it.
 
 ## Where the notes end up
 
@@ -135,6 +170,12 @@ RUNTIME.NOTES.add('box 2 lever sticking', Subject=2); % into subject 2's file on
 
 recs  = RUNTIME.NOTES.forSubject(1);                  % what subject 1's file will carry
 lines = RUNTIME.NOTES.render(TimeStamp="clock");
+```
+
+From a commit path, where the record of the action must not be able to break the action:
+
+```matlab
+epsych.SessionNotes.log(RUNTIME, 'Updated %s: %s -> %s', name, oldStr, newStr);
 ```
 
 Reading them back out of a saved file:

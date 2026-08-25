@@ -1,6 +1,6 @@
 # <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `cl_AppetitiveDetection_BehaviorGUI` Class Reference
 
-The operator window for the appetitive detection task — triggers, staircase and trial controls, phase selection, a trial-state monitor, the psychometric plot, session performance, response history, and a notes pad: [paradigms/BehaviorGUIs/@cl_AppetitiveDetection_BehaviorGUI/cl_AppetitiveDetection_BehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/paradigms/BehaviorGUIs/%40cl_AppetitiveDetection_BehaviorGUI/cl_AppetitiveDetection_BehaviorGUI.m).
+The operator window for the appetitive detection task — triggers, staircase and trial controls, phase selection, a trial-state monitor, the psychometric plot, session performance, response history, a notes pad, and a Regenerate Trial button: [paradigms/BehaviorGUIs/@cl_AppetitiveDetection_BehaviorGUI/cl_AppetitiveDetection_BehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/paradigms/BehaviorGUIs/%40cl_AppetitiveDetection_BehaviorGUI/cl_AppetitiveDetection_BehaviorGUI.m).
 
 > **This is one lab's paradigm code, not framework.** `cl_*` classes live in `paradigms/` as a worked pattern — the fullest example in the repository of what a real behavior GUI does — for someone building their own. Copy it; do not depend on it as API. The contract that *is* stable is [[gui.BehaviorGUI|gui.BehaviorGUI-Class-Reference]].
 
@@ -38,6 +38,7 @@ classDiagram
         +addNextTrial(parent)
         +addPerformance(parent)
         +addUpdateButton(parent)
+        +addRegenerateTrial(parent)
         +controlColumn(parent)
         +register(component)
         #build(fig)*
@@ -57,6 +58,7 @@ classDiagram
         +Performance
         +NextTrialPanel
         +NotesButton
+        +RegenerateButton
         +StaircaseTrainingGUIs
         +StaircaseTrainingListeners
         #build(fig)
@@ -70,6 +72,7 @@ classDiagram
 
     class Staircase
     class Notes
+    class RegenerateTrial
     class PhaseSelector
     class Parameter_Monitor
     class SessionPerformance
@@ -83,6 +86,7 @@ classDiagram
     BehaviorGUI <|-- cl_AppetitiveDetection_BehaviorGUI
     cl_AppetitiveDetection_BehaviorGUI ..> Staircase : createPsych returns
     cl_AppetitiveDetection_BehaviorGUI o-- Notes : NotesButton
+    cl_AppetitiveDetection_BehaviorGUI o-- RegenerateTrial : RegenerateButton
     cl_AppetitiveDetection_BehaviorGUI o-- PhaseSelector
     cl_AppetitiveDetection_BehaviorGUI o-- Parameter_Monitor
     cl_AppetitiveDetection_BehaviorGUI o-- SessionPerformance
@@ -120,7 +124,7 @@ This is the `gui.BehaviorGUI`-based version of the older `cl_AppetitiveDetection
 
 | Region | Component | Notes |
 |---|---|---|
-| Control buttons | `addButton` ×6 + `addNotesButton` | Pellet, Shape, Reminder, Observe, Deliver Trials, Trough — then **Notes** in the last column |
+| Control buttons | `addButton` ×6 + `addNotesButton` + `addRegenerateTrial` | Pellet, Shape, Reminder, Observe, Deliver Trials, Trough — then **Notes**, then **Regenerate Trial** last, in a `1.3x` column that both fits its two-line label and puts a gap between the triggers an operator reaches for constantly and the one that interrupts the trial in progress |
 | Session clock | [[gui.SessionClock|gui.SessionClock-Class-Reference]] | The only open cell in the top row |
 | Trial State | [[gui.Parameter_Monitor|gui.Parameter_Monitor-Class-Reference]] | Polls at **0.1 s**; five flags render as lamps, the rest as value labels that flash on change |
 | Phase selection | [[gui.PhaseSelector|gui.PhaseSelector-Class-Reference]] | Built unconditionally — an empty phase folder must still offer **Save**, or there is no way to create the first phase |
@@ -153,6 +157,7 @@ All `SetAccess = protected` except the two maps, which are `Hidden`.
 | `Performance` | The `gui.SessionPerformance` panel |
 | `NextTrialPanel` | The `gui.NextTrial` display |
 | `NotesButton` | The [[gui.Notes|gui.Notes-Class-Reference]] instance, in its button form |
+| `RegenerateButton` | The [[gui.RegenerateTrial|gui.RegenerateTrial-Class-Reference]] button re-arming the pending trial |
 | `StaircaseTrainingGUIs` | `containers.Map` of `gui.StaircaseTraining` instances, keyed by parameter name |
 | `StaircaseTrainingListeners` | `containers.Map` of their `NewData` listeners |
 
@@ -193,6 +198,9 @@ In the second case [[cl_AppetitiveStimDetect|cl_AppetitiveStimDetect-Class-Refer
 - **`trigger_ReminderTrial` only logs.** It deliberately does **not** set `TRIALS.FORCE_TRIAL`, which ended the trial in progress early and wrote a `DATA` record from a response the subject had not finished making. The request is queued; the button staying lit is the operator's feedback that the press registered.
 - **`onModeChange` restarts the monitor only on `Preview` and `Record`.** The base class already stopped registered monitors on Stop, and polling is left stopped so the final trial state stays legible on screen after a session ends.
 - **Notes are a button, not a panel.** This layout has no spare rows, and the `ButtonOnly` form of [[gui.Notes|gui.Notes-Class-Reference]] opens the log in a window of its own that remembers its position and pins on top. This is the one shipped paradigm GUI that carries a notes pad; what is typed is stamped with the completed-trial count, journaled as it is typed, and saved with the data as `Info.Notes`.
+- **The same log fills itself in even when nothing is typed.** An Update Parameters commit, an `autoCommit` edit of a staircase, catch-rate or stimulus-delay setting, and every phase load or save each add a trial-stamped entry through `epsych.SessionNotes.log`. They ride along in `Info.Notes` and the trial journal, so the record of what the operator changed is part of the data set for every session.
+- **Regenerate Trial is last in the row, and set apart from it.** One press is `epsych.Runtime.dispatchNextTrial` — the same call the trial loop makes at a boundary — so `isRandom` parameters redraw and a committed edit reaches the hardware without waiting for the next trial. It is **dead until Ctrl+Alt+Shift are all held**, the gesture the Update Parameters button already uses, which keeps it out of reach of a mis-click in a row of buttons pressed constantly. Both components read those modifiers from this GUI's `gui.KeyBindings`, so the order they are built in no longer decides which of them sees the key.
+- **Once armed it interrupts the trial in progress and asks nothing further.** Pressed while the animal is on the platform it restarts the delay and response window under the subject, and that trial's `DATA` record carries the values from the *last* dispatch. `TrialIndex` does not move — one trial, one record — which is exactly why nothing downstream can see it happened, and why every press is written into the session notes. `Reselect` stays **false**: the selection pass is where the staircase steps, the catch hazard climbs, and a queued reminder is consumed, none of which should move because a delay was redrawn.
 - **The staircase-training windows are deleted by hand.** `gui.eval_staircase_training_mode` creates them on demand, so they are outside the base class's component registry and the `delete` override is what stops them outliving the GUI.
 - **The Present Catch Trials checkbox greys the p(Catch) fields it controls**, and asserts `PersistWithPhase` on the parameter itself. The selector marks it too, but only once at run start — asserting it here as well means the flag is right whenever the checkbox exists, including for a protocol that declares the parameter and for a session whose selector predates the flag.
 - **`ensure_session_setting` exists because a Boolean the dispatcher never refreshes reads as a momentary button.** `hw.Parameter.isTransientControl` would classify these stage settings as transient controls, and a phase would neither save nor restore them; the helper sets `UpdateEveryTrial = false` and `PersistWithPhase = true` on every one.
@@ -225,6 +233,7 @@ delete(g)
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — the base class and its `add*` helpers
 - [[cl_AppetitiveStimDetect Class Reference|cl_AppetitiveStimDetect-Class-Reference]] — the task's contingency, and the parameters this window exposes
 - [[gui.Notes Class Reference|gui.Notes-Class-Reference]] · [[gui.PhaseSelector Class Reference|gui.PhaseSelector-Class-Reference]] · [[gui.StaircaseTraining Class Reference|gui.StaircaseTraining-Class-Reference]]
+- [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Reference]] · [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] · [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]
 - [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]] · [[gui.History Class Reference|gui.History-Class-Reference]] · [[gui.ParameterScatter Class Reference|gui.ParameterScatter-Class-Reference]] · [[gui.NextTrial Class Reference|gui.NextTrial-Class-Reference]]
 - [[psychophysics.Staircase Class Reference|psychophysics.Staircase-Class-Reference]] — what `createPsych` returns
 - [[ep_GenericGUI Class Reference|ep_GenericGUI-Class-Reference]] — the stock GUI, for contrast

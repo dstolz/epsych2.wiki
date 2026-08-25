@@ -45,13 +45,18 @@ classDiagram
         +commit button
     }
 
+    class SessionNotes {
+        +log(RUNTIME, text, varargin)$
+    }
+
     Parameter_Control --> Parameter : binds one property
     Parameter_Update --> Parameter_Control : commits the staged ones
+    Parameter_Control ..> SessionNotes : records an autoCommit edit
 
     note for Parameter_Control "handle & matlab.mixin.SetGet. It SEATS ITS WIDGET ONCE at construction and then waits for a PostSet — so whatever it seats from is what it shows until the parameter is written."
 ```
 
-`Parameter_Control` and `Parameter_Update` are in the `gui` package, `Parameter` is `hw.Parameter`.
+`Parameter_Control` and `Parameter_Update` are in the `gui` package, `Parameter` is `hw.Parameter` and `SessionNotes` is `epsych.SessionNotes`.
 
 ## The control types
 
@@ -90,6 +95,7 @@ A `range` control binds the **virtual** property `MinMax`, so its `Value` is the
 | `Runtime` | Optional `epsych.Runtime`. **See the warning below** |
 | `PreUpdateFcn` / `PreUpdateFcnArgs` | Called before a value update |
 | `EvaluatorFcn` / `EvaluatorArgs` | Custom validation, called as `[VALUE, SUCCESS] = EvaluatorFcn(OBJ, EVENT, PARAMETER, EXTRAARGS...)`. `VALUE` is written back to the UI, `SUCCESS` controls the error colouring |
+| `PostUpdateFcn` / `PostUpdateFcnArgs` | Called after a value update. A single slot a paradigm may already own, which is why dependency gating does **not** build on it |
 
 ## Enabling and greying
 
@@ -112,6 +118,25 @@ Enable is the **AND of two independent gates**, held in separate fields:
 | Dependency | `EnabledBy` / `DisabledBy` / `setEnabled` | the governor says so |
 
 They must stay apart: were they one flag, ungating a control would light it up over an idle rig, and starting the rig would light up a control the operator had gated off.
+
+## Session notes
+
+An `autoCommit` edit is recorded into the session's note store through `epsych.SessionNotes.log`, so what the operator changed is in every subject's data file whether or not the GUI shows a `gui.Notes` component:
+
+| Edit | Entry |
+|---|---|
+| A `Value` binding | `Updated Depth: 10 dB -> 15 dB` — formatted through the parameter's own `Format` and `Unit`, so both ends read like the control does |
+| Any other `BoundProperty` | `Updated Depth.Min: 5 -> 10` — plain, matching `boundValueText` |
+| A `stimtype` pick | `Updated Stim: stimgen.Tone` |
+
+Four gates decide whether an entry is written at all, and each is a decision:
+
+- **No `Runtime`, no note.** `addButton`'s self-clearing session toggles deliberately carry no `Runtime`; they are momentary, not a setting worth a record.
+- **A trigger records nothing.** `Parameter.isTrigger` has no lasting value to report.
+- **An edit that changed nothing records nothing**, gated on `isequal` — *not* `isequaln`, because it must match the gate the commit itself ran on (`ValueUpdated` is set with `isequal`), or a committed `NaN` — the write most worth a record — would be the one that goes unrecorded.
+- **The parameter is never read back to build the note.** `value_changed` keeps `prevValue` from the read it was already making; a second read is a device round trip that rethrows what the backend throws, and would let the record of a successful write fail the write that had already landed. What is recorded is the value **requested**; what the device holds after clamping or an `Expression` is the trial record's job.
+
+`logCommit_` itself is wrapped in a `try` that logs at verbosity 3 — the note must never be the thing that breaks the commit.
 
 ## Defaults that are decisions
 
@@ -142,5 +167,6 @@ From a behavior GUI, `obj.addControl(parent, 'ParamName', Text='...')` builds an
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]] — what it binds
 - [[gui.Parameter_Update Class Reference|gui.Parameter_Update-Class-Reference]] — the commit button
 - [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]] — the read-only polled counterpart
+- [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — where an `autoCommit` edit is recorded
 - [[Parameter-Files-and-Phases]] · [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]
 - Repo doc: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md)

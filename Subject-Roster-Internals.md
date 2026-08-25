@@ -9,7 +9,7 @@
 - [The file](#the-file)
 - [One file, several rigs](#one-file-several-rigs)
 - [Committing to a session](#committing-to-a-session)
-  - [Session settings a project applies](#session-settings-a-project-applies)
+  - [Session settings a membership applies](#session-settings-a-membership-applies)
 - [Protocol versions](#protocol-versions)
 - [Adding a field](#adding-a-field)
 - [The rename rule](#the-rename-rule)
@@ -24,7 +24,7 @@ Membership is many-to-many — one animal can be in several studies — **and** 
 | Array | Holds |
 |---|---|
 | `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `ImportedFrom`, `Created`, `Modified` |
-| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `Links`, `Archived`, `Created`, `Modified` |
+| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerStartFcn`, `TimerRunTimeFcn`, `TimerStopFcn`, `TimerErrorFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `Links`, `Archived`, `Created`, `Modified` |
 | `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `ProtocolPinned`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified`, plus the `SESSION_FIELDS` |
 
 `Active` is the **per-project** archive flag, which is what makes retiring reversible in one click and `deleteSubject` a last resort: `setActive(s, p, false)` retires a subject from that project only, leaving it active elsewhere with its protocol memory intact.
@@ -79,7 +79,9 @@ There is no file watcher: the roster re-reads on construction, on `reload`, and 
 
 ## Committing to a session
 
-`assignToSession(runExpt, subjectIds, ...)` is the batch commit. It resolves a box and a protocol for each subject, validates **everything** up front, writes into `CONFIG` through `epsych.RunExpt.appendSubjectToConfig_` (which owns the slot-1-reuse rule shared with `AddSubject`), and finally applies the project's session settings.
+`assignToSession(runExpt, subjectIds, ...)` is the batch commit. It resolves a box and a protocol for each subject, validates **everything** up front, writes into `CONFIG` through `epsych.RunExpt.appendSubjectToConfig_` (which owns the slot-1-reuse rule shared with `AddSubject`), and finally applies the committed memberships' session settings.
+
+`ReplaceExisting` — which `gui.SubjectManager`'s button passes and a script does not — makes the batch the session's **whole** subject list. The clear happens after every refusal check and after every protocol has loaded, so an aborted batch leaves the session intact; and the outgoing subjects' boxes and names do not count as taken, or re-ticking an animal already in the session would skip as a duplicate and commit nothing.
 
 ```matlab
 R = epsych.SubjectRoster;                        % the configured roster
@@ -97,28 +99,41 @@ It is all-or-nothing exactly where partial success would be worse than none:
 
 | Outcome | Trigger |
 |---|---|
-| **Abort**, nothing committed | a named protocol is missing or fails to load; more than 16 boxes needed; a session is running; no session open |
-| **Skip** that row, commit the rest | subject not in the roster; already in the session; its explicit box is taken; no protocol resolvable at all |
+| **Abort**, nothing committed | a named protocol is missing or fails to load; more than 16 boxes needed; a session is running; no session open; the planned memberships disagree on a session-level field |
+| **Skip** that row, commit the rest | subject not in the roster; already in the session (unless `ReplaceExisting`); its explicit box is taken; no protocol resolvable at all |
 
 The distinction is intent: having *no* protocol means the subject is not ready, while a protocol that was named and cannot be used means the caller's intent cannot be honoured. The report carries `ok`, `aborted`, `added` (Name/BoxID/Protocol), `skipped` (Name/reason), and a one-line `message` — which is what the window displays.
 
+The mismatch refusal is resolved **before any side effect**: `assignToSession` resolves every planned subject's membership first, and a disagreement aborts with a machine-readable `report.mismatch` naming the field, the values, and who carries which. One session has one `FUNCS.SavingFcn` and one `FUNCS.BehaviorGUI`, so there is no reading of two answers that is not a guess. The manager's **Settings** column shows `template` or `edited` per row, which is what makes the refusal predictable rather than a surprise at the click.
+
 > ⚠️ Committing more than one subject logs a level-1 note. `ExptDispatch` takes hardware interfaces from `CONFIG(1).PROTOCOL` only, so subjects 2+ can dispatch into orphan objects. The roster does not cause this, but it makes multi-subject sessions a two-click operation.
 
-### Session settings a project applies
+### Session settings a membership applies
 
-Applied by `assignToSession` **after** the subjects are committed:
+The settings ride the **membership**, not the project: `assign` stamps the project's Session Defaults onto the membership verbatim when a subject joins, and later template edits reach existing members only through `reapplyTemplate` (one subject diverges with `updateMembership`). `copyProject`'s member copies are stamped from the **new** project's template rather than the source memberships, so a study's next phase starts on agreed settings. Applied by `assignToSession` **after** the subjects are committed:
 
-| Project field | Applied to |
+| Membership field | Applied to |
 |---|---|
 | `DefaultDataPath` | `RunExpt.DefaultDataPath` |
 | `SavingFcn` | `RunExpt.FUNCS.SavingFcn` |
+| `TimerStartFcn` … `TimerErrorFcn` | `RunExpt.FUNCS.TIMERfcn.*` — the trial loop itself; `''` runs the `ep_TimerFcn_*` built-ins |
 | `TimerPeriod` | `RunExpt.FUNCS.TimerPeriod` (`NaN` inherits; read by `CreateTimer` at run start) |
 | `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
 | `BehaviorGUI` | `RunExpt.FUNCS.BehaviorGUI` — `''` inherits, `BEHAVIORGUI_NONE` runs none, a name is `feval`'d at run start |
 
-> 🔑 **Empty means inherit, and nothing is written back to the preferences.** Both invariants hold across every project-applied setting: a project that names nothing leaves the session's value alone, and a session follows its study while the rig keeps its own defaults. `RunExpt.PATHS` exists to serve the second rule.
+> 🔑 **Empty means inherit, and nothing is written back to the preferences.** Both invariants hold across every one of these settings: a membership that names nothing leaves the session's value alone, and a session follows its study while the rig keeps its own defaults. `RunExpt.PATHS` exists to serve the second rule.
 
-Two invariants hold across all of them. **Empty means inherit**, so a project that names nothing leaves the session's own value alone. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
+Two invariants hold across all of them. **Empty means inherit**, so a membership that names nothing leaves the session's own value alone. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
+
+The four timer callbacks are the one group with no dialog behind them. They name the trial loop itself, which belongs to a paradigm's code rather than to an operator, so `gui.SubjectManager`'s Session Defaults grid leaves them out and a project or membership written there carries `''` for all four — the built-in `ep_TimerFcn_*` loop. `addProject`, `updateProject`, `updateMembership`, and `copyProject` all still take them, which is how a lab attaches a custom loop to a study:
+
+```matlab
+R.updateProject(p, struct('TimerRunTimeFcn','cl_TimerFcn_RunTime'));
+ids = {R.subjectsInProject(p).SubjectID};
+R.reapplyTemplate(ids, p);       % memberships stamped before the edit
+```
+
+The manager's info card reports such a project as `custom timer functions` on its `Template` row, which is the only surface that shows a hand-set loop. Every other Session Defaults field is filled in from a per-field MRU before the operator sees it and refused if blanked on OK, so an empty one of *those* means a roster written by a script or before the field existed.
 
 ## Protocol versions
 
@@ -158,11 +173,12 @@ That pin is load-bearing, not cosmetic. Before it, declining the rewrite recorde
 
 ## Adding a field
 
-Three sites, plus one rule that is easy to get wrong:
+Four sites, plus one rule that is easy to get wrong:
 
 1. `blankProject_` — the template and its default.
 2. `addProject` — the `arguments` block.
 3. `updateProject`'s field list — which coerces with `char(string(...))`, so a non-char field needs its own branch (`TimerPeriod` is the worked example).
+4. `copyProject`'s carry list — a field missing here is silently dropped from every copied project, and only from copies, which is the hardest of the four to notice.
 
 > ⚠️ **A new field's default must be a correct reading of every older file.** `normalize_` fills missing fields from the template on read, so "no investigator", "no links", and "not archived" all have to mean what a roster written before those fields meant. A default that changes behaviour silently rewrites the past on first read. Keep fields additive and leave `FORMAT_VERSION` at 1 — bumping it opens every new file read-only on every rig not yet updated.
 

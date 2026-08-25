@@ -90,7 +90,7 @@ Both public recompute paths — `refresh()` and the `update_data` listener callb
 
 ### Shared machinery subclasses get for free
 
-- `responseCodes` — reads `DATA.ResponseCode`, falling back to `DATA.RespCode`, as `uint32`.
+- `responseCodes` — reads `DATA.RespCode`, falling back to `DATA.ResponseCode`, as `uint32`. `RespCode` wins where a file carries both, which is the order every resolver in the package uses.
 - `trialTypeMask_(bit)` — logical mask for a trial type, from `DATA.TrialType` when present or decoded via `epsych.BitMask.decode`, filtered through the excluded-trial mask.
 - `parameterFieldName_` / `dataFieldValues_` — resolve the tracked parameter's `DATA` field (via `Parameter.validName`) and extract values, unwrapping saved `Value` containers.
 - `ExcludedTrials` — settable as a logical mask or index vector; setting it triggers a full `refresh()`.
@@ -157,7 +157,7 @@ Deep reference: [psychophysics_NAFC.md](https://github.com/dstolz/epsych2/blob/m
 
 ```matlab
 % Offline, from saved data
-S = psychophysics.Staircase(DATA, 'Depth', ThresholdFormula='GeometricMean');
+S = psychophysics.Staircase(DATA, 'Depth');
 fprintf('Reversals: %d\n', S.Results.ReversalCount);
 fprintf('Threshold: %.3f +/- %.3f\n', S.Results.Threshold, S.Results.ThresholdStd);
 
@@ -168,7 +168,18 @@ addlistener(S.Helper, 'NewData', @(~,~) disp(S.Results.Threshold));
 
 Pipeline: select trials matching `StimulusTrialType` (default `TrialType_0`) → extract tracked values (optionally `20*log10` via `ConvertToDecibels`) → `sign(diff(values))` for step direction (inverted when `StaircaseDirection='Up'`) → detect reversals where consecutive **nonzero** step directions differ (zero-valued holds and `NaN` steps are ignored) → estimate `Results.Threshold`/`ThresholdStd` from the last `ThresholdFromLastNReversals` (default 12) reversal values using `mean` or `geomean`.
 
-Built-in plotting: `S.Plot()`, `S.refreshPlot()`, `S.disablePlot()`; `refresh_history()` recomputes after changing analysis settings offline.
+> ⚠️ **`ThresholdFromLastNReversals` and `ThresholdFormula` are properties, not constructor options.** They are absent from the constructor's `arguments` block, so passing either one by name errors. Set them on the object and recompute:
+
+```matlab
+S = psychophysics.Staircase(DATA, 'Depth');
+S.ThresholdFromLastNReversals = 8;
+S.ThresholdFormula = 'GeometricMean';
+S.refresh_history();
+```
+
+Both are also on the plot's right-click menu, along with the **Y Axis in dB (re 100%)** toggle for `ConvertToDecibels`; changing one there recomputes the staircase and relabels the axis for you.
+
+Built-in plotting: `S.Plot()`, `S.refreshPlot()`, `S.disablePlot()`; `refresh_history()` is what recomputes after changing analysis settings by hand offline.
 
 ## BestPEST and MLP: threshold-seeking placement
 

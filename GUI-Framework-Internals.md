@@ -7,6 +7,7 @@ How the `obj/+gui/` component layer works under the hood: the `gui.BehaviorGUI` 
 - [gui.BehaviorGUI: the abstract base for behavior GUIs](#guibehaviorgui-the-abstract-base-for-behavior-guis)
   - [The BehaviorGUI contract](#the-behaviorgui-contract)
   - [Constructor sequence](#constructor-sequence)
+  - [Keyboard: one processor per figure](#keyboard-one-processor-per-figure)
   - [Hooks and event dispatch](#hooks-and-event-dispatch)
   - [Component registry and teardown](#component-registry-and-teardown)
   - [Statics](#statics)
@@ -40,12 +41,31 @@ The GUI is created *after* the runtime timer starts, so parameters already carry
 1. **Single-instance replacement** — an existing window with the same `PreferenceTag` has its position saved, then is fully torn down (`closeExistingInstance_`).
 2. **Parameter cache** — `obj.P = RUNTIME.all_parameters(asStruct=true, includeTriggers=true)`, a struct of `hw.Parameter` handles keyed by valid name. All name-based helpers resolve against it.
 3. **`createPsych(RUNTIME)`** hook — may return a psychophysics object (stored as `obj.Psych`) or `[]`. Errors are logged, never fatal.
-4. **Figure creation** — a `uifigure` at the saved position (or `DefaultPosition`).
-5. **`build(fig)`** — the subclass lays out components.
-6. **Update-button wiring** — `wireUpdateButtons_` fills each registered `gui.Parameter_Update`'s `watchedHandles` with every registered non-trigger, non-autoCommit control, regardless of creation order.
-7. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.EVENTS`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
+4. **Figure creation** — a `uifigure` at the saved position, and maximized when it was closed maximized (or at `DefaultPosition`).
+5. **Key processor** — `obj.Keys = gui.KeyBindings(fig)`, before `build` so the subclass can bind, with `Ctrl+Shift+?` and `F1` already bound to the shortcut list.
+6. **`build(fig)`** — the subclass lays out components.
+7. **Key re-claim** — `obj.Keys.claimFigure()` takes the figure's key callbacks back and chains anything `build` installed over them, so a subclass that assigned `WindowKeyPressFcn` directly still works and so do the bindings.
+8. **Update-button wiring** — `wireUpdateButtons_` fills each registered `gui.Parameter_Update`'s `watchedHandles` with every registered non-trigger, non-autoCommit control, regardless of creation order.
+9. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.EVENTS`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
 
 > 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Helper`, not `RUNTIME.EVENTS`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead.
+
+### Keyboard: one processor per figure
+
+A figure has exactly **one** `WindowKeyPressFcn` slot. Three parties used to claim it by assignment — `gui.Parameter_Update` outright, `gui.RegenerateTrial` by chaining and re-installing on every `ModeChange`, and the subclass itself — and the last write won, silently. `gui.KeyBindings` owns both key slots for the figure and hands out bindings instead.
+
+It **owns the slot rather than using `addlistener`**. Figure key events can be taken with a listener, and listeners compose — but that is the anarchy being removed: the `Fcn` slots would stay a live clobber surface with no defined order among listeners. Owning the slot is also what lets the class *notice* a foreign claim and chain it for keys it does not answer, calling it with the figure as `src` exactly as MATLAB would.
+
+`gui.KeyBindings.getOrCreate(fig)` returns the figure's instance, creating one if there is none. A component built without a `KeySource` joins that dispatcher instead of installing hooks of its own — the rule that matters, because two components that each claimed *and chained* the slot could end up chained to each other and recurse to the recursion limit on every unbound keystroke.
+
+- A chord is the **whole** modifier set, normalized to one spelling; `ctrl+shift+r` and `ctrl+r` are different commands.
+- A **duplicate chord errors.** Bindings are code, so a collision is a paradigm bug rather than a preference clash.
+- A bare modifier press is **state**, never looked up as a chord — it updates `CurrentModifiers` and fires `ModifiersChanged`, which is how `gui.Parameter_Update` and `gui.RegenerateTrial` see a held Ctrl+Alt+Shift without touching the figure. It is still chained to a displaced foreign handler, which may be tracking held modifiers from exactly those events.
+- Dispatch is **suppressed in a review** unless a binding sets `EnableInReview` — defence in depth over each component's own gate.
+- `Owner=` scopes a binding to a component, so it stops being answered once that component is deleted.
+- `obj.Keys` is deleted *after* the registered components, so a component's teardown can still unbind.
+
+Nothing here is persisted and there is no rebinding UI: `showHelp` (`Ctrl+Shift+?`, `F1`) is the only place the bound set is visible. Standing proof is [tmp/smoke_test_keybindings.m](https://github.com/dstolz/epsych2/blob/master/tmp/smoke_test_keybindings.m), whose group 11 is the regression itself — a key bound before `addUpdateButton` still firing after it.
 
 ### Hooks and event dispatch
 
@@ -60,7 +80,7 @@ Events route through private dispatchers (`dispatchNewTrial_`, `dispatchNewData_
 
 ### Component registry and teardown
 
-Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `controlColumn`) registers what it creates; `register(comp)` adds anything built with a native constructor (`gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure, ...). The destructor then: disables and deletes the three event listeners → deletes every registered component **in reverse order** → deletes the psych object → deletes the figure. This matters because deleting a figure alone only removes graphics — component handle objects (and their timers and listeners) would leak otherwise. A subclass normally needs no destructor; if it owns unregistered resources, it adds one and ends with `delete@gui.BehaviorGUI(obj)`. The figure close button routes through `closeGUI`, which saves the window position and deletes the object.
+Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `controlColumn`) registers what it creates; `register(comp)` adds anything built with a native constructor (`gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure, ...). The destructor then: disables and deletes the three event listeners → deletes every registered component **in reverse order** → deletes the key processor → deletes the psych object → deletes the figure. This matters because deleting a figure alone only removes graphics — component handle objects (and their timers and listeners) would leak otherwise. A subclass normally needs no destructor; if it owns unregistered resources, it adds one and ends with `delete@gui.BehaviorGUI(obj)`. The figure close button routes through `closeGUI`, which saves the window position and its maximized state, then deletes the object.
 
 > ⚠️ **Deleting the figure is not teardown.** The destructor deletes the listeners, then every registered component **in reverse order**, then the psych object, then the figure — because a figure delete removes graphics only, leaving component timers and listeners alive. Anything not built by an `add*` helper must be handed to `register`, and a subclass that adds its own destructor must end with `delete@gui.BehaviorGUI(obj)`.
 
@@ -68,6 +88,7 @@ Every helper (`addControl`, `addButton`, `addUpdateButton`, `addMonitor`, `contr
 
 - `classifyParameters(params)` — splits an `hw.Parameter` array into trigger-style, writable, and read-only visible groups (`isTrigger` or a `~`/`!` name prefix marks a trigger). This is how `ep_GenericGUI` auto-builds itself.
 - `getSavedFigurePosition(prefTag, default)` / `saveFigurePosition(prefTag, pos)` — position-preference helpers keyed by `PreferenceTag`.
+- `saveFigureLayout(prefTag, fig)` / `getSavedFigureWindowState(prefTag)` — the maximize-aware layer over those. `saveFigureLayout` records whether the window was maximized and, **only when it is normal**, its position: a maximized figure's `Position` reports the screen-filling bounds, so writing it would destroy the size the window should return to when un-maximized. Fullscreen is remembered as maximized and minimized as normal. Any window class can use them for the same behavior.
 
 Full reference: [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md); concepts in [Customized_GUI_Instructions.md](https://github.com/dstolz/epsych2/blob/master/documentation/design/Customized_GUI_Instructions.md); runnable template in [examples/customgui/](https://github.com/dstolz/epsych2/tree/master/examples/customgui).
 
@@ -110,31 +131,46 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | Component | One-liner |
 |---|---|
 | `@BasicGUI` | Auto-built protocol-driven prototyping GUI (tabs per interface, controls per parameter) |
+| `@BehaviorBuilder` | Design-time builder that generates a `gui.BehaviorGUI` subclass from a protocol and a drag-and-drop canvas ([[Behavior GUI Builder|Behavior-GUI-Builder]]) |
 | `@BehaviorGUI` | Abstract base for custom behavior GUIs (this page) |
+| `@BufferPlot` | Contents of buffer parameters, redrawn once per completed trial, taken from the trial record rather than re-read off the device ([gui_BufferPlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BufferPlot.md)) |
+| `@ComponentToolbar` | Optional `uitoolbar` opening each display in a window of its own; automatic entries are discovered after `build`, lazy ones built on first click ([gui_ComponentToolbar.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ComponentToolbar.md)) |
 | `@ElapsedTrialTimer` | Elapsed-time display driven by trial events; usable headlessly for its `ElapsedTime` alone |
 | `@FilenameValidator` | Data-filename validation UI used by session setup and behavior GUIs |
 | `@Helper` | Shared GUI utilities (e.g. `timed_color_change`) |
 | `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
+| `@KeyBindings` | The figure's one keyboard-command processor; owns both key slots and hands out chords, publishing modifier state to the components that need it ([gui_KeyBindings.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_KeyBindings.md)) |
 | `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
 | `@NextTrial` | Upcoming-trial table driven by `NewTrial` ([gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)) |
+| `@Notes` | Operator note pad over `epsych.SessionNotes`; stores nothing itself, so any number of views stay in step ([gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md)) |
 | `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank, on its own timer; reads are batched one `get_parameter` per interface per tick, and traces, order and styling persist per `PreferenceTag`. TDT-oriented by convention rather than by API — it resolves everything through `Runtime.find_parameter`, but the names it looks for are the ones the standard RPvds macros publish ([gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_OnlinePlot.md)) |
-| `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
 | `@ParameterDebugger` | Standalone window over every parameter a protocol defines, read and written on demand; reads nothing on its own ([gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md)) |
+| `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
+| `@ParameterTracker` | The debugger's companion window: scalar parameters against time on its own operator-set timer — the polling the debugger refuses to do ([gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md)) |
 | `@Parameter_Monitor` | Timer-driven polling display (table/graphical/text) |
 | `@Performance` | Per-stimulus-value performance table fed by a psych object |
 | `@PhaseSelector` | Phase selection widget — a phase is a protocol file (`.eprot`); JSON parameter snapshots also load ([[Parameter-Files-and-Phases]]) |
 | `@PopOut` | Abstract mixin adding "Open in Separate Window" to a display component ([gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)) |
 | `@PsychPlot` | Psychometric plot fed by `psychophysics.Detection` |
+| `@RegenerateTrial` | Button that re-dispatches the held trial, dead until Ctrl+Alt+Shift are held; it interrupts the trial in progress ([gui_RegenerateTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_RegenerateTrial.md)) |
+| `@ReviewTransport` | The trial scrubber for an `epsych.ReviewSession`, in a window of its own ([[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]) |
+| `@ScreenCapture` | Camera button copying the whole window — components included — to the clipboard via `exportapp` ([gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ScreenCapture.md)) |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |
 | `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock) |
+| `@SessionGate` | The **Begin Experiment** button; its other half is `waitForSessionGate()` in the subclass constructor ([gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md)) |
 | `@SessionPerformance` | Session summary — rates, counts, d′ — computed by `psychophysics.SessionMetrics` over a selectable trial window ([gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)) |
 | `@SlidingWindowPerformancePlot` | Windowed performance-over-time plot |
 | `@StaircaseTraining` | Staircase training control panel ([[Training-and-Online-Analysis]]) |
 | `@StatusBar` | Footer status label; color chosen by matching the text against `ErrorPatterns` |
+| `@SubjectManager` | The Subjects & Projects window over `epsych.SubjectRoster`, and the operator's only path to putting subjects in a session ([[Subjects-and-Projects]]) |
+| `@SyringePump` | Operator panel for an `hw.NE1000` reward pump ([gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md)) |
 | `@Triggers` | Manual TDT trigger table |
 | `@VideoConverterSetup`, `@VlcRecorderSetup` | Video tooling setup dialogs ([[Video-and-Peripherals]]) |
 | `Parameter_Control.m`, `Parameter_Update.m` | Loose-file binding classes described above |
 | `GenericTimer.m`, `MicrophonePlot.m` | Small utility timer and mic-level plot |
+| `compareProtocolVersions.m` | Modal window over `epsych.Protocol.compareVersions` — what differs between two protocol versions ([[Protocol-Internals]]) |
+| `selectSerialPort.m` | Modal port picker offered when a serial backend will not connect ([[Video-and-Peripherals]]) |
+| `toolbarIcon.m` | The 16×16 `uitoolbar` glyphs, drawn as pixel art so the toolbox ships no image files |
 | `eval_staircase_training_mode.m`, `eval_dependent_parameter_randomization.m` | Runtime evaluation helpers used by training modes |
 
 Plot-style components consume analyzers from the [[Psychophysics-Framework]]; the widgets bind to `hw.Parameter` objects from the [[Hardware-Abstraction-Layer]]. Headless validation pattern: `matlab -batch "run('tmp/smoke_test_behaviorgui.m')"`.

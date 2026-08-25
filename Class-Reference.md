@@ -91,12 +91,14 @@ For the packages themselves and where to look when changing things, see
 | [[gui.BasicGUI\|gui.BasicGUI-Class-Reference]] | Minimal protocol-driven GUI for development and prototyping. |
 | [[gui.BehaviorBuilder\|gui.BehaviorBuilder-Class-Reference]] | Design-time builder for gui.BehaviorGUI subclasses. |
 | [[gui.BehaviorGUI\|gui.BehaviorGUI-Class-Reference]] | Base class for a paradigm's own experiment GUI. |
+| [[gui.BufferPlot\|gui.BufferPlot-Class-Reference]] | The contents of buffer parameters, redrawn once per completed trial. |
 | [[gui.ComponentToolbar\|gui.ComponentToolbar-Class-Reference]] | Icon toolbar that opens a GUI's displays in their own windows. |
 | [[gui.ElapsedTrialTimer\|gui.ElapsedTrialTimer-Class-Reference]] | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
 | [[gui.FilenameValidator\|gui.FilenameValidator-Class-Reference]] | Edit-field helper that validates and updates the runtime data filename. |
 | [[gui.GenericTimer\|gui.GenericTimer-Class-Reference]] | Small wrapper around MATLAB timers for GUI refresh loops. |
 | [[gui.Helper\|gui.Helper-Class-Reference]] | Small static GUI utilities (highlighting, timed color changes, metrics). |
 | [[gui.History\|gui.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
+| [[gui.KeyBindings\|gui.KeyBindings-Class-Reference]] | Central keyboard-command processor for one figure. |
 | [[gui.MicrophonePlot\|gui.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
 | [[gui.ModeIndicator\|gui.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
 | [[gui.NextTrial\|gui.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
@@ -112,6 +114,7 @@ For the packages themselves and where to look when changing things, see
 | [[gui.PhaseSelector\|gui.PhaseSelector-Class-Reference]] | GUI component for selecting and saving experimental phases. |
 | [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |
 | [[gui.PsychPlot\|gui.PsychPlot-Class-Reference]] | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
+| [[gui.RegenerateTrial\|gui.RegenerateTrial-Class-Reference]] | A button that re-arms the trial the rig is holding. |
 | [[gui.ReviewTransport\|gui.ReviewTransport-Class-Reference]] | Trial scrubber for an epsych.ReviewSession. |
 | [[gui.ScreenCapture\|gui.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
 | [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |

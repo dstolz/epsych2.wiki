@@ -20,6 +20,7 @@ classDiagram
         +popOut()
         +closePopOut()
         +hasPopOut()
+        +makeContentPanel(fig)$
         +markStandaloneWindow(fig, prefTag)$
         +isAlwaysOnTop(fig)$
         +setAlwaysOnTop(fig, tf)$
@@ -28,7 +29,9 @@ classDiagram
         #addPopOutMenu_(cm, options)
         #addAlwaysOnTopMenu_(cm, options)
         #popOutPreferenceTag_()
+        #popOutBaseTag_()
         #popOutWindowName_()
+        #defaultPopOutPosition_()
     }
 
     class ParameterScatter
@@ -39,7 +42,9 @@ classDiagram
     class SyringePump
     class PsychPlot
     class OnlinePlot
+    class BufferPlot
     class Notes
+    class NAFC
     class Staircase
 
     class BehaviorGUI {
@@ -55,14 +60,16 @@ classDiagram
     PopOut <|-- SyringePump
     PopOut <|-- PsychPlot
     PopOut <|-- OnlinePlot
+    PopOut <|-- BufferPlot
     PopOut <|-- Notes
+    PopOut <|-- NAFC
     PopOut <|-- Staircase
     BehaviorGUI ..> PopOut : listens to PopOutStateChanged
 
     note for PopOut "A pop-out is a SECOND INSTANCE over the same data source — separate graphics, listeners, and preference key. The embedded component is never reparented, resized, or touched."
 ```
 
-Everything except `Staircase` (`psychophysics.Staircase`) is in the `gui` package; the diagram drops the prefixes.
+Everything except `NAFC` and `Staircase` (`psychophysics.NAFC`, `psychophysics.Staircase`) is in the `gui` package; the diagram drops the prefixes. `$` marks the statics, `*` the one abstract member.
 
 ## What a pop-out is
 
@@ -96,8 +103,9 @@ Three steps:
 | `popOut()` | Open the window, or **raise it** if already open |
 | `closePopOut()` | Close it. The host component is unaffected |
 | `hasPopOut()` | True while a window is open |
-| `markStandaloneWindow(fig, prefTag)` | **Static.** Declare a one-component window, for windows built outside this mixin |
+| `markStandaloneWindow(fig, prefTag)` | **Static.** Declare a one-component window, for windows built outside this mixin. Call it after the figure is made and **before** the component is built into it; it also restores the pinned state that window was last left in |
 | `isAlwaysOnTop(fig)` / `setAlwaysOnTop(fig, tf)` | **Static.** The pin |
+| `makeContentPanel(fig)` | **Static.** A borderless panel filling `fig`, for a window built to hold one component — `gui.ComponentToolbar` builds its own windows the same way. A panel *parented to a 1×1 layout*, not one positioned `[0 0 1 1]` in normalized units: a `uipanel` positioned that way in a uifigure keeps the pixel size it was created at, so shrinking the window clips the component's rows off the top |
 
 ### Protected interface
 
@@ -106,7 +114,10 @@ Three steps:
 | `createPopOut_(container)` | **Required.** Return a sibling instance |
 | `popOutHostContainer_()` | The container this component was built into |
 | `addPopOutMenu_(cm)` | Append the menu item to a `uicontextmenu` — and the always-on-top item, in a window the component has to itself |
-| `popOutPreferenceTag_()` | The preference key given to the sibling |
+| `popOutPreferenceTag_()` | The preference key given to the sibling: the hosting figure's key, the component class, and a `_PopOut` suffix |
+| `popOutBaseTag_()` | The hosting figure's `Tag` (else `Name`), which is what scopes that key |
+| `popOutWindowName_()` | The window title — `PopOutLabel`, else the class name spaced out, qualified by the hosting figure's name |
+| `defaultPopOutPosition_()` | The centered `[x y w h]` used the first time this pop-out opens, from `PopOutSize` |
 
 ## Events
 
@@ -163,5 +174,6 @@ myPlot.hasPopOut()
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — `RestorePopOuts`
 - [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]] — one toolbar over all of them
+- Adopters: [[gui.ParameterScatter|gui.ParameterScatter-Class-Reference]] · [[gui.History|gui.History-Class-Reference]] · [[gui.SessionPerformance|gui.SessionPerformance-Class-Reference]] · [[gui.NextTrial|gui.NextTrial-Class-Reference]] · [[gui.Parameter_Monitor|gui.Parameter_Monitor-Class-Reference]] · [[gui.SyringePump|gui.SyringePump-Class-Reference]] · [[gui.PsychPlot|gui.PsychPlot-Class-Reference]] · [[gui.OnlinePlot|gui.OnlinePlot-Class-Reference]] · [[gui.BufferPlot|gui.BufferPlot-Class-Reference]] · [[gui.Notes|gui.Notes-Class-Reference]] · [[psychophysics.NAFC|psychophysics.NAFC-Class-Reference]] · [[psychophysics.Staircase|psychophysics.Staircase-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]
 - Repo doc: [gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)
