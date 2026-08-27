@@ -105,7 +105,7 @@ Three steps:
 | `hasPopOut()` | True while a window is open |
 | `markStandaloneWindow(fig, prefTag)` | **Static.** Declare a one-component window, for windows built outside this mixin. Call it after the figure is made and **before** the component is built into it; it also restores the pinned state that window was last left in |
 | `isAlwaysOnTop(fig)` / `setAlwaysOnTop(fig, tf)` | **Static.** The pin |
-| `makeContentPanel(fig)` | **Static.** A borderless panel filling `fig`, for a window built to hold one component — `gui.ComponentToolbar` builds its own windows the same way. A panel *parented to a 1×1 layout*, not one positioned `[0 0 1 1]` in normalized units: a `uipanel` positioned that way in a uifigure keeps the pixel size it was created at, so shrinking the window clips the component's rows off the top |
+| `makeContentPanel(fig)` | **Static.** A borderless panel filling `fig`, for a window built to hold one component — `gui.components.ComponentToolbar` builds its own windows the same way. A panel *parented to a 1×1 layout*, not one positioned `[0 0 1 1]` in normalized units: a `uipanel` positioned that way in a uifigure keeps the pixel size it was created at, so shrinking the window clips the component's rows off the top |
 
 ### Protected interface
 
@@ -133,7 +133,7 @@ This event is what lets a `gui.BehaviorGUI` with `RestorePopOuts` remember which
 
 In its own window a component also offers **Keep Window on Top**, which pins that window above everything else (`WindowStyle = 'alwaysontop'`) so a plot stays readable while the operator works in another application.
 
-The item appears **only in a window holding a single component** — a pop-out, or one `gui.ComponentToolbar` opened for a lazy entry — never on the embedded copy, whose window belongs to the behavior GUI and everything else on it. The choice is remembered per window alongside its position, so a pinned pop-out reopens pinned.
+The item appears **only in a window holding a single component** — a pop-out, or one `gui.components.ComponentToolbar` opened for a lazy entry — never on the embedded copy, whose window belongs to the behavior GUI and everything else on it. The choice is remembered per window alongside its position, so a pinned pop-out reopens pinned.
 
 ## Defaults that are decisions
 
@@ -173,7 +173,7 @@ myPlot.hasPopOut()
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — `RestorePopOuts`
-- [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]] — one toolbar over all of them
-- Adopters: [[gui.ParameterScatter|gui.ParameterScatter-Class-Reference]] · [[gui.History|gui.History-Class-Reference]] · [[gui.SessionPerformance|gui.SessionPerformance-Class-Reference]] · [[gui.NextTrial|gui.NextTrial-Class-Reference]] · [[gui.Parameter_Monitor|gui.Parameter_Monitor-Class-Reference]] · [[gui.SyringePump|gui.SyringePump-Class-Reference]] · [[gui.PsychPlot|gui.PsychPlot-Class-Reference]] · [[gui.OnlinePlot|gui.OnlinePlot-Class-Reference]] · [[gui.BufferPlot|gui.BufferPlot-Class-Reference]] · [[gui.Notes|gui.Notes-Class-Reference]] · [[psychophysics.NAFC|psychophysics.NAFC-Class-Reference]] · [[psychophysics.Staircase|psychophysics.Staircase-Class-Reference]]
+- [[gui.components.ComponentToolbar Class Reference|gui.components.ComponentToolbar-Class-Reference]] — one toolbar over all of them
+- Adopters: [[gui.components.ParameterScatter|gui.components.ParameterScatter-Class-Reference]] · [[gui.components.History|gui.components.History-Class-Reference]] · [[gui.components.SessionPerformance|gui.components.SessionPerformance-Class-Reference]] · [[gui.components.NextTrial|gui.components.NextTrial-Class-Reference]] · [[gui.components.Parameter_Monitor|gui.components.Parameter_Monitor-Class-Reference]] · [[gui.components.SyringePump|gui.components.SyringePump-Class-Reference]] · [[gui.components.PsychPlot|gui.components.PsychPlot-Class-Reference]] · [[gui.components.OnlinePlot|gui.components.OnlinePlot-Class-Reference]] · [[gui.components.BufferPlot|gui.components.BufferPlot-Class-Reference]] · [[gui.components.Notes|gui.components.Notes-Class-Reference]] · [[psychophysics.NAFC|psychophysics.NAFC-Class-Reference]] · [[psychophysics.Staircase|psychophysics.Staircase-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]
 - Repo doc: [gui_PopOut.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md)

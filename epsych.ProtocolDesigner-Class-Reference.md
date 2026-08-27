@@ -88,7 +88,7 @@ All are `Hidden, SetAccess = protected` — the designer's internals are not API
 | `Figure`, `MainPanel`, `ToolbarPanel` | The window and its two regions |
 | `TableParams` | The parameter table |
 | `TableCompiled` | The trial preview, populated after compilation |
-| `StatusBar` | The footer `gui.StatusBar` |
+| `StatusBar` | The footer `gui.components.StatusBar` |
 | `FileMenu`, `RecentProtocolsMenu` | The menus |
 | `Btn*` | The toolbar buttons |
 

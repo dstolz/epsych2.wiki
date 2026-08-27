@@ -125,5 +125,5 @@ s = PRGMSTATE.fromString('running');   % case-insensitive, trims whitespace
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.RunExpt Class Reference|epsych.RunExpt-Class-Reference]] — the class whose `STATE` property this types
 - [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[epsych.SelfTest Class Reference|epsych.SelfTest-Class-Reference]]
-- [[gui.ModeIndicator Class Reference|gui.ModeIndicator-Class-Reference]] — shows `hw.DeviceState`, which `UpdateGUIstate` derives from this
+- [[gui.components.ModeIndicator Class Reference|gui.components.ModeIndicator-Class-Reference]] — shows `hw.DeviceState`, which `UpdateGUIstate` derives from this
 - [[RunExpt-GUI-Overview]] · [[Running-a-Session]] · [[Architecture-Overview]]

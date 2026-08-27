@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.SessionGate` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.SessionGate` Class Reference
 
-A "Begin Experiment" button that holds a session until the operator is at the rig: [obj/+gui/@SessionGate/SessionGate.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionGate/SessionGate.m).
+A "Begin Experiment" button that holds a session until the operator is at the rig: [obj/+gui/+components/@SessionGate/SessionGate.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40SessionGate/SessionGate.m).
 
 This page is the class card. For it in a GUI, see [[Behavior-GUI-Components]]; for the pattern in a paradigm of your own, [[Building-a-Behavior-GUI]].
 
@@ -26,7 +26,7 @@ classDiagram
     }
 
     class BehaviorGUI {
-        +addSessionGate(parent, options)
+        +add(cls, parent, options)
         +waitForSessionGate(timeout) bool
     }
 
@@ -41,7 +41,7 @@ classDiagram
         Idle
     }
 
-    BehaviorGUI ..> SessionGate : addSessionGate builds and registers one
+    BehaviorGUI ..> SessionGate : add builds and registers one
     SessionGate --> EventHub : ModeChange listener, from attachRuntime
     EventHub ..> DeviceState : NewMode
 
@@ -78,9 +78,9 @@ Constructor options: `Text` (`'Begin Experiment'`), the three retired labels abo
 
 ## Defaults that are decisions
 
-- **The button and the wait are two halves in two places.** `addSessionGate` belongs in `build`, `waitForSessionGate` in the subclass **constructor**. `build` runs from inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click.
+- **The button and the wait are two halves in two places.** `add('gui.components.SessionGate', …)` belongs in `build`, `waitForSessionGate` in the subclass **constructor**. `build` runs from inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click.
 - **Blocking works because of the timer.** `epsych.RunExpt` builds the behavior GUI from the PsychTimer's `StartFcn`; `start()` does not return until that callback does, and a MATLAB timer will not fire its `TimerFcn` during another of its own callbacks. Blocking in the constructor therefore holds the entire trial loop, without the runtime needing to know a gate exists.
-- **The wait `pause`s rather than spins.** Everything else in the window keeps working while it holds — for the syringe-pump paradigm this was extracted from, priming the line through [[gui.SyringePump Class Reference|gui.SyringePump-Class-Reference]]'s manual controls is most of what the operator does during the hold.
+- **The wait `pause`s rather than spins.** Everything else in the window keeps working while it holds — for the syringe-pump paradigm this was extracted from, priming the line through [[gui.components.SyringePump Class Reference|gui.components.SyringePump-Class-Reference]]'s manual controls is most of what the operator does during the hold.
 - **Releasing retires the button instead of removing it.** Removing it would reflow the layout mid-session; merely greying it would leave the operator unable to tell a Record run from a Preview or a finished one. Reusing the space it already occupies as a status line answers all three.
 - **Preview is tested alongside Record everywhere.** It is a distinct `hw.DeviceState` — `RunExpt.PsychTimerStart` picks it from `RUNTIME.isTest` — and is not `isIdle`. Matching only `Record` leaves the button live and inert through every preview run, and an operator who cannot see that a run is a preview will believe data is being saved.
 - **An idle mode arriving before anything ran leaves the gate armed.** That is a session waiting to be released, not one that finished; `CompleteText` is written only once something actually ran.
@@ -105,7 +105,7 @@ end
 
 function build(obj, fig)
     g = uigridlayout(fig, [2 1]);
-    obj.addSessionGate(g);              % <- the button
+    obj.add('gui.components.SessionGate', g);              % <- the button
 end
 ```
 
@@ -114,7 +114,7 @@ end
 Standalone, in any container:
 
 ```matlab
-gate = gui.SessionGate(panel, Text='Start When Ready');
+gate = gui.components.SessionGate(panel, Text='Start When Ready');
 gate.attachRuntime(RUNTIME);
 if ~gate.wait(300), return; end         % five minutes, then give up
 ```
@@ -122,7 +122,7 @@ if ~gate.wait(300), return; end         % five minutes, then give up
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] · [[gui.ModeIndicator Class Reference|gui.ModeIndicator-Class-Reference]] · [[gui.SyringePump Class Reference|gui.SyringePump-Class-Reference]]
+- [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] · [[gui.components.ModeIndicator Class Reference|gui.components.ModeIndicator-Class-Reference]] · [[gui.components.SyringePump Class Reference|gui.components.SyringePump-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Building-a-Behavior-GUI]]
 - Worked example: [examples/syringepump/PumpBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/syringepump/PumpBehaviorGUI.m)
 - Repo doc: [gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md)

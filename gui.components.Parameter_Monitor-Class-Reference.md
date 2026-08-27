@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Parameter_Monitor` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Parameter_Monitor` Class Reference
 
-Polls `hw.Parameter` objects and displays their current values: [obj/+gui/@Parameter_Monitor/Parameter_Monitor.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Parameter_Monitor/Parameter_Monitor.m).
+Polls `hw.Parameter` objects and displays their current values: [obj/+gui/+components/@Parameter_Monitor/Parameter_Monitor.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40Parameter_Monitor/Parameter_Monitor.m).
 
 This page is the class card. For it in a GUI, with screenshots of both display types, see [[Behavior-GUI-Components]].
 
@@ -120,18 +120,18 @@ All columns are read-only and auto-sized. Headers are **sortable** and columns *
 ## Usage
 
 ```matlab
-m = gui.Parameter_Monitor(parent, params);
-m = gui.Parameter_Monitor(parent, params, type="graphical", LayoutColumns=2);
+m = gui.components.Parameter_Monitor(parent, params);
+m = gui.components.Parameter_Monitor(parent, params, type="graphical", LayoutColumns=2);
 m.setPollPeriod(0.5);
 m.start();
 ```
 
-From a behavior GUI: `obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5)` — and a registered monitor stops polling when the session stops.
+From a behavior GUI: `obj.add('gui.components.Parameter_Monitor', p, {'InTrial','RespCode'}, pollPeriod=0.5)` — and a registered monitor stops polling when the session stops.
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.ParameterDebugger Class Reference|gui.ParameterDebugger-Class-Reference]] — the on-demand counterpart
-- [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] · [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]]
+- [[gui.components.Parameter_Control Class Reference|gui.components.Parameter_Control-Class-Reference]] · [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]]
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Parameter-Files-and-Phases]]

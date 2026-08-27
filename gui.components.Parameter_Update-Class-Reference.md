@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Parameter_Update` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Parameter_Update` Class Reference
 
-The commit button for staged parameter edits: [obj/+gui/Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/Parameter_Update.m).
+The commit button for staged parameter edits: [obj/+gui/+components/Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/Parameter_Update.m).
 
 This page is the class card. For the operator's view of the staged/committed workflow, read [[Parameter-Files-and-Phases]].
 
@@ -65,7 +65,7 @@ classDiagram
 | Property | Attributes | Role |
 |---|---|---|
 | `Button`, `Figure` | `SetAccess = immutable` | The `uibutton` and the figure it lives on |
-| `watchedHandles` | public | The `gui.Parameter_Control` handles to watch. **Its setter wires the listeners** |
+| `watchedHandles` | public | The `gui.components.Parameter_Control` handles to watch. **Its setter wires the listeners** |
 | `color_needToUpdate` | | Green — edits are pending |
 | `color_nothingToUpdate` | | Grey — nothing staged; seeded from the button's own background at construction |
 | `color_updateImmediately` | | Orange — the `Ctrl+Shift+Alt` chord is held |
@@ -77,7 +77,7 @@ classDiagram
 ## Construction
 
 ```matlab
-u = gui.Parameter_Update(RUNTIME, parent, KeySource = obj.Keys)
+u = gui.components.Parameter_Update(RUNTIME, parent, KeySource = obj.Keys)
 ```
 
 `KeySource` is a [[gui.KeyBindings|gui.KeyBindings-Class-Reference]]. The button repaints while modifiers are held, so it has to see them — but a figure has exactly **one** `WindowKeyPressFcn` slot, and this class used to claim it outright. Now it never touches a figure callback: given a `KeySource` it listens to that instance's `ModifiersChanged` event, and given none (a standalone window with no behavior GUI around it) it joins or starts the figure's shared instance through `gui.KeyBindings.getOrCreate`.
@@ -111,7 +111,7 @@ A deferred edit to a parameter with **no** trials-table column reaches nothing: 
 
 ## Session notes
 
-Every commit is recorded into `RUNTIME.NOTES` through `epsych.SessionNotes.log`, so the change is in every subject's data file whether or not the GUI shows a `gui.Notes` component:
+Every commit is recorded into `RUNTIME.NOTES` through `epsych.SessionNotes.log`, so the change is in every subject's data file whether or not the GUI shows a `gui.components.Notes` component:
 
 | Path | Entry |
 |---|---|
@@ -137,7 +137,7 @@ Three rules, and each is a decision:
 ## Usage
 
 ```matlab
-u = gui.Parameter_Update(RUNTIME, parent);   % standalone: joins the figure's KeyBindings
+u = gui.components.Parameter_Update(RUNTIME, parent);   % standalone: joins the figure's KeyBindings
 u.watchedHandles = [c1 c2 c3];
 ```
 
@@ -150,7 +150,7 @@ obj.addUpdateButton(col);                    % KeyBinding='none' drops the chord
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] — what it commits
+- [[gui.components.Parameter_Control Class Reference|gui.components.Parameter_Control-Class-Reference]] — what it commits
 - [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] — where the modifiers come from
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — fills `watchedHandles`, binds `Ctrl+Enter`
 - [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — where each commit is recorded

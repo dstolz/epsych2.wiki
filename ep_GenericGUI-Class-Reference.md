@@ -32,7 +32,7 @@ classDiagram
         +Psych
         +addButton(parent, param)
         +addControl(parent, param)
-        +addMonitor(parent, params)
+        +add(cls, parent, options)
         +register(component)
         #build(fig)*
         +classifyParameters(params)$
@@ -92,8 +92,8 @@ The layout is a 2×3 grid:
 | Region | Contents |
 |---|---|
 | Row 1, all columns — **Controls** | One button per trigger parameter, via `addButton` |
-| Row 2, columns 1–2 — **Parameter Controls** | One `gui.Parameter_Control` per writable parameter, in a scrollable column |
-| Row 2, column 3 top — **Parameter Monitor** | A `gui.Parameter_Monitor` over the read-only parameters, polling at 1 s |
+| Row 2, columns 1–2 — **Parameter Controls** | One `gui.components.Parameter_Control` per writable parameter, in a scrollable column |
+| Row 2, column 3 top — **Parameter Monitor** | A `gui.components.Parameter_Monitor` over the read-only parameters, polling at 1 s |
 | Row 2, column 3 bottom — **Event Log** | A read-only `uitextarea` fed by `log_event` |
 
 Control type is chosen from the parameter itself: `Boolean` → checkbox, more than one entry in `Values` → dropdown, otherwise an edit field.
@@ -104,8 +104,8 @@ Each of the three regions has an explicit empty state — *No trigger parameters
 
 | Property | Attributes | Role |
 |---|---|---|
-| `ParameterMonitor` | `SetAccess = protected` | The `gui.Parameter_Monitor` instance, or empty when the protocol has no read-only visible parameters |
-| `ParamControls` | `SetAccess = protected` | Cell array of the writable parameters' `gui.Parameter_Control` handles, in build order |
+| `ParameterMonitor` | `SetAccess = protected` | The `gui.components.Parameter_Monitor` instance, or empty when the protocol has no read-only visible parameters |
+| `ParamControls` | `SetAccess = protected` | Cell array of the writable parameters' `gui.components.Parameter_Control` handles, in build order |
 | `h_logArea` | `Hidden` | The event log's `uitextarea` |
 
 Everything else — `RUNTIME`, `P`, `hButtons`, `Psych`, the listeners, the component registry — is inherited from [[gui.BehaviorGUI|gui.BehaviorGUI-Class-Reference]].
@@ -126,7 +126,7 @@ Everything else — `RUNTIME`, `P`, `hButtons`, `Psych`, the listeners, the comp
 - **`createPsych` is not overridden**, so the base class takes `NewData` from `RUNTIME.EVENTS` directly rather than from a psych object's `Events`. There is nothing that must have processed the trial before the log line is written.
 - **Triggers are included in the sweep** (`includeTriggers=true`) and then separated by `classifyParameters`, rather than being fetched in a second pass. One call is what guarantees the three groups partition the same set.
 - **The monitor polls at 1 s.** Fast enough to watch a state flag, slow enough to leave a rig alone — a paradigm GUI that wants lamps at a glance asks for a shorter period explicitly (`cl_AppetitiveDetection_BehaviorGUI` uses 0.1 s).
-- **The event log is newest-first and read-only.** It is a running record for the operator, not a notes field; typed notes are [[gui.Notes|gui.Notes-Class-Reference]], which this GUI does not add.
+- **The event log is newest-first and read-only.** It is a running record for the operator, not a notes field; typed notes are [[gui.components.Notes|gui.components.Notes-Class-Reference]], which this GUI does not add.
 - **The position shims stayed.** The class predates `gui.BehaviorGUI` and its two static position methods were public API; they now forward, keyed by the same preference tag, so no operator lost a window position to the refactor.
 
 ## Compared with `gui.BasicGUI`
@@ -166,7 +166,7 @@ Choosing it explicitly for a project: **Subjects & Projects → Edit Project →
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — the base class, and the `add*` helper DSL this GUI is written in
 - [[gui.BasicGUI Class Reference|gui.BasicGUI-Class-Reference]] — the protocol-driven counterpart
-- [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] · [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]]
+- [[gui.components.Parameter_Control Class Reference|gui.components.Parameter_Control-Class-Reference]] · [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]]
 - [[cl_AppetitiveDetection_BehaviorGUI Class Reference|cl_AppetitiveDetection_BehaviorGUI-Class-Reference]] — a full paradigm GUI, for contrast
 - [[Behavior-GUI]] · [[Building-a-Behavior-GUI]] · [[Behavior-GUI-Components]] · [[Running-a-Session]]
 - Repo doc: [gui_BehaviorGUI.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorGUI.md)

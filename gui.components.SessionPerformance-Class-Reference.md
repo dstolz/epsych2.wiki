@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.SessionPerformance` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.SessionPerformance` Class Reference
 
-The generic session performance summary — counts, rates, d′, criterion: [obj/+gui/@SessionPerformance/SessionPerformance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionPerformance/SessionPerformance.m).
+The generic session performance summary — counts, rates, d′, criterion: [obj/+gui/+components/@SessionPerformance/SessionPerformance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40SessionPerformance/SessionPerformance.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]]; for the analysis behind it, [[Training-and-Online-Analysis]].
 
@@ -80,24 +80,24 @@ or by the operator: right-click → **Trials Included**, which offers All Trials
 - **The active window is always stated in the header.** A d′ is meaningless without knowing what it was computed over, and a summary panel that quietly changed scope would be worse than none.
 - **`FontSize` is the caption size and scales the whole panel**: values render 2 pt larger, the supporting counts 2 pt smaller, the header 1 pt smaller. One setting, proportional result.
 - **A pop-out carries its own trial window and its own metric selection.** Watching the last 20 trials in a second window leaves the embedded panel showing the whole session — which is the point of having two.
-- **Window, metric selection, and font size all persist** by `PreferenceTag`, matching `gui.NextTrial` and `gui.ParameterScatter`.
+- **Window, metric selection, and font size all persist** by `PreferenceTag`, matching `gui.components.NextTrial` and `gui.components.ParameterScatter`.
 - **Aborts are excluded from rate denominators by default**, following the analysis object — an abort is a lapse of engagement, not a wrong answer. `IncludeAborts` changes it.
 
-> 🔑 **This panel does not apply to a forced choice.** `psychophysics.SessionMetrics` assumes the stimulus/catch split of a detection task, which an N-AFC does not have — which is why `TwoAFCBehaviorGUI` carries no `gui.SessionPerformance`.
+> 🔑 **This panel does not apply to a forced choice.** `psychophysics.SessionMetrics` assumes the stimulus/catch split of a detection task, which an N-AFC does not have — which is why `TwoAFCBehaviorGUI` carries no `gui.components.SessionPerformance`.
 
 ## Usage
 
 ```matlab
-p = gui.SessionPerformance(obj.RUNTIME, panel);
+p = gui.components.SessionPerformance(obj.RUNTIME, panel);
 obj.register(p);
 p.TrialWindow = 20;
 ```
 
-From a behavior GUI: `obj.addPerformance(panel, Metrics=..., TrialWindow=...)`.
+From a behavior GUI: `obj.add('gui.components.SessionPerformance', panel, Metrics=..., TrialWindow=...)`.
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.History Class Reference|gui.History-Class-Reference]] · [[gui.PsychPlot Class Reference|gui.PsychPlot-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.History Class Reference|gui.components.History-Class-Reference]] · [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Training-and-Online-Analysis]] · [[Psychophysics-Framework]]
 - Repo doc: [gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)

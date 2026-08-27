@@ -58,7 +58,7 @@ classDiagram
 
 - **`NewMode` is untyped rather than declared `hw.DeviceState`.** The event is the runtime's general "the session changed state" channel; constraining the property would rule out a paradigm signalling something the enumeration does not name.
 - **The constructor guards on `nargin`.** A no-argument `epsych.eventModeChange()` yields an empty `NewMode` rather than an error, so the class stays constructible in a test or a default-initialised array.
-- **Components react to the transition, not to a poll.** `gui.Parameter_Control` greys itself out at `Idle`/`Standby` on the strength of this, which is also why a review moves its backends `Standby → Idle` only *after* the window is built: `mode` is `AbortSet`, so a control built at `Idle` would never see the change.
+- **Components react to the transition, not to a poll.** `gui.components.Parameter_Control` greys itself out at `Idle`/`Standby` on the strength of this, which is also why a review moves its backends `Standby → Idle` only *after* the window is built: `mode` is `AbortSet`, so a control built at `Idle` would never see the change.
 
 ## Usage
 

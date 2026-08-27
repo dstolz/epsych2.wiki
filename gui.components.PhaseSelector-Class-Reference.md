@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.PhaseSelector` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.PhaseSelector` Class Reference
 
-The dropdown and buttons for selecting, loading, and saving training phases: [obj/+gui/@PhaseSelector/PhaseSelector.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PhaseSelector/PhaseSelector.m).
+The dropdown and buttons for selecting, loading, and saving training phases: [obj/+gui/+components/@PhaseSelector/PhaseSelector.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40PhaseSelector/PhaseSelector.m).
 
 This page is the class card. For the operator's workflow, read [[Parameter-Files-and-Phases]].
 
@@ -99,7 +99,7 @@ A directory chosen with **Dir...** (or adopted by a save) outranks the one the c
 - **A missing, unset, or empty phase directory is a normal state, not an error.** The component builds with an empty phase list and a description explaining where it looked. Host GUIs should therefore **create it unconditionally** rather than gating on `isfolder`.
 - **Save still works with no directory**, and **adopts the directory it saved into** when the configured one does not exist — so the first save on a new rig configures the component as a side effect of doing the obvious thing.
 - **Selecting prints; loading applies.** Two steps, because a phase load rewrites the live session's parameters and an operator should be able to look before committing. Selecting also stages the Load button — amber, relabelled `Load *` — so a selected-but-unloaded phase is not mistaken for a loaded one.
-- **Every load and save is recorded as a session note.** `epsych.SessionNotes.log` puts `Saved phase "X"`, `Loaded phase "X"; updated: A, B, C`, or `Loaded phase "X" (no parameter changes)` into `RUNTIME.NOTES`, which reaches `Info.Notes` in **every** subject's data file whether or not the GUI shows a `gui.Notes` component. **Names only** — the per-parameter values are the trial record's job. This is one of the three stock commit paths that make session-record notes standard for a behavior GUI, alongside a `gui.Parameter_Update` commit and an `autoCommit` `addControl` edit.
+- **Every load and save is recorded as a session note.** `epsych.SessionNotes.log` puts `Saved phase "X"`, `Loaded phase "X"; updated: A, B, C`, or `Loaded phase "X" (no parameter changes)` into `RUNTIME.NOTES`, which reaches `Info.Notes` in **every** subject's data file whether or not the GUI shows a `gui.components.Notes` component. **Names only** — the per-parameter values are the trial record's job. This is one of the three stock commit paths that make session-record notes standard for a behavior GUI, alongside a `gui.components.Parameter_Update` commit and an `autoCommit` `addControl` edit.
 - **The change set is what the phase actually changed**, snapshotted *before* the load rather than reused from the dropdown preview: live values can move while the operator decides, and a stale snapshot would credit the phase with someone else's edit. `TrialType` and transient control toggles are dropped from it, so the operator's current toggle state is never pushed into the trial table as though the phase had set it.
 
 ## Usage
@@ -107,14 +107,14 @@ A directory chosen with **Dir...** (or adopted by a save) outranks the one the c
 Inside a `gui.BehaviorGUI` subclass's `build`, as `cl_AppetitiveDetection_BehaviorGUI` does — built unconditionally, since a missing phase directory is a normal state:
 
 ```matlab
-obj.PhaseSelector   = obj.register(gui.PhaseSelector(obj.RUNTIME, PhasePath));
+obj.PhaseSelector   = obj.register(gui.components.PhaseSelector(obj.RUNTIME, PhasePath));
 obj.h_PhaseSelector = obj.PhaseSelector.createGUI(panel);
 ```
 
 Standalone:
 
 ```matlab
-ps = gui.PhaseSelector(RUNTIME, 'C:\path\to\phase_files');
+ps = gui.components.PhaseSelector(RUNTIME, 'C:\path\to\phase_files');
 h  = ps.createGUI(uipanel(uifigure));
 ```
 

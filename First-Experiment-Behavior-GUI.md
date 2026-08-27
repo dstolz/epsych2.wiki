@@ -78,8 +78,8 @@ The right column is built almost entirely from reusable
 - **Session Controls** — `addControl` rows for `RespWinDelay` and
   `RespWinDur`, committed together by an `addUpdateButton`. Edit them
   mid-session to make the task easier or harder.
-- **Session Performance** — an `addPerformance` panel
-  (`gui.SessionPerformance` over a `psychophysics.Detection` created in
+- **Session Performance** — a `gui.components.SessionPerformance` panel
+  (`gui.components.SessionPerformance` over a `psychophysics.Detection` created in
   `createPsych`): trial counts, hit and false-alarm rates, d′, updating on
   every `NewData`.
 - **Manual Scoring** — four plain buttons (Hit / Miss / False Alarm /

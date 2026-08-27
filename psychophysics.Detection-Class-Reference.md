@@ -2,7 +2,7 @@
 
 Hit rate, false-alarm rate, d', A' and bias for a detection task, grouped by unique stimulus value: [obj/+psychophysics/@Detection/Detection.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m).
 
-This page is the class card. For how the package fits together, read [[Psychophysics-Framework]]; for the plots built on it, [[gui.PsychPlot|gui.PsychPlot-Class-Reference]] and [[gui.SlidingWindowPerformancePlot|gui.SlidingWindowPerformancePlot-Class-Reference]].
+This page is the class card. For how the package fits together, read [[Psychophysics-Framework]]; for the plots built on it, [[gui.components.PsychPlot|gui.components.PsychPlot-Class-Reference]] and [[gui.components.SlidingWindowPerformancePlot|gui.components.SlidingWindowPerformancePlot-Class-Reference]].
 
 ## Table of contents
 
@@ -141,7 +141,7 @@ Two consequences a reader would otherwise re-derive:
 | `NumTrials` | `numel(DATA)` — every trial, regardless of type |
 | `trialTypes`, `TrialType` | Per-trial types as `epsych.BitMask` values / as numbers |
 | `trialValues` | The tracked parameter's value on each `targetTrialType` trial |
-| `uniqueValues`, `ParameterValues` | `unique(trialValues)`. `ParameterValues` is the alias `gui.PsychPlot` reads |
+| `uniqueValues`, `ParameterValues` | `unique(trialValues)`. `ParameterValues` is the alias `gui.components.PsychPlot` reads |
 | `countUniqueValues` | Trials at each unique value |
 | `Count`, `Rate` | Struct arrays, one element per unique value — see below |
 | `Hit_Rate`, `Miss_Rate`, `FA_Rate`, `CR_Rate` | Scored rates — see below |
@@ -193,7 +193,7 @@ Their `bounds` argument defaults to `[0.01 0.99]` — **not** the `[0.05 0.95]` 
 - **`Rate` is the proportion of all trials at a value, and stays that way.** `Hit_Rate` used to be `[obj.Rate.Hit]` and no longer is; `Rate` was left alone because it is what displays showing a per-outcome breakdown read.
 - **`FA_Rate` is one session-wide number, replicated.** A catch trial carries no stimulus value, so there is nothing to group it by; replication is what lets it be drawn on the same x-axis as the hit rates.
 - **`infCorrection` moves d' and bias but never A'.** A' is defined at rates of 0 and 1, so clamping would only bias it toward chance — the correction is passed to `d_prime` and `bias` and withheld from `a_prime` at every call site.
-- **Aborts are excluded from `Hit_Rate` and `FA_Rate` by default**, matching the rest of the toolbox. `gui.SlidingWindowPerformancePlot` follows `IncludeAborts` from its analysis object rather than carrying its own copy. Before 2026-08-19 this class divided by every trial at a stimulus value while `SessionMetrics` did not, so one session gave two different d'.
+- **Aborts are excluded from `Hit_Rate` and `FA_Rate` by default**, matching the rest of the toolbox. `gui.components.SlidingWindowPerformancePlot` follows `IncludeAborts` from its analysis object rather than carrying its own copy. Before 2026-08-19 this class divided by every trial at a stimulus value while `SessionMetrics` did not, so one session gave two different d'.
 - **`M` and `N` are refreshed only by `update_data`.** They are decoded once per `NewData` event rather than per property read, and `Count` slices them; assigning `TRIALS` by hand does not refresh them.
 - **`ParameterName` validates against `ValidParameters`.** Setting it to a field that is not a written parameter raises `psychophysics:Detection:invalidParameter`, so switching the independent variable cannot silently group by a field the protocol never wrote. With no `TRIALS` yet, `ValidParameters` is empty and the assertion passes.
 - **`Trial_Index` returns 1 before the first trial where `trialIndex` returns `[]`.** The two exist separately because a plot indexing with the value needs a number.
@@ -222,7 +222,7 @@ P.infCorrection = [0.01 0.99]; % moves DPrime and Bias, never APrime
 Driving a plot, and listening to the analysis rather than the runtime:
 
 ```matlab
-plt = gui.PsychPlot(P, ax);
+plt = gui.components.PsychPlot(P, ax);
 plt.PlotType = 'APrime';
 addlistener(P.Events, 'NewData', @(src,evt) disp(P.DPrime));
 ```
@@ -240,7 +240,7 @@ psychophysics.Detection.a_prime([0.3 0.6 0.9], 0.2)    % rates broadcast
 - [[psychophysics.Metrics Class Reference|psychophysics.Metrics-Class-Reference]] — the arithmetic every static here forwards to
 - [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the session-level summary, over a trial window
 - [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — the base class this one does *not* inherit
-- [[gui.PsychPlot Class Reference|gui.PsychPlot-Class-Reference]] · [[gui.Performance Class Reference|gui.Performance-Class-Reference]] · [[gui.SlidingWindowPerformancePlot Class Reference|gui.SlidingWindowPerformancePlot-Class-Reference]] — the displays
+- [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]] · [[gui.components.Performance Class Reference|gui.components.Performance-Class-Reference]] · [[gui.components.SlidingWindowPerformancePlot Class Reference|gui.components.SlidingWindowPerformancePlot-Class-Reference]] — the displays
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]] · [[epsych.EventHub Class Reference|epsych.EventHub-Class-Reference]] · [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]
 - Repo docs: [psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md), [psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md)

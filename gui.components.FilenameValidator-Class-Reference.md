@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.FilenameValidator` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.FilenameValidator` Class Reference
 
-An edit field that validates and commits the runtime's data filename: [obj/+gui/@FilenameValidator/FilenameValidator.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40FilenameValidator/FilenameValidator.m).
+An edit field that validates and commits the runtime's data filename: [obj/+gui/+components/@FilenameValidator/FilenameValidator.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40FilenameValidator/FilenameValidator.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -58,7 +58,7 @@ classDiagram
 ## Usage
 
 ```matlab
-v = gui.FilenameValidator(RUNTIME, parent, defaultFilename);
+v = gui.components.FilenameValidator(RUNTIME, parent, defaultFilename);
 obj.register(v);
 ```
 

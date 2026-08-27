@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Triggers` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Triggers` Class Reference
 
-A table of TDT trigger tags with click-to-fire: [obj/+gui/@Triggers/Triggers.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Triggers/Triggers.m).
+A table of TDT trigger tags with click-to-fire: [obj/+gui/+components/@Triggers/Triggers.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40Triggers/Triggers.m).
 
 This page is the class card. It is TDT-specific — see [[Behavior-GUI-Components]] for the general components.
 
@@ -62,8 +62,8 @@ classDiagram
 ## Usage
 
 ```matlab
-obj = gui.Triggers(RUNTIME, TDTActiveX);
-obj = gui.Triggers(RUNTIME, TDTActiveX, container, 2);
+obj = gui.components.Triggers(RUNTIME, TDTActiveX);
+obj = gui.components.Triggers(RUNTIME, TDTActiveX, container, 2);
 obj.build(RUNTIME);
 ```
 
@@ -71,6 +71,6 @@ obj.build(RUNTIME);
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.Helper Class Reference|gui.Helper-Class-Reference]] — the base it inherits
-- [[gui.OnlinePlot Class Reference|gui.OnlinePlot-Class-Reference]] — the other TDT-specific component
+- [[gui.components.OnlinePlot Class Reference|gui.components.OnlinePlot-Class-Reference]] — the other TDT-specific component
 - [[gui.ParameterDebugger Class Reference|gui.ParameterDebugger-Class-Reference]] — the backend-agnostic way to fire a trigger
 - [[Behavior-GUI-Components]] · [[Hardware-Abstraction-Layer]]

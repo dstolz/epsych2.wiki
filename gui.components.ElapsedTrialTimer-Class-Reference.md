@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.ElapsedTrialTimer` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.ElapsedTrialTimer` Class Reference
 
-A counter tracking elapsed time since the last completed trial, with an optional label: [obj/+gui/@ElapsedTrialTimer/ElapsedTrialTimer.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ElapsedTrialTimer/ElapsedTrialTimer.m).
+A counter tracking elapsed time since the last completed trial, with an optional label: [obj/+gui/+components/@ElapsedTrialTimer/ElapsedTrialTimer.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40ElapsedTrialTimer/ElapsedTrialTimer.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -73,9 +73,9 @@ classDiagram
 ## Usage
 
 ```matlab
-t = gui.ElapsedTrialTimer;                        % standalone, no GUI label
-t = gui.ElapsedTrialTimer(fig);                   % with a label in a figure
-t = gui.ElapsedTrialTimer(fig, FontSize=14, Prefix='ITI: ');
+t = gui.components.ElapsedTrialTimer;                        % standalone, no GUI label
+t = gui.components.ElapsedTrialTimer(fig);                   % with a label in a figure
+t = gui.components.ElapsedTrialTimer(fig, FontSize=14, Prefix='ITI: ');
 t.attachRuntime(RUNTIME);
 t.start;
 
@@ -87,7 +87,7 @@ From a behavior GUI, build it and hand it to `register`.
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.SessionClock Class Reference|gui.SessionClock-Class-Reference]] — the four-line counterpart
-- [[gui.ModeIndicator Class Reference|gui.ModeIndicator-Class-Reference]] · [[gui.GenericTimer Class Reference|gui.GenericTimer-Class-Reference]]
+- [[gui.components.SessionClock Class Reference|gui.components.SessionClock-Class-Reference]] — the four-line counterpart
+- [[gui.components.ModeIndicator Class Reference|gui.components.ModeIndicator-Class-Reference]] · [[gui.GenericTimer Class Reference|gui.GenericTimer-Class-Reference]]
 - [[epsych.EventHub Class Reference|epsych.EventHub-Class-Reference]]
 - [[Behavior-GUI-Components]]

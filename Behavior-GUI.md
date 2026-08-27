@@ -102,7 +102,7 @@ classdef MyTaskGUI < gui.BehaviorGUI
             obj.addUpdateButton(col);
 
             p = uipanel(g, 'Title', 'Monitor');
-            obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5);
+            obj.add('gui.components.Parameter_Monitor', p, {'InTrial','RespCode'}, pollPeriod=0.5);
         end
 
         function onNewData(obj, src, event)

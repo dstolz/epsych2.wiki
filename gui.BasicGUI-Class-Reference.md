@@ -41,9 +41,9 @@ From an `epsych.Protocol`, automatically:
 |---|---|
 | Each `hw.Interface` with visible writable parameters | One tab |
 | Each `hw.Module` within a tab | One labelled panel |
-| Each visible writable parameter | A `gui.Parameter_Control` with `type='auto'` |
-| The strictly `Read`-access parameters | A `gui.Parameter_Monitor` table in the right-hand panel |
-| A supplied `RUNTIME` | A `gui.Parameter_Update` button below the tabs |
+| Each visible writable parameter | A `gui.components.Parameter_Control` with `type='auto'` |
+| The strictly `Read`-access parameters | A `gui.components.Parameter_Monitor` table in the right-hand panel |
+| A supplied `RUNTIME` | A `gui.components.Parameter_Update` button below the tabs |
 
 ## Options
 
@@ -75,6 +75,6 @@ obj = gui.BasicGUI(Protocol, RUNTIME=R, parent=p, colWidth=200, ...
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — what a real paradigm window subclasses
-- [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] · [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]]
+- [[gui.components.Parameter_Control Class Reference|gui.components.Parameter_Control-Class-Reference]] · [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]]
 - [[epsych.Protocol Class Reference|epsych.Protocol-Class-Reference]]
 - [[Building-a-Behavior-GUI]] · [[Behavior-GUI-Components]]

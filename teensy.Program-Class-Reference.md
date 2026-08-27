@@ -206,12 +206,12 @@ The names are not arbitrary:
 | Name | Read literally by |
 |---|---|
 | `x_NewTrial_<BoxID>`, `x_ResetTrig_<BoxID>`, `x_TrialComplete_<BoxID>` | `epsych.Runtime.resolveTriggerParameters` — a missing one aborts the run |
-| `_TrigState~<BoxID>`, `_TrialNum~<BoxID>` | [[gui.OnlinePlot\|gui.OnlinePlot-Class-Reference]] |
-| `RespCode` | [[gui.History\|gui.History-Class-Reference]], [[psychophysics.Detection\|psychophysics.Detection-Class-Reference]] |
+| `_TrigState~<BoxID>`, `_TrialNum~<BoxID>` | [[gui.components.OnlinePlot\|gui.components.OnlinePlot-Class-Reference]] |
+| `RespCode` | [[gui.components.History\|gui.components.History-Class-Reference]], [[psychophysics.Detection\|psychophysics.Detection-Class-Reference]] |
 | `RespLatency` | Milliseconds from trial start to the `MarkLatency` action |
 | `TrialType` | `psychophysics.Detection`, separately from `RespCode` |
 
-Emitting all of them is what makes a Teensy protocol light up the shipped GUIs with no extra wiring. **Every channel — input *and* output — is emitted as a readable parameter**, so the per-trial DATA record carries what each sensor and each output was doing; a digital output held high for the duration of a state therefore becomes a lamp in [[gui.Parameter_Monitor|gui.Parameter_Monitor-Class-Reference]].
+Emitting all of them is what makes a Teensy protocol light up the shipped GUIs with no extra wiring. **Every channel — input *and* output — is emitted as a readable parameter**, so the per-trial DATA record carries what each sensor and each output was doing; a digital output held high for the duration of a state therefore becomes a lamp in [[gui.components.Parameter_Monitor|gui.components.Parameter_Monitor-Class-Reference]].
 
 `applyToModule(module, Mode="merge")` turns the specs into real parameters. `"merge"` (the default) **skips names the module already has**, so applying twice is idempotent and hand-edited parameters survive; `"replace"` clears the module's parameters first.
 

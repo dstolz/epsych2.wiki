@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Performance` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Performance` Class Reference
 
-A table summarizing behavioral performance per stimulus value: [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Performance/Performance.m).
+A table summarizing behavioral performance per stimulus value: [obj/+gui/+components/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40Performance/Performance.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -57,12 +57,12 @@ classDiagram
 - **`TargetTrialType` exists so a paradigm is not stuck with someone else's trials.** Every row is computed over the trials carrying that bit, so anything with more than one target category — or a protocol that numbers them differently — sets it here rather than silently scoring the wrong subset.
 - **`TrialType_0` is the default** because it is what a single-target detection protocol uses, which is the common case.
 - **Rows sort descending by default**, putting the strongest stimulus first, which is the order a psychometric table is usually read in.
-- **This is the per-stimulus-value table; [[gui.SessionPerformance|gui.SessionPerformance-Class-Reference]] is the whole-session summary.** They answer different questions and both are usually on screen.
+- **This is the per-stimulus-value table; [[gui.components.SessionPerformance|gui.components.SessionPerformance-Class-Reference]] is the whole-session summary.** They answer different questions and both are usually on screen.
 
 ## Usage
 
 ```matlab
-p = gui.Performance(obj.Psych, panel);
+p = gui.components.Performance(obj.Psych, panel);
 p.TargetTrialType = epsych.BitMask.TrialType_1;
 obj.register(p);
 ```
@@ -70,7 +70,7 @@ obj.register(p);
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]] — the session-level summary
-- [[gui.PsychPlot Class Reference|gui.PsychPlot-Class-Reference]] — the same numbers as a plot
+- [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]] — the session-level summary
+- [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]] — the same numbers as a plot
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Training-and-Online-Analysis]]

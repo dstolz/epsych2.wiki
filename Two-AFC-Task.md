@@ -121,7 +121,7 @@ Three things follow from this table:
 
 ## Watching it live
 
-The operator panel's third box is a `gui.ParameterScatter` — every answered
+The operator panel's third box is a `gui.components.ParameterScatter` — every answered
 and aborted trial as its own point, `SignedContrast` against `ChoiceSide`,
 colored by the decoded outcome. It is the per-trial complement to the
 **Choices by Signed Contrast** plot below it: the plot answers "what fraction
@@ -138,7 +138,7 @@ to watch for mid-session. **Below:** the two choice functions crossing near
 zero, P(chose left) falling as P(chose right) rises, with the dashed 1/N
 chance line between them. The X, Y, and Color dropdowns can be re-aimed at
 any other recorded field, live, the same as every other
-`gui.ParameterScatter` in the toolbox.*
+`gui.components.ParameterScatter` in the toolbox.*
 
 That lower panel is a [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_NAFC.md)
 drawing itself. `TwoAFCBehaviorGUI.createPsych` builds one over
@@ -160,7 +160,7 @@ of its own; the header tally the GUI keeps is read straight from
 something `explore_2afc_data` computes after the fact): `TwoAFCBehaviorGUI`
 writes `Contrast * (2*TrialType - 1)` into it alongside `ChoiceSide` and
 `RT_ms` at the end of every trial, which is what makes it selectable in a
-scatter plot in the first place — `gui.ParameterScatter` only offers fields
+scatter plot in the first place — `gui.components.ParameterScatter` only offers fields
 that are actually recorded into `DATA`.
 
 ## Reading your data
@@ -208,7 +208,7 @@ Everything is in
 | File | Purpose |
 |---|---|
 | `create_2afc_protocol.m` | Builds `TwoAFC.eprot` — crossed conditions, randomized ITI, read-back parameters (including `SignedContrast`), core triggers |
-| `TwoAFCBehaviorGUI.m` | The behavior GUI: stimulus fields, LEFT/RIGHT plus arrow keys, a live `gui.ParameterScatter` over a `psychophysics.NAFC` choice plot, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
+| `TwoAFCBehaviorGUI.m` | The behavior GUI: stimulus fields, LEFT/RIGHT plus arrow keys, a live `gui.components.ParameterScatter` over a `psychophysics.NAFC` choice plot, and the rig role (timeline, scoring, `x_TrialComplete_1`) |
 | `run_2afc_experiment.m` | One-command session on the real timer loop |
 | `explore_2afc_data.m` | Decoding, the choice-curve fit, and the toolbox cross-check |
 

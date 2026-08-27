@@ -2,7 +2,7 @@
 
 🚧 The backend for a New Era NE-1000 Multi-Phaser syringe pump over RS-232, driving it as a single-rate reward dispenser: [obj/+hw/@NE1000/NE1000.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40NE1000/NE1000.m). **Under development.**
 
-This page is the class card. For the operator's side, read [[Video-and-Peripherals]] and the `gui.SyringePump` entry in [[Behavior-GUI-Components]]; for the long-form rationale, the repo doc linked at the bottom.
+This page is the class card. For the operator's side, read [[Video-and-Peripherals]] and the `gui.components.SyringePump` entry in [[Behavior-GUI-Components]]; for the long-form rationale, the repo doc linked at the bottom.
 
 ## Table of contents
 
@@ -94,7 +94,7 @@ classDiagram
 
 The pump speaks Basic-mode ASCII (user manual #1200-01, firmware V3.923, §10): CR-terminated lines optionally prefixed with a 0–99 network address, and every reply is a packet `<STX><addr><status>[data]<ETX>` whose status character reports the pump's state with **every** exchange. Five properties of that protocol shape the whole class:
 
-- **Strict master-slave.** The pump never transmits except in answer to a command, and will not accept a new command until it has begun answering the previous one. All I/O is therefore synchronous single transactions — and a transaction re-entered from a timer callback is **dropped** rather than interleaved. `gui.SyringePump` polls at 4 Hz and MATLAB runs timers while a `serialport` read blocks, so without the `busy_` guard the two exchanges consume each other's replies and desync the link.
+- **Strict master-slave.** The pump never transmits except in answer to a command, and will not accept a new command until it has begun answering the previous one. All I/O is therefore synchronous single transactions — and a transaction re-entered from a timer callback is **dropped** rather than interleaved. `gui.components.SyringePump` polls at 4 Hz and MATLAB runs timers while a `serialport` read blocks, so without the `busy_` guard the two exchanges consume each other's replies and desync the link.
 - **A missing reply serves the last good value, never `[]`.** The trial-end sweep writes whatever comes back straight into `DATA`, so a dropped packet has to degrade to a stale number rather than to empty. Queries are resent once; commands never are.
 - **Safe mode has to be escaped.** A pump left in Safe mode (CRC-framed packets) ignores bare ASCII, so `connect()` first sends the documented escape packet (§10.2.2). In Basic mode the pump accepts either framing, so the escape is harmless when it was not needed.
 - **An alarm reply *is* the acknowledgment.** Alarms (stall, reset, program error) must be acknowledged before the pump accepts changes, and per the manual an alarm status carried in the reply to any valid command counts. `transact_` logs it and records it in `LastAlarm`.
@@ -156,11 +156,11 @@ Fixed, built by `populateModule_`, and laid out against the two filters describe
 | `Rate`, `Volume` | ✔ | `Any` | Trial config **and** a `DATA` field |
 | `VolumeInfused`, `VolumeWithdrawn` | ✔ | `Read` | `DATA` field only |
 | `Direction`, `Diameter`, `Status` | ✘ | — | Operator-facing through `set_parameter`/`get_parameter` only |
-| `Start`, `Stop`, `ClearVolume` | ✘ | trigger | For `gui.Triggers` and custom behavior GUIs |
+| `Start`, `Stop`, `ClearVolume` | ✘ | trigger | For `gui.components.Triggers` and custom behavior GUIs |
 
 `Rate` and `Volume` carry unit labels derived from `RateUnits` (`mL/hr` and `mL` by default), which is why changing units **converts** the value rather than reinterpreting it.
 
-Writes to `Rate` first try `'<value><units>'` and fall back to the bare value, because the pump rejects a units-bearing `RAT` mid-dispense. That fallback is exactly why `gui.SyringePump` refuses a units change while the pump runs: the bare value would land in the *old* units.
+Writes to `Rate` first try `'<value><units>'` and fall back to the bare value, because the pump rejects a units-bearing `RAT` mid-dispense. That fallback is exactly why `gui.components.SyringePump` refuses a units change while the pump runs: the bare value would land in the *old* units.
 
 ## The TTL trigger
 
@@ -229,7 +229,7 @@ I.TTLTrigger  = true;                % asserted immediately
 An operator panel, with or without a pump in the protocol:
 
 ```matlab
-gui.SyringePump(RUNTIME);            % see Behavior-GUI-Components
+gui.components.SyringePump(RUNTIME);            % see Behavior-GUI-Components
 ```
 
 ## See also
@@ -238,5 +238,5 @@ gui.SyringePump(RUNTIME);            % see Behavior-GUI-Components
 - [[hw.Interface Class Reference|hw.Interface-Class-Reference]] — the connect-recovery hooks and what `canRunOffline` obliges
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]] — the Visible/Access matrix the table is laid out against
 - [[Video-and-Peripherals]] — reward delivery on a rig
-- [[Behavior-GUI-Components]] — `gui.SyringePump`, the operator panel
+- [[Behavior-GUI-Components]] — `gui.components.SyringePump`, the operator panel
 - Repo doc: [hw_NE1000.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_NE1000.md)

@@ -47,21 +47,32 @@ gui.BehaviorBuilder('MyTask.eblt')      % re-open an existing one
 | Category | Components |
 |---|---|
 | **Controls** | **Control Column** — parameter controls in a titled column, with the Update button added for you · **Button Row** — trigger and toggle buttons, optionally with a Screen Capture button |
+| **Displays** | **Parameter Monitor** · **Next Trial** · **Session Performance** · **Parameter Scatter** · **Trial History**\* · **Psych Plot**\* · **Staircase Plot**\* · **Sliding Window**\* · **Online Plot** — names the parameters or bitmask bank to trace · **Buffer Plot** — buffer contents, once per completed trial · **Session Clock** · **Trial Timer** · **Mode Indicator** |
 | **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** · **Session Gate** — the button label · **Phase Selector** — the phase folder · **Status Bar** — its initial text · **Filename Field** — the default `.mat` name |
 
 \* needs a psych analysis. Every component that adopts [[gui.PopOut|Behavior-GUI-Components]] can be given a pop-out button from the inspector checkbox.
 
-**Session Gate places only the button.** The hold itself is `obj.waitForSessionGate()` in a constructor, and the builder never generates a constructor — so the emitted region carries a comment saying so, and a design that wants the session actually held needs that one line added by hand afterwards. See [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]].
+**Session Gate places only the button.** The hold itself is `obj.waitForSessionGate()` in a constructor, and the builder never generates a constructor — so the emitted region carries a comment saying so, and a design that wants the session actually held needs that one line added by hand afterwards. See [[gui.components.SessionGate Class Reference|gui.components.SessionGate-Class-Reference]].
 
-**Online Plot must name at least one source.** Left empty, `gui.OnlinePlot` opens a `listdlg` at construction, and a generated `build` must never block on a dialog; validation refuses a sourceless region rather than emitting one. Its dialog lists the protocol's Read parameters and takes bitmask **bank** names as free text, because a bank's `~BMid-*` parameters are invisible and so never reach the layout spec's parameter snapshot.
+**Online Plot must name at least one source.** Left empty, `gui.components.OnlinePlot` opens a `listdlg` at construction, and a generated `build` must never block on a dialog; validation refuses a sourceless region rather than emitting one. Its dialog lists the protocol's Read parameters and takes bitmask **bank** names as free text, because a bank's `~BMid-*` parameters are invisible and so never reach the layout spec's parameter snapshot.
 
 **`gui.ParameterTracker` is deliberately not on the palette**: it builds its own window, so there is no region for it to occupy. Open it from [[gui.ParameterDebugger|gui.ParameterDebugger-Class-Reference]], or declare it as a lazy entry on a component toolbar.
 
-**Session Notes** is the one exception to that pop-out checkbox. In its **Button only** form the region *is* a pop-out opener — the button's whole job is to open the notes in a window — so validation clears the region's pop-out flag rather than generating a second button onto the same window, and the emitted line is `obj.addNotesButton(...)` instead of `obj.addNotes(...)`. Two notes regions in one design get uniqued `PreferenceTag`s like any other repeated component.
+**Session Notes** is the one exception to that pop-out checkbox. In its **Button only** form the region *is* a pop-out opener — the button's whole job is to open the notes in a window — so validation clears the region's pop-out flag rather than generating a second button onto the same window, and the emitted line is `obj.add('gui.components.Notes', ..., ButtonOnly=true)` instead of `obj.add('gui.components.Notes', ...)`. Two notes regions in one design get uniqued `PreferenceTag`s like any other repeated component.
 
-Control types default through the same scoring `gui.Parameter_Control` uses for `Type='auto'` — trigger becomes a momentary button, read-only or expression-driven becomes a readout, Boolean becomes a checkbox, multiple `Values` become a dropdown, everything else an edit field. The dialog offers `auto`, `editfield`, `dropdown`, `checkbox`, and `readonly`; anything beyond that (`range` pairs, `stimtype` pickers, `PostUpdateFcn` chains) is a hand edit in the generated file.
+Control types default through the same scoring `gui.components.Parameter_Control` uses for `Type='auto'` — trigger becomes a momentary button, read-only or expression-driven becomes a readout, Boolean becomes a checkbox, multiple `Values` become a dropdown, everything else an edit field. The dialog offers `auto`, `editfield`, `dropdown`, `checkbox`, and `readonly`; anything beyond that (`range` pairs, `stimtype` pickers, `PostUpdateFcn` chains) is a hand edit in the generated file.
 
 Each of these components is catalogued on its own, with a screenshot and its native API, in [[Behavior GUI Components|Behavior-GUI-Components]].
+
+### A new component appears on the palette by itself
+
+The catalog is no longer where a component is *declared*. It keeps the hand-written rows above and **appends whatever else it finds in the `gui.components` package**, reading each class's own [[gui.ComponentSpec|gui.ComponentSpec-Class-Reference]]. A component that declares `getComponentSpec` — or one outside the toolbox, named in a hand-written `.eblt` spec, since a catalog lookup accepts a fully-qualified class name — reaches the palette, the **Configure…** form and the code generator with no builder edit at all.
+
+Discovery never overrides a hand-written row, and that is deliberate: those rows carry two things a spec does not — the option field names that saved `.eblt` files already use, and the flag saying which types have a bespoke configuration dialog. Making them generic would mean renaming option fields inside every saved `.eblt` on every rig, the same class of silent breakage as changing the palette's `Type` strings. So the existing components keep their exact behaviour and file compatibility, and anything new is free.
+
+For a discovered component the **Configure…** button builds the shared form from the spec: each option becomes a field of the kind it declares, and the generator emits an `obj.add(...)` line carrying only the options that differ from the spec's declared defaults. Options that declare *no* default stay unstated, so the operator's saved preference still wins — and a `PreferenceTag` is minted for a class placed twice only when its spec declares that option, since a component that cannot accept one would fail to construct on the second placement.
+
+Two classes in the package are marked unplaceable to keep the palette honest: the legacy `Performance`, which would collide with `SessionPerformance` over the `Performance` type, and `MicrophonePlot`, which needs a specific parameter to mean anything.
 
 ## What comes out
 
@@ -69,7 +80,7 @@ Each of these components is catalogued on its own, with a screenshot and its nat
 
 *The class that design exports, running against a software-only runtime before any trials — same panels, same cells as the canvas above. The plots and tables are empty because nothing has run yet; the reward button, the camera button, the staged controls with their idle **Nothing to Update** commit button, and the polled monitor are all live.*
 
-The emitted class mirrors [examples/customgui/ExampleBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBehaviorGUI.m): a constructor that forwards `Name=` and `DefaultPosition=`, an optional `createPsych`, and a `build(obj, fig)` of `uigridlayout` plus `obj.add*` helper calls. Nothing exotic — this is the file the builder wrote for the design above:
+The emitted class mirrors [examples/customgui/ExampleBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/customgui/ExampleBehaviorGUI.m): a constructor that forwards `Name=` and `DefaultPosition=`, an optional `createPsych`, and a `build(obj, fig)` of `uigridlayout` plus `obj.add(...)` calls and the `addControl`/`addButton` sugar. Nothing exotic — this is the file the builder wrote for the design above:
 
 ```matlab
 classdef ToneDetectionGUI < gui.BehaviorGUI
@@ -105,7 +116,7 @@ classdef ToneDetectionGUI < gui.BehaviorGUI
             row1 = uigridlayout(g, [1 2]);
             row1.Layout.Row = 1; row1.Layout.Column = [1 3];
             obj.addButton(row1, 'Reward', Text='Give Reward');
-            obj.addScreenCapture(row1);
+            obj.add('gui.components.ScreenCapture', row1);
 
             % --- Trial Controls (Control Column) ---
             col3 = obj.controlColumn(g, Title='Trial Controls', Row=[2 4], Column=1);
@@ -117,8 +128,8 @@ classdef ToneDetectionGUI < gui.BehaviorGUI
             pnl5 = uipanel(g, 'Title', 'Psychometric');
             pnl5.Layout.Row = [2 3]; pnl5.Layout.Column = 3;
             if ~isempty(obj.Psych) && isvalid(obj.Psych)
-                ax5 = axes(pnl5); % classic axes: gui.PsychPlot requires one
-                h5 = gui.PsychPlot(obj.Psych, ax5);
+                ax5 = axes(pnl5); % classic axes: gui.components.PsychPlot requires one
+                h5 = gui.components.PsychPlot(obj.Psych, ax5);
                 obj.register(h5);
             end
         end

@@ -27,7 +27,7 @@ classDiagram
 
     StaircaseTraining --> Parameter : writes Value directly
 
-    note for StaircaseTraining "Handle class. Edits commit IMMEDIATELY — there is no Update button here, unlike gui.Parameter_Control, because a training step is meant to take effect on the next trial."
+    note for StaircaseTraining "Handle class. Edits commit IMMEDIATELY — there is no Update button here, unlike gui.components.Parameter_Control, because a training step is meant to take effect on the next trial."
 ```
 
 `StaircaseTraining` is in the `gui` package, `Parameter` is `hw.Parameter`.
@@ -54,7 +54,7 @@ Validation failures are shown in a status label at the bottom rather than thrown
 
 - **Reject-and-revert, not clamp.** A clamp would silently accept a number the operator did not mean; reverting makes the refusal visible and leaves the last good value in place.
 - **Steps are positive magnitudes with the direction in the call**, not signed values. A signed `StepDown` invites a double negative that walks the staircase the wrong way.
-- **Edits commit immediately.** Unlike `gui.Parameter_Control`, which stages, a training adjustment is meant to affect the next trial — which is also why it is a separate component rather than another control type.
+- **Edits commit immediately.** Unlike `gui.components.Parameter_Control`, which stages, a training adjustment is meant to affect the next trial — which is also why it is a separate component rather than another control type.
 - **A `Parent` is optional**: pass one to embed, or the object creates and owns a `uifigure`.
 
 > ⚠️ **`updateParameter()` writes `Parameter.Value` directly, and synchronization is the caller's problem.** The caller must ensure it is safe to update. Note also that anything *else* driving the same parameter — a `epsych.BlockSequence` behind it, for instance — has to be made to stand down, because suspending `isRandom` does not stop a trial selector.
@@ -72,6 +72,6 @@ G.updateParameter("up");     % Value + StepUp, clamped
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.BlockSequence Class Reference|epsych.BlockSequence-Class-Reference]] — what must stand down when this drives the same parameter
-- [[gui.Parameter_Control Class Reference|gui.Parameter_Control-Class-Reference]] — the staged counterpart
+- [[gui.components.Parameter_Control Class Reference|gui.components.Parameter_Control-Class-Reference]] — the staged counterpart
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]]
 - [[Training-and-Online-Analysis]] · [[Behavior-GUI-Components]]

@@ -173,7 +173,7 @@ p.States(3).EntryActions(end+1) = teensy.Action.pulse("Reward", "@RewardDur");
 p.States(3).EntryActions(end+1) = teensy.Action.setOutput("HouseLight", 0);
 ```
 
-A phase flag — an output held high for the duration of a state, which becomes a readable parameter and a lamp in [[gui.Parameter_Monitor|gui.Parameter_Monitor-Class-Reference]]:
+A phase flag — an output held high for the duration of a state, which becomes a readable parameter and a lamp in [[gui.components.Parameter_Monitor|gui.components.Parameter_Monitor-Class-Reference]]:
 
 ```matlab
 p.States(2).EntryActions(end+1) = teensy.Action.setOutput("RespWindow", 1);

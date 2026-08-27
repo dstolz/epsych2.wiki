@@ -20,7 +20,7 @@ This page is the class card. For the workflow — building a paradigm tab by tab
 
 ## Class diagram
 
-Everything below is in the `teensy` package except `Teensy` (`hw.Teensy`), `Runtime` (`epsych.Runtime`), and `StatusBar` (`gui.StatusBar`); the diagram drops the prefixes. `#` marks a protected member.
+Everything below is in the `teensy` package except `Teensy` (`hw.Teensy`), `Runtime` (`epsych.Runtime`), and `StatusBar` (`gui.components.StatusBar`); the diagram drops the prefixes. `#` marks a protected member.
 
 ```mermaid
 classDiagram
@@ -218,6 +218,6 @@ delete(d);
 - [[teensy.Program Class Reference|teensy.Program-Class-Reference]] — the document it edits
 - [[teensy.Templates Class Reference|teensy.Templates-Class-Reference]] · [[teensy.Simulator Class Reference|teensy.Simulator-Class-Reference]] · [[teensy.Compiler Class Reference|teensy.Compiler-Class-Reference]]
 - [[hw.Teensy Class Reference|hw.Teensy-Class-Reference]] — upload, live I/O, and the interface it inserts parameters onto
-- [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[gui.StatusBar Class Reference|gui.StatusBar-Class-Reference]]
+- [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[gui.components.StatusBar Class Reference|gui.components.StatusBar-Class-Reference]]
 - [[Teensy-Trial-Designer]] · [[Teensy-Program-Model]] · [[Designing-Protocols]]
 - Repo docs: [teensy_TrialDesigner_UserGuide.md](https://github.com/dstolz/epsych2/blob/master/documentation/teensy/teensy_TrialDesigner_UserGuide.md), [teensy_Program_Model.md](https://github.com/dstolz/epsych2/blob/master/documentation/teensy/teensy_Program_Model.md)

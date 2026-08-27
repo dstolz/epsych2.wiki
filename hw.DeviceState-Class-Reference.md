@@ -75,7 +75,7 @@ properties (SetObservable, AbortSet)
 end
 ```
 
-- **`SetObservable`** is what lets GUIs listen for a state change instead of polling. `gui.Parameter_Control` greys itself out on an interface mode of `Idle`, which is how `epsych.ReviewSession` disables the controls without a review-specific code path.
+- **`SetObservable`** is what lets GUIs listen for a state change instead of polling. `gui.components.Parameter_Control` greys itself out on an interface mode of `Idle`, which is how `epsych.ReviewSession` disables the controls without a review-specific code path.
 - **`AbortSet`** suppresses the notification when the state did not actually change. It is also why several backends transition `Standby → Idle` only *after* `build` returns: a control constructed at `Idle` would never see a transition that had already happened.
 
 Most backends back `mode` with a `get`/`set` pair over a private `ModeState_` cache, so a read while offline reports the last known state rather than throwing, and a read while connected asks the device.

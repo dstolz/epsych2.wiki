@@ -1,6 +1,6 @@
 # Video and Peripherals
 
-This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.SyringePump`, and the motorized commutator via `peripherals.NanoMotorControl`. It is written for experimenters setting up a rig.
+This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.components.SyringePump`, and the motorized commutator via `peripherals.NanoMotorControl`. It is written for experimenters setting up a rig.
 
 ## Table of contents
 
@@ -12,7 +12,7 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
 - [Batch video conversion (util.VideoConverter)](#batch-video-conversion-utilvideoconverter)
 - [Syringe pump (hw.NE1000)](#syringe-pump-hwne1000)
   - [When the pump will not connect at Run](#when-the-pump-will-not-connect-at-run)
-  - [The operator panel (gui.SyringePump)](#the-operator-panel-guisyringepump)
+  - [The operator panel (gui.components.SyringePump)](#the-operator-panel-guisyringepump)
   - [The older controller (peripherals.PumpCom)](#the-older-controller-peripheralspumpcom)
 - [Motorized commutator (peripherals.NanoMotorControl)](#motorized-commutator-peripheralsnanomotorcontrol)
 - [See also](#see-also)
@@ -195,20 +195,20 @@ A pump that is switched off, or whose USB-serial adapter renumbered itself overn
 
 > ⚠️ **Picking a port by hand clears `AutoDetect`.** Otherwise the connect-time rescan could pick a *different* pump in a daisy chain than the one you just chose.
 
-### The operator panel (gui.SyringePump)
+### The operator panel (gui.components.SyringePump)
 
-![gui.SyringePump](images/components/SyringePump.png)
+![gui.components.SyringePump](images/components/SyringePump.png)
 
 *The panel over a connected pump: dispensed volume, the pump's status, the port row, the four settings — syringe diameter, rate, direction, and the TTL-trigger enable — and the manual buttons.*
 
-`gui.SyringePump` is the front end for everything above — the four questions an operator has at the rig (*how much has it dispensed, which port is it on, what syringe is loaded, how fast is it running*), plus a direction switch and Start / Stop / Zero for driving the syringe by hand between trials.
+`gui.components.SyringePump` is the front end for everything above — the four questions an operator has at the rig (*how much has it dispensed, which port is it on, what syringe is loaded, how fast is it running*), plus a direction switch and Start / Stop / Zero for driving the syringe by hand between trials.
 
 ```matlab
 f = uifigure(Name='Pump');
-p = gui.SyringePump([], f);       % standalone: no session, pick a port and connect
+p = gui.components.SyringePump([], f);       % standalone: no session, pick a port and connect
 ```
 
-Inside a custom behavior GUI it is one line — `obj.addSyringePump(panel)` — and it finds the session's pump itself. Given `[]`, or a session with no pump in its protocol, it constructs an offline interface instead, so the panel (and the GUI hosting it) still opens with no hardware present, and settings made while disconnected are pushed once the pump answers. That is what makes it usable for priming a line before a session exists.
+Inside a custom behavior GUI it is one line — `obj.add('gui.components.SyringePump', panel)` — and it finds the session's pump itself. Given `[]`, or a session with no pump in its protocol, it constructs an offline interface instead, so the panel (and the GUI hosting it) still opens with no hardware present, and settings made while disconnected are pushed once the pump answers. That is what makes it usable for priming a line before a session exists.
 
 - **The readout** is the accumulated volume for the currently selected direction, polled at 4 Hz, with the pump's status underneath — green while the motor turns, red on an alarm.
 - **The port row** lists the machine's serial ports, re-reads them on demand, and **Detect** probes each one for a pump that answers. The connect button's label follows what pressing it would do: Connect, Disconnect, or Reconnect.
@@ -265,6 +265,6 @@ Full reference: [peripherals_NanoMotorControl.md](https://github.com/dstolz/epsy
 
 - [[Running-a-Session]] — where the webcam and commutator controls live in the session GUI
 - [[Hardware-Abstraction-Layer]] — the `hw.Interface` API `hw.VlcRecorder` and `hw.NE1000` implement
-- [[Behavior GUI Components|Behavior-GUI-Components]] — `gui.SyringePump` beside the other components a behavior GUI is built from
+- [[Behavior GUI Components|Behavior-GUI-Components]] — `gui.components.SyringePump` beside the other components a behavior GUI is built from
 - [[Designing-Protocols]] — adding the pump to a protocol so its rate and volume become trial-table columns
 - [[Troubleshooting]] — the Self-Test includes VLC/camera checks for the recorder

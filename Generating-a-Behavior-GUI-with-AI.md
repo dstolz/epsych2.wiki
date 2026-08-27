@@ -29,7 +29,7 @@ This is the AI-assisted route to the same destination as [[Building a Behavior G
 `gui.BehaviorGUI` was designed with a small surface, and that surface happens to be what an AI assistant needs:
 
 - **One required method.** Everything else — the figure, listeners, teardown, position persistence, update-button wiring — is the base class's job. The model cannot get those wrong because it does not write them.
-- **Wrong guesses fail loudly but harmlessly.** `addControl`/`addButton`/`addMonitor` skip parameter names that do not resolve, so a hallucinated `ToneLevl` produces a missing widget and a debug-level log line, not a crash and not a wrong value written to hardware.
+- **Wrong guesses fail loudly but harmlessly.** `addControl`/`addButton` skip parameter names that do not resolve, and `add` returns `[]` for a component the session cannot support, so a hallucinated `ToneLevl` produces a missing widget and a debug-level log line, not a crash and not a wrong value written to hardware.
 - **Verification is cheap.** The check in [Step 4](#step-4--what-good-output-looks-like) constructs the GUI against your real protocol, fires a trial's worth of events, and tears it down — headless, in one `matlab -batch` call.
 - **There are two worked examples in the repo** for the model to imitate, one minimal and one that uses every hook.
 
@@ -124,7 +124,7 @@ Things worth stating explicitly, because the default is otherwise:
 - **"Do not write a destructor."** Left to itself a model will often add one out of habit. The registry already handles teardown, and a hand-written destructor that forgets `delete@gui.BehaviorGUI(obj)` leaks listeners.
 - **"Do not create the figure yourself."** The base class owns the `uifigure`; `build` receives it.
 - **The hooks you actually want.** Asking for all six when you need two produces empty stubs.
-- **Which plots.** `gui.PsychPlot` needs a classic `axes`, not a `uiaxes` — say so, or point at `DetectionBehaviorGUI`, which comments the reason.
+- **Which plots.** `gui.components.PsychPlot` needs a classic `axes`, not a `uiaxes` — say so, or point at `DetectionBehaviorGUI`, which comments the reason.
 
 ## Step 4 — What good output looks like
 
@@ -178,7 +178,7 @@ classdef ToneDetectBehaviorGUI < gui.BehaviorGUI
 
             pnl = uipanel(g, 'Title', 'Live Values');
             pnl.Layout.Row = 3; pnl.Layout.Column = 2;
-            obj.addMonitor(pnl, {'InTrial', 'RespCode'}, pollPeriod = 0.5);
+            obj.add('gui.components.Parameter_Monitor', pnl, {'InTrial', 'RespCode'}, pollPeriod = 0.5);
         end
 
         function onNewTrial(obj, ~, event)
@@ -324,7 +324,7 @@ Skim the generated file against this list before running it. These are the mista
 | `obj.P.Foo` accesses in `createPsych` are guarded with `isfield` | The self-test opens the GUI against a runtime with no parameters |
 | `vprintf`, never `fprintf` | House convention; `fprintf` bypasses the session log |
 | No `%#ok<...>` compiler directives | House convention |
-| `gui.PsychPlot` gets a classic `axes(panel)`, not a `uiaxes` | `PsychPlot` needs a classic axes; `uiaxes` fails at draw time |
+| `gui.components.PsychPlot` gets a classic `axes(panel)`, not a `uiaxes` | `PsychPlot` needs a classic axes; `uiaxes` fails at draw time |
 | Components built with their native API are passed to `obj.register(...)` | Otherwise they leak when the window closes |
 | Session-control toggles are `addButton`, not `addControl` | Buttons deliberately skip the trial-table sync that toggles rely on to self-clear |
 
@@ -333,9 +333,9 @@ Skim the generated file against this list before running it. These are the mista
 Short follow-ups, each assuming the model still has the reference files in context:
 
 - **Staircase plot** — *"Add a `psychophysics.Staircase` on `Depth` in `createPsych` and plot it into a `uiaxes` in the right column."*
-- **Trial history table** — *"Add a `gui.History` over `obj.Psych` in a new panel; register it for teardown."*
-- **Parameter scatter** — *"Add a `gui.ParameterScatter` with X = Trial Number and Y = ToneLevel below the monitor."*
-- **Phase selector** — *"Add a `gui.PhaseSelector` pointed at `D:\epsych_files\phases` so the operator can switch training stages mid-session."*
+- **Trial history table** — *"Add a `gui.components.History` over `obj.Psych` in a new panel; register it for teardown."*
+- **Parameter scatter** — *"Add a `gui.components.ParameterScatter` with X = Trial Number and Y = ToneLevel below the monitor."*
+- **Phase selector** — *"Add a `gui.components.PhaseSelector` pointed at `D:\epsych_files\phases` so the operator can switch training stages mid-session."*
 - **Deferred setup** — *"Move the plot setup into `obj.defer(...)` so it runs at the first trial, when the trial table exists."*
 
 ## What to write yourself

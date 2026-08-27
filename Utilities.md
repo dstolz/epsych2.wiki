@@ -124,9 +124,9 @@ degrees via the configured gear ratio — is covered in
 [[Video and Peripherals|Video-and-Peripherals]].
 
 The submenu exists so that future peripheral panels have somewhere to land
-without crowding the Utilities list. The syringe-pump panel (`gui.SyringePump`)
+without crowding the Utilities list. The syringe-pump panel (`gui.components.SyringePump`)
 is not here: it is a behavior-GUI component, added to a rig GUI with
-`addSyringePump`, and documented in
+`add('gui.components.SyringePump', …)`, and documented in
 [[Behavior GUI Components|Behavior-GUI-Components]].
 
 ## Video tools

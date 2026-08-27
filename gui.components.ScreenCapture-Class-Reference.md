@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.ScreenCapture` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.ScreenCapture` Class Reference
 
-A camera button that puts a picture of the whole window on the clipboard: [obj/+gui/@ScreenCapture/ScreenCapture.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ScreenCapture/ScreenCapture.m).
+A camera button that puts a picture of the whole window on the clipboard: [obj/+gui/+components/@ScreenCapture/ScreenCapture.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40ScreenCapture/ScreenCapture.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -20,14 +20,14 @@ classDiagram
     }
 
     class BehaviorGUI {
-        +addScreenCapture(parent, options)
+        +add(cls, parent, options)
     }
 
     class toolbarIcon {
         +camera glyph
     }
 
-    BehaviorGUI ..> ScreenCapture : addScreenCapture registers one
+    BehaviorGUI ..> ScreenCapture : add registers one
     ScreenCapture ..> toolbarIcon : the camera glyph
 
     note for ScreenCapture "Handle class. exportapp is the capture because it is the ONLY one that includes UI components — print and copygraphics render the axes alone."
@@ -61,13 +61,13 @@ All are in the `gui` package; `toolbarIcon` is a function.
 ## Usage
 
 ```matlab
-gui.ScreenCapture(fig);                        % icon-only button
-gui.ScreenCapture(g, Text='Screenshot');       % in a grid cell, labeled
-sc = gui.ScreenCapture(fig, Target=otherFig);  % capture a different window
+gui.components.ScreenCapture(fig);                        % icon-only button
+gui.components.ScreenCapture(g, Text='Screenshot');       % in a grid cell, labeled
+sc = gui.components.ScreenCapture(fig, Target=otherFig);  % capture a different window
 sc.copyToClipboard();                          % from a script or a menu
 ```
 
-In a `gui.BehaviorGUI` subclass use `obj.addScreenCapture(parent)`, which registers it for teardown.
+In a `gui.BehaviorGUI` subclass use `obj.add('gui.components.ScreenCapture', parent)`, which registers it for teardown.
 
 ## See also
 

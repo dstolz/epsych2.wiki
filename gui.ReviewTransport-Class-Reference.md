@@ -49,7 +49,7 @@ Two controls at the right are **not transport at all**:
 
 | Control | Does |
 |---|---|
-| **camera** | Copies a picture of the **behavior GUI** to the clipboard, not of this window. A picture of a scrubber is of no use in a notebook — and the reason the transport lives in its own window is to stay out of the paradigm's layout, which means staying out of its screenshots too. The same `gui.ScreenCapture` a behavior GUI would add for itself, just aimed elsewhere |
+| **camera** | Copies a picture of the **behavior GUI** to the clipboard, not of this window. A picture of a scrubber is of no use in a notebook — and the reason the transport lives in its own window is to stay out of the paradigm's layout, which means staying out of its screenshots too. The same `gui.components.ScreenCapture` a behavior GUI would add for itself, just aimed elsewhere |
 | **On Top** | Pins the window above other applications, so a review stays readable while the operator works in a notebook or a spreadsheet. The state is remembered per window through `gui.PopOut`, and the button **reports what actually happened rather than what was asked**: a platform that will not honour `WindowStyle` leaves the window unpinned and the button pops back out |
 
 ## Defaults that are decisions
@@ -72,5 +72,5 @@ R.showTransport();                         % bring it back after closing
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]] — what it drives
-- [[gui.ScreenCapture Class Reference|gui.ScreenCapture-Class-Reference]] · [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]]
+- [[gui.components.ScreenCapture Class Reference|gui.components.ScreenCapture-Class-Reference]] · [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]]
 - [[Running-a-Session]]

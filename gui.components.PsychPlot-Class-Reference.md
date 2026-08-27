@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.PsychPlot` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.PsychPlot` Class Reference
 
-The online psychometric summary plot — d′, A′, hit rate, false-alarm rate, bias: [obj/+gui/@PsychPlot/PsychPlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40PsychPlot/PsychPlot.m).
+The online psychometric summary plot — d′, A′, hit rate, false-alarm rate, bias: [obj/+gui/+components/@PsychPlot/PsychPlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40PsychPlot/PsychPlot.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]]; for the analysis behind it, [[Training-and-Online-Analysis]].
 
@@ -70,7 +70,7 @@ classDiagram
 ## Usage
 
 ```matlab
-p = gui.PsychPlot(obj.Psych, ax);
+p = gui.components.PsychPlot(obj.Psych, ax);
 p.PlotType = 'Hit_Rate';
 p.logx = true;
 obj.register(p);
@@ -79,7 +79,7 @@ obj.register(p);
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.SlidingWindowPerformancePlot Class Reference|gui.SlidingWindowPerformancePlot-Class-Reference]] — the same metrics against trial number
-- [[gui.Performance Class Reference|gui.Performance-Class-Reference]] — the same metrics as a table
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]]
+- [[gui.components.SlidingWindowPerformancePlot Class Reference|gui.components.SlidingWindowPerformancePlot-Class-Reference]] — the same metrics against trial number
+- [[gui.components.Performance Class Reference|gui.components.Performance-Class-Reference]] — the same metrics as a table
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Training-and-Online-Analysis]] · [[Psychophysics-Framework]]

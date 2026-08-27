@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.SessionClock` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.SessionClock` Class Reference
 
-The compact status widget showing up to four live-updating time readouts: [obj/+gui/@SessionClock/SessionClock.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SessionClock/SessionClock.m).
+The compact status widget showing up to four live-updating time readouts: [obj/+gui/+components/@SessionClock/SessionClock.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40SessionClock/SessionClock.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -97,7 +97,7 @@ The first two differ in a way that matters on a rig: session duration includes t
 ## Usage
 
 ```matlab
-c = gui.SessionClock(parent);
+c = gui.components.SessionClock(parent);
 c.attachRuntime(obj.RUNTIME);
 c.start();
 obj.register(c);
@@ -112,6 +112,6 @@ From a behavior GUI, build it and hand it to `register`, as the usage above does
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.ElapsedTrialTimer Class Reference|gui.ElapsedTrialTimer-Class-Reference]] — the single-readout counterpart
+- [[gui.components.ElapsedTrialTimer Class Reference|gui.components.ElapsedTrialTimer-Class-Reference]] — the single-readout counterpart
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] · [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]]
 - [[Behavior-GUI-Components]]

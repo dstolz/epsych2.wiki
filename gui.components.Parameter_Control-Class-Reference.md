@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Parameter_Control` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Parameter_Control` Class Reference
 
-Binds one `hw.Parameter` to a small labelled UI control: [obj/+gui/Parameter_Control.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/Parameter_Control.m).
+Binds one `hw.Parameter` to a small labelled UI control: [obj/+gui/+components/Parameter_Control.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/Parameter_Control.m).
 
 This page is the class card. For the operator's view of staged and committed edits, read [[Parameter-Files-and-Phases]]; for it in a GUI, with a screenshot, [[Behavior-GUI-Components]].
 
@@ -102,8 +102,8 @@ A `range` control binds the **virtual** property `MinMax`, so its `Value` is the
 One control can grey another out, for a setting that only means something while a governing switch is on:
 
 ```matlab
-hCatch = gui.Parameter_Control(layout, pCatchEnabled, Type='checkbox');
-gui.Parameter_Control(layout, pCatchRate, EnabledBy=hCatch);
+hCatch = gui.components.Parameter_Control(layout, pCatchEnabled, Type='checkbox');
+gui.components.Parameter_Control(layout, pCatchRate, EnabledBy=hCatch);
 ```
 
 `EnabledBy` greys the new control while the governor reads false, `DisabledBy` while it reads true. Either is re-applied on **every** change to the governor — from the operator *or* from the parameter, so a phase load moves the greying with it. `setEnabled` does the same by hand, and `addDependent` wires a governor after the fact.
@@ -121,7 +121,7 @@ They must stay apart: were they one flag, ungating a control would light it up o
 
 ## Session notes
 
-An `autoCommit` edit is recorded into the session's note store through `epsych.SessionNotes.log`, so what the operator changed is in every subject's data file whether or not the GUI shows a `gui.Notes` component:
+An `autoCommit` edit is recorded into the session's note store through `epsych.SessionNotes.log`, so what the operator changed is in every subject's data file whether or not the GUI shows a `gui.components.Notes` component:
 
 | Edit | Entry |
 |---|---|
@@ -142,7 +142,7 @@ Four gates decide whether an entry is written at all, and each is a decision:
 
 - **The widget seats once, at construction, and then waits for a `PostSet`.** Whatever it seats from is what it shows until the parameter is written — which is why `epsych.ReviewSession` must seat its controls from the trial the session *ended* on rather than from the protocol's design-time value.
 - **`initialWidgetValue_` clamps the seed into the field's own `Limits`, but never the parameter.** A stored value outside its bounds is routine, not corruption: `hw.Parameter` clamps on write and not on read, so a backend read-back, a protocol saved while a device reported 0, or a `Min`/`Max` edited after the value was set all produce one (`cl_AppetitiveDetection`'s `StimDelay` ships `Value = 0` with `Min = 400`). `uieditfield` rejects such a value outright, and one such parameter used to abort the whole `build`, taking every control after it down with it.
-- **Edits are staged by default** (`autoCommit = false`) and applied together at a `gui.Parameter_Update` button, so a half-typed number never reaches an animal mid-trial.
+- **Edits are staged by default** (`autoCommit = false`) and applied together at a `gui.components.Parameter_Update` button, so a half-typed number never reaches an animal mid-trial.
 - **Colour encodes provenance**: green for a staged operator edit, blue for an auto-committed one, amber for a change that came from elsewhere, red for a rejected one.
 - **The control greys itself at `Idle`/`Standby`** via a `mode` `PostSet` listener on the parameter's interface. That listener is why a review moves its backends `Standby → Idle` only *after* the window is built — `mode` is `AbortSet`, so a control built at `Idle` would never see the transition.
 - **Dependency gating re-applies from `runPostUpdateFcn`, not from `PostUpdateFcn`.** `PostUpdateFcn` is a single slot a paradigm may already be using for something else, so gating must not be built on top of it; `runPostUpdateFcn` is the shared seam both the operator-edit and external-write paths already run through, which is what makes a phase load move the greying with it.
@@ -153,9 +153,9 @@ Four gates decide whether an entry is written at all, and each is a decision:
 ## Usage
 
 ```matlab
-gui.Parameter_Control(layout, p);                              % numeric edit field
-gui.Parameter_Control(layout, p, Type='dropdown');
-gui.Parameter_Control(layout, p, Type='range', autoCommit=true, ...
+gui.components.Parameter_Control(layout, p);                              % numeric edit field
+gui.components.Parameter_Control(layout, p, Type='dropdown');
+gui.components.Parameter_Control(layout, p, Type='range', autoCommit=true, ...
     Text='Stimulus Delay (ms):');                              % Min and Max on one row
 ```
 
@@ -165,8 +165,8 @@ From a behavior GUI, `obj.addControl(parent, 'ParamName', Text='...')` builds an
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]] — what it binds
-- [[gui.Parameter_Update Class Reference|gui.Parameter_Update-Class-Reference]] — the commit button
-- [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]] — the read-only polled counterpart
+- [[gui.components.Parameter_Update Class Reference|gui.components.Parameter_Update-Class-Reference]] — the commit button
+- [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]] — the read-only polled counterpart
 - [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — where an `autoCommit` edit is recorded
 - [[Parameter-Files-and-Phases]] · [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]
 - Repo doc: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md)

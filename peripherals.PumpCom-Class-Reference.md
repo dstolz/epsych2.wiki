@@ -4,7 +4,7 @@ The older syringe-pump controller: a standalone serial object that configures a 
 
 This page is the class card. For reward delivery on a current rig, read [[Video-and-Peripherals]].
 
-> ⚠️ **`hw.NE1000` supersedes this class for a protocol-managed session.** `PumpCom` predates the `hw.Interface` layer: it is not part of a protocol, so it contributes no trial-table column and no per-trial data, and nothing in the runtime dispatches to it. It remains available and unchanged. For a pump the protocol drives — with a designer entry, an operator panel (`gui.SyringePump`), connect-failure recovery, and a TTL trigger the trial table can write — read [[hw.NE1000 Class Reference|hw.NE1000-Class-Reference]].
+> ⚠️ **`hw.NE1000` supersedes this class for a protocol-managed session.** `PumpCom` predates the `hw.Interface` layer: it is not part of a protocol, so it contributes no trial-table column and no per-trial data, and nothing in the runtime dispatches to it. It remains available and unchanged. For a pump the protocol drives — with a designer entry, an operator panel (`gui.components.SyringePump`), connect-failure recovery, and a TTL trigger the trial table can write — read [[hw.NE1000 Class Reference|hw.NE1000-Class-Reference]].
 
 ## Table of contents
 
@@ -177,7 +177,7 @@ pump.hPumpRate        = pump.create_PumpRate_field(g);
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.NE1000 Class Reference|hw.NE1000-Class-Reference]] — the current pump backend, driven by the protocol
-- [[gui.SyringePump Class Reference|gui.SyringePump-Class-Reference]] — the operator panel over `hw.NE1000`
+- [[gui.components.SyringePump Class Reference|gui.components.SyringePump-Class-Reference]] — the operator panel over `hw.NE1000`
 - [[peripherals.NanoMotorControl Class Reference|peripherals.NanoMotorControl-Class-Reference]] — the other standalone serial peripheral
 - [[Video-and-Peripherals]] — reward delivery on a rig · [[Hardware-Abstraction-Layer]] — the layer this class predates
 - Repo doc: [peripherals_PumpCom.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_PumpCom.md)

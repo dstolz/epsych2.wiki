@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.SyringePump` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.SyringePump` Class Reference
 
-The operator panel for a New Era NE-1000 reward pump: [obj/+gui/@SyringePump/SyringePump.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40SyringePump/SyringePump.m).
+The operator panel for a New Era NE-1000 reward pump: [obj/+gui/+components/@SyringePump/SyringePump.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40SyringePump/SyringePump.m).
 
 This page is the class card. For setting a pump up at the rig, read [[Video-and-Peripherals]]; for the long-form rationale, the repo doc linked at the bottom.
 
@@ -75,8 +75,8 @@ Both are operator-facing on the right-click **Units** menu. **Changing the rate 
 ## Usage
 
 ```matlab
-obj.addSyringePump(pnl);                                    % finds the session's pump
-obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
+obj.add('gui.components.SyringePump', pnl);                                    % finds the session's pump
+obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
 ```
 
 ## See also

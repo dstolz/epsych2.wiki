@@ -12,38 +12,38 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
 - [Two ways to add a component](#two-ways-to-add-a-component)
   - [Conventions the components share](#conventions-the-components-share)
 - [Parameter widgets](#parameter-widgets)
-  - [gui.Parameter_Control](#guiparameter_control)
-  - [gui.Parameter_Update](#guiparameter_update)
-  - [gui.Parameter_Monitor](#guiparameter_monitor)
+  - [gui.components.Parameter_Control](#guiparameter_control)
+  - [gui.components.Parameter_Update](#guiparameter_update)
+  - [gui.components.Parameter_Monitor](#guiparameter_monitor)
 - [Trial and session state](#trial-and-session-state)
-  - [gui.NextTrial](#guinexttrial)
-  - [gui.SessionClock](#guisessionclock)
-  - [gui.ElapsedTrialTimer](#guielapsedtrialtimer)
-  - [gui.ModeIndicator](#guimodeindicator)
-  - [gui.StatusBar](#guistatusbar)
-  - [gui.FilenameValidator](#guifilenamevalidator)
+  - [gui.components.NextTrial](#guinexttrial)
+  - [gui.components.SessionClock](#guisessionclock)
+  - [gui.components.ElapsedTrialTimer](#guielapsedtrialtimer)
+  - [gui.components.ModeIndicator](#guimodeindicator)
+  - [gui.components.StatusBar](#guistatusbar)
+  - [gui.components.FilenameValidator](#guifilenamevalidator)
 - [Hardware activity](#hardware-activity)
-  - [gui.OnlinePlot](#guionlineplot)
-  - [gui.BufferPlot](#guibufferplot)
+  - [gui.components.OnlinePlot](#guionlineplot)
+  - [gui.components.BufferPlot](#guibufferplot)
 - [Online analysis](#online-analysis)
-  - [gui.History](#guihistory)
-  - [gui.SessionPerformance](#guisessionperformance)
-  - [gui.ParameterScatter](#guiparameterscatter)
-  - [gui.PsychPlot](#guipsychplot)
-  - [gui.Performance](#guiperformance)
-  - [gui.SlidingWindowPerformancePlot](#guislidingwindowperformanceplot)
+  - [gui.components.History](#guihistory)
+  - [gui.components.SessionPerformance](#guisessionperformance)
+  - [gui.components.ParameterScatter](#guiparameterscatter)
+  - [gui.components.PsychPlot](#guipsychplot)
+  - [gui.components.Performance](#guiperformance)
+  - [gui.components.SlidingWindowPerformancePlot](#guislidingwindowperformanceplot)
   - [psychophysics.Staircase (plot)](#psychophysicsstaircase-plot)
 - [Session control](#session-control)
-  - [gui.SessionGate](#guisessiongate)
-  - [gui.RegenerateTrial](#guiregeneratetrial)
-  - [gui.PhaseSelector](#guiphaseselector)
+  - [gui.components.SessionGate](#guisessiongate)
+  - [gui.components.RegenerateTrial](#guiregeneratetrial)
+  - [gui.components.PhaseSelector](#guiphaseselector)
   - [gui.StaircaseTraining](#guistaircasetraining)
-  - [gui.SyringePump](#guisyringepump)
-  - [gui.Notes](#guinotes)
+  - [gui.components.SyringePump](#guisyringepump)
+  - [gui.components.Notes](#guinotes)
 - [Window tools](#window-tools)
   - [gui.KeyBindings](#guikeybindings)
-  - [gui.ComponentToolbar](#guicomponenttoolbar)
-  - [gui.ScreenCapture](#guiscreencapture)
+  - [gui.components.ComponentToolbar](#guicomponenttoolbar)
+  - [gui.components.ScreenCapture](#guiscreencapture)
 - [The gui.BehaviorGUI helpers themselves](#the-guibehaviorgui-helpers-themselves)
 - [Also in the package](#also-in-the-package)
 - [See also](#see-also)
@@ -59,14 +59,14 @@ obj.addControl(col, 'ToneFreq', Text='Tone Frequency (Hz)');   % helper
 Anything without a helper is built with its own constructor and handed to `register`, which is what guarantees it gets torn down with the window:
 
 ```matlab
-obj.register(gui.History(obj.Psych, panel));                   % native constructor
+obj.register(gui.components.History(obj.Psych, panel));                   % native constructor
 ```
 
 Forgetting `register` does not break the display — it leaks the listener and any timer the component owns when the GUI closes.
 
 Either call can be produced for you: [[Behavior GUI Builder|Behavior-GUI-Builder]] emits the helper form where one exists and the guarded `register` form where it does not, from components dragged onto a canvas.
 
-> ⚠️ **A forgotten `register` fails invisibly.** The component works; it just never gets torn down, leaving a listener or a timer alive against a dead session. If it did not come from an `add*` helper, it must go through `register`.
+> ⚠️ **A forgotten `register` fails invisibly.** The component works; it just never gets torn down, leaving a listener or a timer alive against a dead session. If it did not come from `add` (or `addControl`/`addButton`/`addUpdateButton`), it must go through `register`.
 
 ### Conventions the components share
 
@@ -74,7 +74,7 @@ Either call can be produced for you: [[Behavior GUI Builder|Behavior-GUI-Builder
 - **Preferences are keyed by `PreferenceTag`.** Column selections, sort order, chosen metrics, trial windows, and window positions persist across sessions via `getpref`/`setpref`. The default key is the hosting figure's `Tag` — which for a `gui.BehaviorGUI` subclass is that GUI's own `PreferenceTag`, so two different behavior GUIs remember their settings separately without you doing anything.
 - **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
 - **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
-- **A popped-out window can be pinned.** Its right-click menu carries a second item, **Keep Window on Top**, for watching a display while working in a notebook or another application. It appears **only in a window holding one component** — a pop-out, or a `gui.ComponentToolbar` window for a lazy entry — never on the embedded copy, whose window belongs to the behavior GUI and everything else on it. The pinned state is remembered with the window position.
+- **A popped-out window can be pinned.** Its right-click menu carries a second item, **Keep Window on Top**, for watching a display while working in a notebook or another application. It appears **only in a window holding one component** — a pop-out, or a `gui.components.ComponentToolbar` window for a lazy entry — never on the embedded copy, whose window belongs to the behavior GUI and everything else on it. The pinned state is remembered with the window position.
 - **A GUI can reopen the windows that were open last time.** Pass `RestorePopOuts=true` to the `gui.BehaviorGUI` constructor and it records *which* displays are open and reopens them at the end of construction, each one in the position, size, font, and pinned state its own preference key already held. It stores only the list — how each window looks was already the component's own pop-out preference — which is why "restore the layout" needed no new persistence. The list is rewritten at every change rather than at teardown, so a killed MATLAB still remembers, and an entry this GUI cannot resolve is skipped but **kept**: a protocol showing fewer displays must not erase the fuller layout.
 
 > ⚠️ **A saved preference outranks your constructor argument.** `XParameter=`, `Metrics=`, `Fields=` and friends apply only the *first* time a component is built under a given `PreferenceTag`; afterwards the operator's choice wins. Changing the argument then appears to do nothing until the preference is cleared — this catches nearly everyone once.
@@ -89,11 +89,11 @@ Either call can be produced for you: [[Behavior GUI Builder|Behavior-GUI-Builder
 
 ## Parameter widgets
 
-The binding layer over [[Hardware-Abstraction-Layer]]: these are the components that bind a widget to an `hw.Parameter` and write it to hardware. (`gui.SyringePump`, further down, is the one component that reaches a device outside that binding.)
+The binding layer over [[Hardware-Abstraction-Layer]]: these are the components that bind a widget to an `hw.Parameter` and write it to hardware. (`gui.components.SyringePump`, further down, is the one component that reaches a device outside that binding.)
 
-### gui.Parameter_Control
+### gui.components.Parameter_Control
 
-![gui.Parameter_Control](images/components/Parameter_Control.png)
+![gui.components.Parameter_Control](images/components/Parameter_Control.png)
 
 *Five controls over one protocol: an edit field, a second edit field, a `range` pair binding `[Min Max]` on one row, a checkbox bound to `isRandom`, and a momentary trigger button. The green field has been edited but not committed.*
 
@@ -101,7 +101,7 @@ The binding layer over [[Hardware-Abstraction-Layer]]: these are the components 
 
 **Implementation.** `Type` is `auto` by default and inferred from the parameter's metadata; you can force `editfield`, `range`, `dropdown`, `checkbox`, `toggle`, `momentary` (calls `Parameter.Trigger` instead of writing `Value`), `readonly`, or `stimtype`. `BoundProperty` retargets the binding away from `Value` to any other parameter property — `isRandom`, `Min`, `Max`, `Expression` — which is how one class serves both "set the level" and "randomize the ITI" controls.
 
-Edits are **staged** by default (`autoCommit=false`): the widget recolors and sets `ValueUpdated`, and nothing reaches hardware until a `gui.Parameter_Update` commits it. With `autoCommit=true` a user edit writes through immediately — programmatic `obj.Value = ...` assignments deliberately do not, so a display refresh never fires a hardware write. Pass the `Runtime` (as `addControl` does for you) and an auto-committing edit also lands in the trial table, instead of being reverted by the next dispatch.
+Edits are **staged** by default (`autoCommit=false`): the widget recolors and sets `ValueUpdated`, and nothing reaches hardware until a `gui.components.Parameter_Update` commits it. With `autoCommit=true` a user edit writes through immediately — programmatic `obj.Value = ...` assignments deliberately do not, so a display refresh never fires a hardware write. Pass the `Runtime` (as `addControl` does for you) and an auto-committing edit also lands in the trial table, instead of being reverted by the next dispatch.
 
 > 🔑 **`BoundProperty` is what makes one class serve every knob.** The binding does not have to be `Value` — point it at `isRandom`, `Min`, `Max`, or `Expression` and the same control becomes "randomize the ITI" instead of "set the level".
 
@@ -118,9 +118,9 @@ Reference: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/
 
 ---
 
-### gui.Parameter_Update
+### gui.components.Parameter_Update
 
-![gui.Parameter_Update](images/components/Parameter_Update.png)
+![gui.components.Parameter_Update](images/components/Parameter_Update.png)
 
 *Two controls and their commit button. One field has been edited, so the button has gone green and reads **Update Parameters**; with nothing staged it is grey and reads **Nothing to Update**.*
 
@@ -142,13 +142,13 @@ Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/d
 
 ---
 
-### gui.Parameter_Monitor
+### gui.components.Parameter_Monitor
 
-![gui.Parameter_Monitor in table mode](images/components/Parameter_Monitor_Table.png)
+![gui.components.Parameter_Monitor in table mode](images/components/Parameter_Monitor_Table.png)
 
 *`type='table'` with two optional metadata columns turned on. Columns are sortable and rearrangeable, and the arrangement persists.*
 
-![gui.Parameter_Monitor in graphical mode](images/components/Parameter_Monitor_Graphical.png)
+![gui.components.Parameter_Monitor in graphical mode](images/components/Parameter_Monitor_Graphical.png)
 
 *`type='graphical'`: booleans (`InTrial`, `RespWindow`) render as lamps, numerics as value labels with their units. This is the compact form for a corner of a behavior GUI.*
 
@@ -159,8 +159,8 @@ Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/d
 The monitor deletes itself when its container is destroyed, and `gui.BehaviorGUI` additionally stops registered monitors' polling on `ModeChange` → `Stop`, so a finished session does not leave a timer hitting dead hardware.
 
 ```matlab
-obj.addMonitor(pnl, {'InTrial','RespCode'}, pollPeriod=0.5);
-gui.Parameter_Monitor(pnl, P, type='graphical', LabelPosition="left");
+obj.add('gui.components.Parameter_Monitor', pnl, {'InTrial','RespCode'}, pollPeriod=0.5);
+gui.components.Parameter_Monitor(pnl, P, type='graphical', LabelPosition="left");
 ```
 
 Reference: [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md)
@@ -175,9 +175,9 @@ Reference: [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/
 
 Small readouts. Individually trivial, collectively the difference between a GUI you can run a session from and one you have to watch the command window beside.
 
-### gui.NextTrial
+### gui.components.NextTrial
 
-![gui.NextTrial](images/components/NextTrial.png)
+![gui.components.NextTrial](images/components/NextTrial.png)
 
 *The trial about to be presented, four selected fields of it.*
 
@@ -186,7 +186,7 @@ Small readouts. Individually trivial, collectively the difference between a GUI 
 **Implementation.** Listens for `NewTrial` and reads the upcoming row out of the event payload's compiled trial table (`D.trials{D.NextTrialID, D.writeParamIdx.(name)}`). Which fields appear is both programmatic (`Fields=`) and operator-driven (right-click → **Show Field**), and the selection persists. A `Formatters` map of `validName → function_handle` decodes raw values, which is how a numeric trial-type code becomes "GO" / "catch". Before the first `NewTrial` the table is blank — nothing has declared the field names yet.
 
 ```matlab
-obj.addNextTrial(pnl, Fields=["TrialType","ToneLevel"], FontSize=18);
+obj.add('gui.components.NextTrial', pnl, Fields=["TrialType","ToneLevel"], FontSize=18);
 ```
 
 Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)
@@ -195,9 +195,9 @@ Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/docu
 
 ---
 
-### gui.SessionClock
+### gui.components.SessionClock
 
-![gui.SessionClock](images/components/SessionClock.png)
+![gui.components.SessionClock](images/components/SessionClock.png)
 
 *Up to four lines; right-click to toggle any of them off.*
 
@@ -208,16 +208,16 @@ Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/docu
 One layout gotcha: it lays itself out in a grid inside a panel, so give it a layout cell or a panel — dropping it straight into a bare `uifigure` leaves the panel at its default position and the lines can fall outside a small window.
 
 ```matlab
-c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.register(c);
+c = gui.components.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.register(c);
 ```
 
 <br>
 
 ---
 
-### gui.ElapsedTrialTimer
+### gui.components.ElapsedTrialTimer
 
-![gui.ElapsedTrialTimer](images/components/ElapsedTrialTimer.png)
+![gui.components.ElapsedTrialTimer](images/components/ElapsedTrialTimer.png)
 
 *One line, one number, large enough to read from across the room.*
 
@@ -229,9 +229,9 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 ---
 
-### gui.ModeIndicator
+### gui.components.ModeIndicator
 
-![gui.ModeIndicator](images/components/ModeIndicator.png)
+![gui.components.ModeIndicator](images/components/ModeIndicator.png)
 
 *Recording. Idle is grey, Preview blue, Stop red.*
 
@@ -243,9 +243,9 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 ---
 
-### gui.StatusBar
+### gui.components.StatusBar
 
-![gui.StatusBar](images/components/StatusBar.png)
+![gui.components.StatusBar](images/components/StatusBar.png)
 
 *Message plus next step. Green for information, red for anything that reads like an error.*
 
@@ -257,9 +257,9 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 ---
 
-### gui.FilenameValidator
+### gui.components.FilenameValidator
 
-![gui.FilenameValidator](images/components/FilenameValidator.png)
+![gui.components.FilenameValidator](images/components/FilenameValidator.png)
 
 *The data filename, editable in the behavior GUI. The blue fill means this is a Preview run — nothing will be saved.*
 
@@ -275,9 +275,9 @@ c = gui.SessionClock(cell); c.attachRuntime(obj.RUNTIME); c.start(); obj.registe
 
 ## Hardware activity
 
-### gui.OnlinePlot
+### gui.components.OnlinePlot
 
-![gui.OnlinePlot](images/components/OnlinePlot.png)
+![gui.components.OnlinePlot](images/components/OnlinePlot.png)
 
 *Six digital lines from one box on a scrolling time axis, newest at the right. The dashed verticals are trial onsets, numbered from `_TrialNum~<BoxID>`.*
 
@@ -294,11 +294,11 @@ The arrangement persists per `PreferenceTag`, with two rules that keep a remembe
 Popping it out is worth more here than elsewhere: the pop-out is a fully independent instance with its own timer, read plan, buffers and preference key, so the usual move — watching a *different* set of traces large on a second monitor — works without disturbing the embedded plot.
 
 ```matlab
-obj.Plot = obj.addOnlinePlot(panel, Source={'Lick','StimOn','Reward'});
+obj.Plot = obj.add('gui.components.OnlinePlot', panel, Source={'Lick','StimOn','Reward'});
 obj.Plot.setTraceOrder({'Reward','StimOn','Lick'});   % top of the axes last
 ```
 
-> ⚠️ **A generated `build` must name its source.** Left empty, `gui.OnlinePlot` opens a `listdlg` at construction — which is why `addOnlinePlot` returns `[]` and logs instead of blocking a starting session, and why [[Behavior-GUI-Builder]] refuses a sourceless region.
+> ⚠️ **A generated `build` must name its source.** Left empty, `gui.components.OnlinePlot` opens a `listdlg` at construction — which is why `add` returns `[]` and logs instead of blocking a starting session, and why [[Behavior-GUI-Builder]] refuses a sourceless region.
 
 Reference: [gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_OnlinePlot.md)
 
@@ -306,13 +306,13 @@ Reference: [gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/doc
 
 ---
 
-### gui.BufferPlot
+### gui.components.BufferPlot
 
-![gui.BufferPlot](images/components/BufferPlot.png)
+![gui.components.BufferPlot](images/components/BufferPlot.png)
 
 *Two buffers from one trial of the appetitive AM-detection session, overlaid on a millisecond axis: five cycles of the modulated noise burst, and the trough sensor stepping high at that trial's recorded response latency. Two faded trials sit behind the newest one — `NumTrialsShown=3`.*
 
-**Purpose.** What is *inside* a buffer parameter, redrawn once per completed trial — a recorded waveform, a lick trace, a spike-count vector. `gui.OnlinePlot` above polls scalars against a scrolling clock; this is the per-trial counterpart, and the two answer different questions: whether a line is firing, versus what that line recorded this trial. `Coefficient Buffer` parameters are deliberately absent from every list the component offers — they hold session-static calibration coefficients, so there is nothing per-trial about one and every redraw would show the same numbers.
+**Purpose.** What is *inside* a buffer parameter, redrawn once per completed trial — a recorded waveform, a lick trace, a spike-count vector. `gui.components.OnlinePlot` above polls scalars against a scrolling clock; this is the per-trial counterpart, and the two answer different questions: whether a line is firing, versus what that line recorded this trial. `Coefficient Buffer` parameters are deliberately absent from every list the component offers — they hold session-static calibration coefficients, so there is nothing per-trial about one and every redraw would show the same numbers.
 
 **The data comes out of the trial record, not off the device.** `ep_TimerFcn_RunTime` already reads every readable parameter when a trial completes — buffers included, since `all_parameters(Access='Read')` excludes only write-only ones — so the component takes each buffer out of that trial's `DATA` rather than reading the hardware again. A second read of a 131072-sample buffer is another multi-megabyte transfer, a COM one on `hw.TDT_RPcox`, for numbers the runtime is already holding. Only a buffer the record cannot carry — an invisible parameter, filtered out of that read — falls back to reading the parameter itself, once per trial, and is kept in a small ring because `DATA` will never hold it.
 
@@ -323,13 +323,13 @@ That one decision is why the same component works in three places with no specia
 **Long buffers are decimated by min/max envelope, never by striding.** Dropping nine samples in ten would hide exactly the brief transient a buffer is usually being watched for, so each bin contributes its minimum and its maximum, in the order they occur. Envelopes are cached by trial index, so a `NumTrialsShown` history costs one pass per trial rather than one per redraw — and the history is *rebuilt* from `DATA` rather than accumulated, so nothing goes stale when `MaxPoints` changes and a review shows the trials before the one being scrubbed to.
 
 ```matlab
-obj.addBufferPlot(g, Buffers="Waveform~1", SampleRate="auto");
-obj.addBufferPlot(g, Buffers=["Lick~1" "Spout~1"], Layout='stacked', NumTrialsShown=5);
+obj.add('gui.components.BufferPlot', g, Buffers="Waveform~1", SampleRate="auto");
+obj.add('gui.components.BufferPlot', g, Buffers=["Lick~1" "Spout~1"], Layout='stacked', NumTrialsShown=5);
 ```
 
-Unlike `addOnlinePlot`, this helper has nothing to refuse: an empty `Buffers` list auto-selects the session's `Buffer` parameters, capped at four, so there is no dialog it could put in front of a starting session. Layout, trial depth, resolution, y limits and appearance are all on the right-click menu as well as in code, and persist under `PreferenceTag` — but the buffer *selection* is restored only when the operator chose it by hand, since a `Buffers` list passed to the constructor is what the paradigm's `build()` asked for.
+Unlike Online Plot, this component has nothing to refuse: an empty `Buffers` list auto-selects the session's `Buffer` parameters, capped at four, so there is no dialog it could put in front of a starting session. Layout, trial depth, resolution, y limits and appearance are all on the right-click menu as well as in code, and persist under `PreferenceTag` — but the buffer *selection* is restored only when the operator chose it by hand, since a `Buffers` list passed to the constructor is what the paradigm's `build()` asked for.
 
-Reference: [[gui.BufferPlot Class Reference|gui.BufferPlot-Class-Reference]], [gui_BufferPlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BufferPlot.md)
+Reference: [[gui.components.BufferPlot Class Reference|gui.components.BufferPlot-Class-Reference]], [gui_BufferPlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BufferPlot.md)
 
 <br>
 
@@ -341,9 +341,9 @@ Reference: [[gui.BufferPlot Class Reference|gui.BufferPlot-Class-Reference]], [g
 
 These display what the session is doing. All of them accept a saved `DATA` struct array as their source, so the same component that runs the rig also reviews yesterday's file.
 
-### gui.History
+### gui.components.History
 
-![gui.History](images/components/History.png)
+![gui.components.History](images/components/History.png)
 
 *Newest trial first, one row per trial, colored by decoded response bit.*
 
@@ -356,7 +356,7 @@ Two rendering decisions are worth knowing because they look odd until explained.
 Column selection, order, and sort persist per `PreferenceTag`; the operator can rearrange columns by dragging and the arrangement survives the next trial update.
 
 ```matlab
-H = obj.register(gui.History(obj.Psych, panel));
+H = obj.register(gui.components.History(obj.Psych, panel));
 H.ParametersOfInterest   = {'ToneLevel','TrialType'};
 H.ParameterColumnFormats = {'%g','%d'};
 ```
@@ -367,9 +367,9 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 
 ---
 
-### gui.SessionPerformance
+### gui.components.SessionPerformance
 
-![gui.SessionPerformance](images/components/SessionPerformance.png)
+![gui.components.SessionPerformance](images/components/SessionPerformance.png)
 
 *Rates, counts and d′ for the trials named in the header. The small grey figures are the denominators.*
 
@@ -380,7 +380,7 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 Being poppable matters here: the pop-out gets its own trial window, so you can watch the last 20 trials in a separate window while the embedded panel still shows the whole session.
 
 ```matlab
-obj.addPerformance(pnl, Metrics=["Trials","HitRate","FARate","DPrime"], TrialWindow=50);
+obj.add('gui.components.SessionPerformance', pnl, Metrics=["Trials","HitRate","FARate","DPrime"], TrialWindow=50);
 ```
 
 Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_SessionMetrics.md), [gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)
@@ -389,9 +389,9 @@ Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/b
 
 ---
 
-### gui.ParameterScatter
+### gui.components.ParameterScatter
 
-![gui.ParameterScatter](images/components/ParameterScatter.png)
+![gui.components.ParameterScatter](images/components/ParameterScatter.png)
 
 *Response latency against stimulus delay, colored by decoded response. All three axes are dropdowns — this aiming separates the three outcomes cleanly: hits around 300–500 ms whatever the delay, correct rejects pinned at the 1300 ms end of the response window, aborts at zero.*
 
@@ -400,7 +400,7 @@ Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/b
 **Implementation.** Three dropdowns select the X, Y, and color parameter from whatever fields the trial data actually contains, plus two synthetic entries: `Trial Number` (the chronological `DATA` index) and `Response` (the response code decoded to its outcome name). The source can be a psychophysics object, a runtime, or an offline `DATA` array; with a runtime, `BoxID` restricts which boxes it follows. Selections persist per `PreferenceTag` and are applied once the named parameters appear in the data, so passing `XParameter=` before the first trial still works.
 
 ```matlab
-obj.register(gui.ParameterScatter(obj.RUNTIME, panel, ...
+obj.register(gui.components.ParameterScatter(obj.RUNTIME, panel, ...
     XParameter='TrialIndex', YParameter='ToneLevel', ColorParameter='Response'));
 ```
 
@@ -410,9 +410,9 @@ Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/mast
 
 ---
 
-### gui.PsychPlot
+### gui.components.PsychPlot
 
-![gui.PsychPlot](images/components/PsychPlot.png)
+![gui.components.PsychPlot](images/components/PsychPlot.png)
 
 *d′ against stimulus level, refreshed as trials arrive.*
 
@@ -421,16 +421,16 @@ Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/mast
 **Implementation.** Takes a `psychophysics.Detection` (or compatible) object and a **classic `axes`**, not a `uiaxes` — inside a `uifigure`, `axes(panel)` gives you one. `PlotType` switches between `DPrime`, `Hit_Rate`, `FA_Rate` and `Bias`; `logx` sets a log stimulus axis. It refreshes off the psych object's `Helper.NewData`, so it costs nothing between trials.
 
 ```matlab
-obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
+obj.register(gui.components.PsychPlot(obj.Psych, axes(pnl)));
 ```
 
 <br>
 
 ---
 
-### gui.Performance
+### gui.components.Performance
 
-![gui.Performance](images/components/Performance.png)
+![gui.components.Performance](images/components/Performance.png)
 
 *The same session as a table: one row per stimulus value.*
 
@@ -442,9 +442,9 @@ obj.register(gui.PsychPlot(obj.Psych, axes(pnl)));
 
 ---
 
-### gui.SlidingWindowPerformancePlot
+### gui.components.SlidingWindowPerformancePlot
 
-![gui.SlidingWindowPerformancePlot](images/components/SlidingWindowPerformancePlot.png)
+![gui.components.SlidingWindowPerformancePlot](images/components/SlidingWindowPerformancePlot.png)
 
 *d′ per stimulus level over a 100-trial sliding window, one trace per level. The steps are real: only a fifth of the trials carry a stimulus, so a window holds a handful of trials at each depth.*
 
@@ -480,9 +480,9 @@ Reference: [[Training-and-Online-Analysis]], [[Psychophysics-Framework]]
 
 ## Session control
 
-### gui.SessionGate
+### gui.components.SessionGate
 
-![gui.SessionGate](images/components/SessionGate.png)
+![gui.components.SessionGate](images/components/SessionGate.png)
 
 *Both states of the same button: armed and waiting on top, and below it the status line it becomes once the session is released.*
 
@@ -505,25 +505,25 @@ end
 
 function build(obj, fig)
     g = uigridlayout(fig, [2 1]);
-    obj.addSessionGate(g);          % <- the button, in build
+    obj.add('gui.components.SessionGate', g);          % <- the button, in build
 end
 ```
 
 The wait cannot go in `build`: `build` runs from inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click. Blocking in the constructor works because `RunExpt` builds the behavior GUI from the PsychTimer's `StartFcn` — `start()` does not return until that callback does, and a timer will not fire its `TimerFcn` during another of its own callbacks, so the whole trial loop is held without the runtime knowing a gate exists. The wait `pause`s rather than spins, so the pump panel's readout, its port picker and its manual controls all keep working while the operator primes the line.
 
-Pressing the button **retires** it into a status line — `Experiment Running`, `Preview Running`, or `Session Complete` — in the space it already occupies. Removing it would reflow the layout mid-session; merely greying it would leave the operator unable to tell a record run from a preview, and someone who cannot see that a run is a preview will believe data is being saved. `attachRuntime` (which `addSessionGate` does for you) catches up when a run starts without a press, so a script never leaves an armed button in front of a running trial loop.
+Pressing the button **retires** it into a status line — `Experiment Running`, `Preview Running`, or `Session Complete` — in the space it already occupies. Removing it would reflow the layout mid-session; merely greying it would leave the operator unable to tell a record run from a preview, and someone who cannot see that a run is a preview will believe data is being saved. `attachRuntime` (which `add` does for you, per the spec) catches up when a run starts without a press, so a script never leaves an armed button in front of a running trial loop.
 
 `waitForSessionGate` returns immediately when the GUI has no gate, and in `ReviewMode` — a review has no session to hold, and blocking would hang [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]] inside `feval`.
 
-Reference: [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]], [gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md); worked example in [PumpBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/syringepump/PumpBehaviorGUI.m).
+Reference: [[gui.components.SessionGate Class Reference|gui.components.SessionGate-Class-Reference]], [gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md); worked example in [PumpBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/syringepump/PumpBehaviorGUI.m).
 
 <br>
 
 ---
 
-### gui.RegenerateTrial
+### gui.components.RegenerateTrial
 
-![gui.RegenerateTrial](images/components/RegenerateTrial.png)
+![gui.components.RegenerateTrial](images/components/RegenerateTrial.png)
 
 *Both states of the same button, with the gesture that separates them. It is washed out and inert until Ctrl+Alt+Shift are all held, and full amber and live while they are.*
 
@@ -531,27 +531,27 @@ Reference: [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]], 
 
 **Implementation.** A press is [`epsych.Runtime.dispatchNextTrial`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Runtime/dispatchNextTrial.m), the same call the trial loop makes at every trial boundary, so the redraw is `hw.Parameter.set.Value` doing what it always does. The button is live only while a session is running — Preview *or* Record — and its enable state **follows `ModeChange`** rather than being read at construction, because a behavior GUI is built from the PsychTimer `StartFcn`, before `RunExpt` broadcasts the mode. A review never arms it.
 
-**It is dead until Ctrl+Alt+Shift are all held**, and dies again the moment one is released. That combination is not arbitrary: `gui.Parameter_Update` already uses Ctrl+Alt+Shift held-while-clicking to mean "commit now", so the gesture is not new to an operator. The gate is re-checked inside `regenerate` and not only in the button's `Enable`, so a script or a stale enable state fails closed. `RequireArming=false` removes the requirement.
+**It is dead until Ctrl+Alt+Shift are all held**, and dies again the moment one is released. That combination is not arbitrary: `gui.components.Parameter_Update` already uses Ctrl+Alt+Shift held-while-clicking to mean "commit now", so the gesture is not new to an operator. The gate is re-checked inside `regenerate` and not only in the button's `Enable`, so a script or a stale enable state fails closed. `RequireArming=false` removes the requirement.
 
 > ⚠️ **Once armed it interrupts the trial in progress and asks nothing further.** There is no dialog and no undo. The component cannot tell an intertrial interval from an animal part way through a response, and the reset and new-trial triggers go out either way — the trial restarts under the subject. The `DATA` record is assembled at completion, so a regenerated trial is recorded with the **last** dispatch's values; since redrawing a randomized parameter is the usual reason to press the button, the record may no longer describe what the subject first heard. `TrialIndex` deliberately does not move — one trial, one record, so a session never counts trials the subject never saw — which is exactly why nothing downstream can see that it happened. Every press is written into `RUNTIME.NOTES` tagged with the box, and that note, reaching the data file through the `Info` variable every saving function writes, is the only trace it leaves.
 
 **It does not re-run the trial selector.** Selecting is where a paradigm's state moves: a staircase steps, a catch hazard climbs, a queued reminder is consumed. Re-running the selector to redraw a delay value would silently advance the schedule. `Reselect=true` asks for a selector pass as well, for a paradigm whose selector is where the trial's values are actually made — safe only because every [[epsych.TrialSelector|epsych.TrialSelector-Class-Reference]] must already tolerate being called more than once for one trial.
 
 ```matlab
-obj.addRegenerateTrial(row);   % amber by default; keep it clear of the trigger buttons
+obj.add('gui.components.RegenerateTrial', row);   % amber by default; keep it clear of the trigger buttons
 ```
 
 The button paints itself amber rather than the neutral grey of the controls around it, and it is **not** on the [[Behavior GUI Builder|Behavior-GUI-Builder]] palette — that builder exists for operators assembling a GUI without writing code, who are exactly the people who should not be given this button by accident. It is also the one helper with no key chord: holding the three modifiers *is* its key handling, and a chord that fired it outright would undo the arming it exists to impose.
 
-Reference: [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Reference]], [gui_RegenerateTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_RegenerateTrial.md)
+Reference: [[gui.components.RegenerateTrial Class Reference|gui.components.RegenerateTrial-Class-Reference]], [gui_RegenerateTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_RegenerateTrial.md)
 
 <br>
 
 ---
 
-### gui.PhaseSelector
+### gui.components.PhaseSelector
 
-![gui.PhaseSelector](images/components/PhaseSelector.png)
+![gui.components.PhaseSelector](images/components/PhaseSelector.png)
 
 *A phase is selected but not yet applied, so **Load** has turned amber and grown a `*`.*
 
@@ -560,7 +560,7 @@ Reference: [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Refer
 **Implementation.** Scans `PhasePath` for phase files and lists them. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. **Save** serializes the live session, current values included, back out as a phase; **Dir...** repoints the component at another folder and remembers it. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
 
 ```matlab
-ps = obj.register(gui.PhaseSelector(obj.RUNTIME, 'D:\epsych_files\phases'));
+ps = obj.register(gui.components.PhaseSelector(obj.RUNTIME, 'D:\epsych_files\phases'));
 ps.createGUI(pnl);
 ```
 
@@ -586,9 +586,9 @@ Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/
 
 ---
 
-### gui.SyringePump
+### gui.components.SyringePump
 
-![gui.SyringePump](images/components/SyringePump.png)
+![gui.components.SyringePump](images/components/SyringePump.png)
 
 *Over a connected pump: dispensed volume and pump status on top, the port row, the four settings — diameter, rate, direction, and the TTL-trigger enable — and the manual buttons. Every one of those parts can be hidden individually.*
 
@@ -605,8 +605,8 @@ Two behaviors worth knowing. `Sections` picks which parts appear, and hiding is 
 Preferences follow this page's rule with one twist: what the *operator* changes (layout, port, diameter, rate, direction) is remembered per `PreferenceTag`, but what a *paradigm* sets from code is not — that is the paradigm's to reassert. Which is why the options carry no defaults in the `arguments` block: an option nobody passed is *absent*, so the saved configuration can fill it in.
 
 ```matlab
-obj.addSyringePump(pnl);                                    % finds the session's pump
-obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
+obj.add('gui.components.SyringePump', pnl);                                    % finds the session's pump
+obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers"], Rate=1.5);
 ```
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
@@ -615,9 +615,9 @@ Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/do
 
 ---
 
-### gui.Notes
+### gui.components.Notes
 
-![gui.Notes](images/components/Notes.png)
+![gui.components.Notes](images/components/Notes.png)
 
 *The panel form — a log of what has been typed, an entry line, and the commit button beside it — with the one-button form at the lower right. Three notes across a session: one before the first trial, one at trial 18, one at trial 44.*
 
@@ -634,16 +634,16 @@ The log box fills whatever row the layout gives it (a `'1x'` row gets a full-hei
 Notes are **session-wide by default**, since there is one behavior GUI per session rather than one per subject. `Subject=i` tags a note to one animal on a multi-box rig, and a tagged note is filtered into that subject's file alone.
 
 ```matlab
-obj.addNotes(g);                                       % the panel; fills its row
-obj.addNotes(g, TimeStamp="clock", Subject=2);         % wall clock, tagged to box 2
-obj.addNotesButton(toolRow);                           % no room for a log? one button
+obj.add('gui.components.Notes', g);                                       % the panel; fills its row
+obj.add('gui.components.Notes', g, TimeStamp="clock", Subject=2);         % wall clock, tagged to box 2
+obj.add('gui.components.Notes', toolRow, ButtonOnly=true);                           % no room for a log? one button
 ```
 
-> 💡 **`ButtonOnly` is the form to reach for when the layout is full.** `addNotesButton` builds a single button whose click opens a full notes panel in a window of its own — over the same store, so it shows every note the session has, and anything typed there is saved exactly as an embedded panel's would be. The window remembers where it was put, pins on top, raises rather than duplicating, and closes with the GUI that owns the button.
+> 💡 **`ButtonOnly` is the form to reach for when the layout is full.** `ButtonOnly=true` builds a single button whose click opens a full notes panel in a window of its own — over the same store, so it shows every note the session has, and anything typed there is saved exactly as an embedded panel's would be. The window remembers where it was put, pins on top, raises rather than duplicating, and closes with the GUI that owns the button.
 
 In [[a reviewed session|Running-a-Session]] the entry line is disabled and *Editable* is refused: what a review shows is the record the file was saved with, and there is nothing left to write to.
 
-Reference: [gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md), member references [[gui.Notes Class Reference|gui.Notes-Class-Reference]] and [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]
+Reference: [gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md), member references [[gui.components.Notes Class Reference|gui.components.Notes-Class-Reference]] and [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]
 
 <br>
 
@@ -659,13 +659,13 @@ Not displays but window chrome: the keyboard processor behind a GUI's shortcuts,
 
 ![gui.KeyBindings](images/components/KeyBindings.png)
 
-*The shortcut list `Ctrl+Shift+?` opens, from a GUI that binds two subject-response arrows and then calls `addUpdateButton`, `addScreenCapture` and `addNotesButton`. The arrows still work, which is the entire point of the class — before it, the last helper to claim the figure won.*
+*The shortcut list `Ctrl+Shift+?` opens, from a GUI that binds two subject-response arrows and then adds an Update button, a Screen Capture and a Notes button. The arrows still work, which is the entire point of the class — before it, the last component to claim the figure won.*
 
-**Purpose.** The keyboard-command processor a behavior GUI owns as `obj.Keys`. A MATLAB figure has exactly **one** `WindowKeyPressFcn` slot, and three parties used to claim it by assignment: `gui.Parameter_Update` outright, `gui.RegenerateTrial` by chaining and re-installing on every `ModeChange`, and the subclass itself. Last write won, silently — [`TwoAFCBehaviorGUI`](https://github.com/dstolz/epsych2/blob/master/examples/two_afc/TwoAFCBehaviorGUI.m) wired its arrow keys and then called `addUpdateButton`, which left the keys its own tooltips advertised dead.
+**Purpose.** The keyboard-command processor a behavior GUI owns as `obj.Keys`. A MATLAB figure has exactly **one** `WindowKeyPressFcn` slot, and three parties used to claim it by assignment: `gui.components.Parameter_Update` outright, `gui.components.RegenerateTrial` by chaining and re-installing on every `ModeChange`, and the subclass itself. Last write won, silently — [`TwoAFCBehaviorGUI`](https://github.com/dstolz/epsych2/blob/master/examples/two_afc/TwoAFCBehaviorGUI.m) wired its arrow keys and then called `addUpdateButton`, which left the keys its own tooltips advertised dead.
 
 **Implementation.** The class owns both key slots for the GUI's figure and hands out bindings instead. `gui.BehaviorGUI` constructs one *before* `build` and re-claims the slot *after* it, so a component that assigned the callback during `build` is chained rather than thrown away — and a chained handler is called with the figure as its source, as MATLAB itself would. It owns the slot rather than using `addlistener` because listeners compose but leave the `Fcn` slots a live clobber surface with no defined order; owning it is also what lets the class *notice* a foreign claim and chain it for unbound keys.
 
-A component built without a `KeySource` joins the figure's dispatcher through `gui.KeyBindings.getOrCreate(fig)` rather than claiming the slot for itself. That matters: two components that each claimed and chained the slot could chain *each other* and recurse to the recursion limit on every keystroke, which is why neither `gui.Parameter_Update` nor `gui.RegenerateTrial` keeps hook machinery of its own any more.
+A component built without a `KeySource` joins the figure's dispatcher through `gui.KeyBindings.getOrCreate(fig)` rather than claiming the slot for itself. That matters: two components that each claimed and chained the slot could chain *each other* and recurse to the recursion limit on every keystroke, which is why neither `gui.components.Parameter_Update` nor `gui.components.RegenerateTrial` keeps hook machinery of its own any more.
 
 A chord is the **whole modifier set** — `ctrl+shift+r` does not fire `ctrl+r` — normalized to one canonical spelling, so `Ctrl+Shift+R`, `shift+ctrl+r` and `control+shift+r` are one binding (`command` means `ctrl`, `numpad3` answers as `3`, `?` and `/` are both `slash`). A **duplicate errors** rather than warning: bindings are written in code, so a collision is a paradigm bug, and failing at the first run beats leaving one of the two commands quietly dead. A bare modifier press is *state*, never looked up as a chord — otherwise holding Ctrl to arm something would also fire whatever `ctrl` was bound to.
 
@@ -681,10 +681,10 @@ obj.Keys.bind('leftarrow', @() obj.respondSide(0), ...
 | Helper | Default chord | Action |
 |---|---|---|
 | `addUpdateButton` | `Ctrl+Enter` | Commit pending parameter edits |
-| `addScreenCapture` | `Ctrl+Shift+C` | Copy the window to the clipboard |
-| `addNotes` / `addNotesButton` | `Ctrl+Shift+N` | Jump to the notes entry |
+| `gui.components.ScreenCapture` | `Ctrl+Shift+C` | Copy the window to the clipboard |
+| `gui.components.Notes` | `Ctrl+Shift+N` | Jump to the notes entry |
 
-`KeyBinding='none'` drops one and any other chord replaces it. `addSessionGate`, `addSyringePump` and `addRegenerateTrial` deliberately have **none** — those start a session dispatching trials, move a syringe, or interrupt the trial in progress.
+`KeyBinding='none'` drops one and any other chord replaces it — `add` consumes that option. `SessionGate`, `SyringePump` and `RegenerateTrial` deliberately declare **none** — those start a session dispatching trials, move a syringe, or interrupt the trial in progress.
 
 > ⚠️ **A shortcut that seems dead is usually a focused text field.** A uifigure delivers no window key event while an edit field or text area has focus — which is also what stops a chord firing while the operator types a note. Click the background first. Separately, a modifier released while another window has focus is not noticed until the next keystroke in this one.
 
@@ -694,15 +694,15 @@ Reference: [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]], 
 
 ---
 
-### gui.ComponentToolbar
+### gui.components.ComponentToolbar
 
-![gui.ComponentToolbar](images/components/ComponentToolbar.png)
+![gui.components.ComponentToolbar](images/components/ComponentToolbar.png)
 
 *The toolbar across the top of a small behavior GUI. Two tools on the left are **lazy** entries declared in `build` — a session-performance panel and a parameter monitor the GUI never shows — and after the separator come **Parameter Scatter** and **Upcoming**, discovered automatically because the two components below adopt `gui.PopOut`.*
 
 **Purpose.** One place an operator can find every separate window the GUI can open, without knowing which display to right-click. It also lets a paradigm offer a display it does *not* put on screen at all.
 
-**Implementation.** `obj.addComponentToolbar(fig)` at the **top** of `build` makes a `uitoolbar` on the figure. Entries come in two kinds, differing in who owns the window:
+**Implementation.** `obj.add('gui.components.ComponentToolbar', fig)` at the **top** of `build` makes a `uitoolbar` on the figure. Entries come in two kinds, differing in who owns the window:
 
 | | automatic | lazy |
 |---|---|---|
@@ -711,19 +711,19 @@ Reference: [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]], 
 | Closing the window | deletes the pop-out instance | deletes the component; the next click builds a fresh one |
 | Position remembered under | `<GUITag>_<Class>_PopOut` | `<GUITag>_<Name>_Tool` |
 
-Calling it first and still getting the components registered afterwards is the point: the automatic list is collected **once `build` has returned**, not when the toolbar is made. A lazy entry is what you want for a display that is only occasionally wanted, because constructing a `gui.Parameter_Monitor` starts a polling timer and a `gui.ParameterScatter` attaches listeners the moment they exist — a declared one costs nothing until it is clicked.
+Calling it first and still getting the components registered afterwards is the point: the automatic list is collected **once `build` has returned**, not when the toolbar is made. A lazy entry is what you want for a display that is only occasionally wanted, because constructing a `gui.components.Parameter_Monitor` starts a polling timer and a `gui.components.ParameterScatter` attaches listeners the moment they exist — a declared one costs nothing until it is clicked.
 
 Tools are labelled by the name the component was registered under, and otherwise by its class name split at camelCase. `Style="toggle"` shows which windows are open and closes one when its pressed tool is clicked — it decides from whether the window is *actually* open rather than from the state the click just set, so a window opened from a right-click menu still closes on one click. Icons come from [`gui.toolbarIcon`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/toolbarIcon.m), keyed by the class name lowercased with underscores removed; a component with no glyph of its own falls back to the generic two-window icon rather than failing to appear.
 
 ```matlab
 function build(obj, fig)
-    tb = obj.addComponentToolbar(fig);                      % first, before anything else
+    tb = obj.add('gui.components.ComponentToolbar', fig);                      % first, before anything else
     tb.addLazyComponent('Performance', ...
-        @(c) gui.SessionPerformance(obj.RUNTIME, c), ...
+        @(c) gui.components.SessionPerformance(obj.RUNTIME, c), ...
         Icon='sessionperformance', WindowSize=[420 260]);
     ...
-    obj.register(gui.ParameterScatter(obj.RUNTIME, uipanel(g)));       % -> "Parameter Scatter"
-    obj.register(gui.NextTrial(obj.RUNTIME, uipanel(g)), 'Upcoming');  % -> "Upcoming"
+    obj.register(gui.components.ParameterScatter(obj.RUNTIME, uipanel(g)));       % -> "Parameter Scatter"
+    obj.register(gui.components.NextTrial(obj.RUNTIME, uipanel(g)), 'Upcoming');  % -> "Upcoming"
 end
 ```
 
@@ -735,11 +735,11 @@ Reference: [gui_ComponentToolbar.md](https://github.com/dstolz/epsych2/blob/mast
 
 ---
 
-### gui.ScreenCapture
+### gui.components.ScreenCapture
 
-![gui.ScreenCapture](images/components/ScreenCapture.png)
+![gui.components.ScreenCapture](images/components/ScreenCapture.png)
 
-*Both forms of the same button: icon-only, as `addScreenCapture(row)` gives it, and labeled with `Text='Screenshot'`.*
+*Both forms of the same button: icon-only, as `obj.add('gui.components.ScreenCapture', row)` gives it, and labeled with `Text='Screenshot'`.*
 
 **Purpose.** One click puts a picture of the whole window — controls, plots, panels and all — on the system clipboard, ready to paste into a notebook entry, a slide, or a message to whoever is asking what the rig is doing. Nothing is written to disk that outlives the click.
 
@@ -748,8 +748,8 @@ Reference: [gui_ComponentToolbar.md](https://github.com/dstolz/epsych2/blob/mast
 Because the clipboard gives no feedback of its own, the camera swaps for a green check for `FlashDuration` seconds and the tooltip says what happened. A failed capture is logged and flashes a red error glyph with the reason, never throwing: a screenshot must not take a running experiment's GUI down with it. `Target=` points the button at a different figure, and `copyToClipboard()` is callable from code, so a paradigm can capture at the end of every block and log whether it worked.
 
 ```matlab
-obj.addScreenCapture(row);                     % icon-only, in the trigger-button row
-obj.addScreenCapture(row, Text='Screenshot');  % labeled
+obj.add('gui.components.ScreenCapture', row);                     % icon-only, in the trigger-button row
+obj.add('gui.components.ScreenCapture', row, Text='Screenshot');  % labeled
 ```
 
 Reference: [gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ScreenCapture.md)
@@ -764,7 +764,7 @@ Reference: [gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/
 
 ![The gui.BehaviorGUI layout helpers](images/components/BehaviorGUI_Helpers.png)
 
-*Everything here came from a base-class helper: `addButton` twice across the top (rotating accent colors, prefix stripped from the label), `controlColumn` + two `addControl` + `addUpdateButton` on the left, `addMonitor` on the right.*
+*Everything here came from the base-class DSL: `addButton` twice across the top (rotating accent colors, prefix stripped from the label), `controlColumn` + two `addControl` + `addUpdateButton` on the left, and `add('gui.components.Parameter_Monitor', ...)` on the right.*
 
 `controlColumn` is worth calling out because its output looks like a bug the first time: it is a titled panel wrapping a **scrollable, fixed-row grid**, so a column with two controls in it has empty space below them. That is deliberate — rows keep their height as you add controls, and the column scrolls instead of squashing them.
 
@@ -782,10 +782,10 @@ Present and usable, but without a place in the gallery above:
 
 | Component | Note |
 |---|---|
-| `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
+| `gui.ParameterDebugger` | A window of its own rather than a component: every parameter the protocol defines, read and written on demand. The counterpart to `gui.components.Parameter_Monitor` above — it polls nothing, so it can sit open beside a running session. See [[Running-a-Session]] |
 | `gui.ParameterTracker` | The debugger's companion window, opened from it with **Track Selected** (`Ctrl+T`): scalar parameters plotted against time, one colour each. It *does* poll — its own timer, an operator-set rate (0.1–20 Hz), and a Pause button — which is why it is a separate window rather than part of the debugger. See [[Running-a-Session]] |
-| `gui.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |
-| `gui.Triggers` | Table of TDT trigger tags with click-to-fire. Built on `RUNTIME.TDT.triggers` and the ActiveX handles — TDT only |
+| `gui.components.MicrophonePlot` | Live plot of one numeric parameter on a lightweight timer, paused automatically when the interface drops below active |
+| `gui.components.Triggers` | Table of TDT trigger tags with click-to-fire. Built on `RUNTIME.TDT.triggers` and the ActiveX handles — TDT only |
 | `gui.GenericTimer` | Thin `timer` wrapper tied to a figure's lifetime; what several components above use internally |
 | `gui.PopOut` | Abstract mixin, not a widget. Adopt it (`createPopOut_`, `popOutHostContainer_`) to make your own component poppable |
 | `gui.BasicGUI` | A whole auto-built protocol-driven window — a tab per interface, a panel per module, a control per parameter. For exercising a protocol before writing a real GUI |

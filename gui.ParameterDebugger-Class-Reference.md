@@ -120,7 +120,7 @@ From the session window: **Help → Parameter Debugger...** (`Ctrl+E`).
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.ParameterTracker Class Reference|gui.ParameterTracker-Class-Reference]] — the polling companion
-- [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]] — the polling display component
+- [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]] — the polling display component
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]] · [[epsych.RunExpt Class Reference|epsych.RunExpt-Class-Reference]] · [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]
 - [[Running-a-Session]] · [[Troubleshooting]]
 - Repo doc: [gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md)

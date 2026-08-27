@@ -99,7 +99,7 @@ Detailed references: [hw/](https://github.com/dstolz/epsych2/tree/master/documen
 
 Reusable GUI components live here. These are generally instantiated by `RunExpt`, task GUIs, or experiment-specific workflows.
 
-Key components: `gui.OnlinePlot`, `gui.Performance`, `gui.PsychPlot`, `gui.SlidingWindowPerformancePlot`, `gui.History`, `gui.StaircaseTraining`, `gui.PhaseSelector` (JSON parameter phase switching), `gui.ModeIndicator`, `gui.StatusBar`, `gui.Triggers`, `gui.ElapsedTrialTimer`, `gui.FilenameValidator`, `gui.BasicGUI`, parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`, and the standalone `gui.ParameterDebugger` window (every protocol parameter, read and written on demand).
+Key components: `gui.components.OnlinePlot`, `gui.components.Performance`, `gui.components.PsychPlot`, `gui.components.SlidingWindowPerformancePlot`, `gui.components.History`, `gui.StaircaseTraining`, `gui.components.PhaseSelector` (JSON parameter phase switching), `gui.components.ModeIndicator`, `gui.components.StatusBar`, `gui.components.Triggers`, `gui.components.ElapsedTrialTimer`, `gui.components.FilenameValidator`, `gui.BasicGUI`, parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`, and the standalone `gui.ParameterDebugger` window (every protocol parameter, read and written on demand).
 
 Detailed references: [gui/](https://github.com/dstolz/epsych2/tree/master/documentation/gui/)
 
@@ -353,8 +353,8 @@ the submodule pointer:
 Look first at:
 
 - [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Psych.m)
-- [obj/+gui/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/@OnlinePlot/OnlinePlot.m)
-- [obj/+gui/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/@Performance/Performance.m)
+- [obj/+gui/+components/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/@OnlinePlot/OnlinePlot.m)
+- [obj/+gui/+components/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/@Performance/Performance.m)
 
 ### If you are changing session GUI behavior
 

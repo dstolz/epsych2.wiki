@@ -124,7 +124,7 @@ This class **defines** the encoding, and it is not the detection one. Every alte
 
 A rightward choice is `Choice_1 + Hit` when right was correct and `Choice_1 + Miss` when it was not. Correct is `Hit` and only `Hit`, which is what makes proportion correct read the same for a 2AFC and a 4AFC.
 
-`CorrectReject` and `FalseAlarm` name what a subject does when there is nothing to respond to. They belong to detection and are **never used in an N-AFC** — which is also why [[psychophysics.SessionMetrics|psychophysics.SessionMetrics-Class-Reference]] does not apply here, and why `TwoAFCBehaviorGUI` has no `gui.SessionPerformance` panel.
+`CorrectReject` and `FalseAlarm` name what a subject does when there is nothing to respond to. They belong to detection and are **never used in an N-AFC** — which is also why [[psychophysics.SessionMetrics|psychophysics.SessionMetrics-Class-Reference]] does not apply here, and why `TwoAFCBehaviorGUI` has no `gui.components.SessionPerformance` panel.
 
 ## Where the per-trial facts come from
 

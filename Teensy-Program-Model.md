@@ -122,15 +122,15 @@ decoded = epsych.BitMask.decode(sim.RespCode);
 
 ## Mapping onto EPsych, and the `hw.Teensy` backend
 
-`program.parameterSpecs()` describes the resulting `hw.Parameter` set without a live `hw.Module` (previewable, headlessly testable); `program.applyToModule(module)` creates the real parameters, skipping names the module already has so applying twice is idempotent. Every channel — input *and* output — is emitted as a readable parameter, so per-trial DATA records what each sensor and output was doing; a digital output held high for a state's duration doubles as a phase flag that `gui.Parameter_Monitor` renders as a lamp.
+`program.parameterSpecs()` describes the resulting `hw.Parameter` set without a live `hw.Module` (previewable, headlessly testable); `program.applyToModule(module)` creates the real parameters, skipping names the module already has so applying twice is idempotent. Every channel — input *and* output — is emitted as a readable parameter, so per-trial DATA records what each sensor and output was doing; a digital output held high for a state's duration doubles as a phase flag that `gui.components.Parameter_Monitor` renders as a lamp.
 
-> ⚠️ **The three details below look like bugs and are not.** Each one silently breaks sessions if "cleaned up" — the `Access='Any'` triggers, the post-`add_parameter` assignment of `UpdateEveryTrial`, and the inconsistent `~<BoxID>` versus `x_*_<BoxID>` suffixes that `gui.OnlinePlot` looks up literally.
+> ⚠️ **The three details below look like bugs and are not.** Each one silently breaks sessions if "cleaned up" — the `Access='Any'` triggers, the post-`add_parameter` assignment of `UpdateEveryTrial`, and the inconsistent `~<BoxID>` versus `x_*_<BoxID>` suffixes that `gui.components.OnlinePlot` looks up literally.
 
 Three details that silently break sessions if "fixed":
 
 - Triggers use `Access='Any'`, never `'Write'` — runtime lookups filter on `'Read'` access, so a `'Write'` trigger is never found and the run aborts with `epsych:RunExpt:MissingTrigger`.
 - `UpdateEveryTrial` is assigned *after* `add_parameter` returns (no such option exists, and setting `isTrigger` rewrites the flag).
-- `_TrigState~<BoxID>` / `_TrialNum~<BoxID>` use a `~<BoxID>` suffix while triggers use `x_*_<BoxID>`; `gui.OnlinePlot` looks up both literally, so the historical inconsistency must be preserved.
+- `_TrigState~<BoxID>` / `_TrialNum~<BoxID>` use a `~<BoxID>` suffix while triggers use `x_*_<BoxID>`; `gui.components.OnlinePlot` looks up both literally, so the historical inconsistency must be preserved.
 
 At runtime, [`hw.Teensy`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Teensy/Teensy.m) ([hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md)) carries the program to the board via `sendProgramBlock` and discovers the resulting parameters from the firmware's `DESC?` descriptor. The board — running [firmware/EPsychTeensy](https://github.com/dstolz/epsych2/tree/master/firmware/EPsychTeensy) — executes the trial itself, so response-to-reward latency is bounded by the firmware scheduler rather than MATLAB timer jitter; EPsych's 10 ms runtime tick only polls trial completion and sweeps results (batched over a single `SNAP`, with coalesced `SETM` writes).
 

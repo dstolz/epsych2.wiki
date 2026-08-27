@@ -2,9 +2,9 @@
 
 Session-level behavioral summary — counts, outcome rates, d', A' and criterion — over a configurable window of trials: [obj/+psychophysics/@SessionMetrics/SessionMetrics.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40SessionMetrics/SessionMetrics.m).
 
-This page is the class card. For the panel built on it, read [[gui.SessionPerformance|gui.SessionPerformance-Class-Reference]]; for the long-form rationale, the repo doc linked at the bottom.
+This page is the class card. For the panel built on it, read [[gui.components.SessionPerformance|gui.components.SessionPerformance-Class-Reference]]; for the long-form rationale, the repo doc linked at the bottom.
 
-> ⚠️ **This is a detection summary.** Hit rate over stimulus trials, false-alarm rate over catch trials, and the d' and criterion built on the pair all assume a stimulus/catch split. An N-alternative forced choice has neither a catch trial nor a yes-response and never sets `CorrectReject` or `FalseAlarm` — score it with [[psychophysics.NAFC|psychophysics.NAFC-Class-Reference]] instead. That is why the 2AFC tutorial's behavior GUI has no `gui.SessionPerformance` panel.
+> ⚠️ **This is a detection summary.** Hit rate over stimulus trials, false-alarm rate over catch trials, and the d' and criterion built on the pair all assume a stimulus/catch split. An N-alternative forced choice has neither a catch trial nor a yes-response and never sets `CorrectReject` or `FalseAlarm` — score it with [[psychophysics.NAFC|psychophysics.NAFC-Class-Reference]] instead. That is why the 2AFC tutorial's behavior GUI has no `gui.components.SessionPerformance` panel.
 
 ## Table of contents
 
@@ -159,7 +159,7 @@ psychophysics.SessionMetrics.defaultMetrics()  % Trials, HitRate, FARate, AbortR
 | Rates | `HitRate`, `MissRate`, `FARate`, `CRRate`, `AbortRate`, `PercentCorrect` |
 | Sensitivity | `DPrime`, `APrime`, `Criterion`, `BPrimePrime` |
 
-`Kind` names the outcome family — `count`, `hit`, `miss`, `cr`, `fa`, `abort`, `neutral`, `sensitivity` — which [[gui.SessionPerformance|gui.SessionPerformance-Class-Reference]] maps to a display color. `Format` is the `sprintf` template: `"%d"` for counts, `"%.1f%%"` for rates, `"%.2f"` for d' and criterion, `"%.3f"` for the nonparametric pair.
+`Kind` names the outcome family — `count`, `hit`, `miss`, `cr`, `fa`, `abort`, `neutral`, `sensitivity` — which [[gui.components.SessionPerformance|gui.components.SessionPerformance-Class-Reference]] maps to a display color. `Format` is the `sprintf` template: `"%d"` for counts, `"%.1f%%"` for rates, `"%.2f"` for d' and criterion, `"%.3f"` for the nonparametric pair.
 
 ## Defaults that are decisions
 
@@ -172,7 +172,7 @@ psychophysics.SessionMetrics.defaultMetrics()  % Trials, HitRate, FARate, AbortR
 - **A' and B'' ignore `infCorrection` entirely.** Both are defined at rates of 0 and 1; clamping would only pull them toward chance. `tmp/smoke_test_aprime.m` asserts that moving `infCorrection` moves d' and criterion and never A'.
 - **The window and the exclusions are intersected, not merged.** The window is what you are looking at; exclusions are trials that should never count. Changing one does not touch the other.
 - **A window selecting nothing gives `NaN` rates, not zeros.** "No trials in this window" and "the subject got none right" must not read the same on a panel.
-- **The catalogue is static.** `gui.SessionPerformance` generates its *Show Metric* menu from it, which is why `APrime` and `BPrimePrime` appeared there with nothing registered — and why neither shows by default, since `defaultMetrics` is unchanged.
+- **The catalogue is static.** `gui.components.SessionPerformance` generates its *Show Metric* menu from it, which is why `APrime` and `BPrimePrime` appeared there with nothing registered — and why neither shows by default, since `defaultMetrics` is unchanged.
 
 ## Usage
 
@@ -223,7 +223,7 @@ S.IncludeAborts  = true;          % score aborts as failures to respond
 - [[psychophysics.TrialWindow Class Reference|psychophysics.TrialWindow-Class-Reference]] — the window object and its shorthand
 - [[psychophysics.NAFC Class Reference|psychophysics.NAFC-Class-Reference]] — the forced-choice analysis this class does not apply to
 - [[psychophysics.Detection Class Reference|psychophysics.Detection-Class-Reference]] — per-stimulus-value psychometric analysis
-- [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]] — the display component
+- [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]] — the display component
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]] — response codes
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]
 - Repo docs: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_SessionMetrics.md), [psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md)

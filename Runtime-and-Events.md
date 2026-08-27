@@ -138,8 +138,8 @@ That is what [[offline session review|Running-a-Session]] is built on. `epsych.R
 
 Two existing conventions make it work with no display component modified:
 
-- **Consumers recompute from the whole array.** `psychophysics.Psych.update_data` assigns `obj.DATA = event.Data.DATA` and recomputes from scratch, and `gui.ParameterScatter`, `gui.History`, and `gui.SessionPerformance` do the equivalent. So **one notify carrying `Data(1:k)` is worth k notifies**, and seeking *backward* costs exactly what seeking forward costs — no replay-from-the-start, no per-component reset to maintain.
-- **Controls already stand down.** `gui.Parameter_Control` greys out on an interface `mode` of `Idle`, so a review that moves its backends to `Idle` disables every control without asking.
+- **Consumers recompute from the whole array.** `psychophysics.Psych.update_data` assigns `obj.DATA = event.Data.DATA` and recomputes from scratch, and `gui.components.ParameterScatter`, `gui.components.History`, and `gui.components.SessionPerformance` do the equivalent. So **one notify carrying `Data(1:k)` is worth k notifies**, and seeking *backward* costs exactly what seeking forward costs — no replay-from-the-start, no per-component reset to maintain.
+- **Controls already stand down.** `gui.components.Parameter_Control` greys out on an interface `mode` of `Idle`, so a review that moves its backends to `Idle` disables every control without asking.
 
 The consequence for a **paradigm author**: a GUI that only *displays* needs to do nothing to be reviewable. A GUI that **drives** the rig — a reward button, a training-mode toggle — must stand down on `gui.BehaviorGUI.ReviewMode`, because the base class cannot tell a display from a contingency.
 

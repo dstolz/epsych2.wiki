@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.History` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.History` Class Reference
 
-The trial-by-trial history table: [obj/+gui/@History/History.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40History/History.m).
+The trial-by-trial history table: [obj/+gui/+components/@History/History.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40History/History.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]]; for the analysis behind it, [[Training-and-Online-Analysis]].
 
@@ -82,18 +82,18 @@ And one about scope:
 ## Usage
 
 ```matlab
-h = gui.History(obj.Psych, panel);
+h = gui.components.History(obj.Psych, panel);
 obj.register(h);
 
 h.ParametersOfInterest = ["ToneLevel" "ITIDur"];
 h.SortByColumn = "Trial";
 ```
 
-From a behavior GUI, build it and hand it to `register`: `obj.register(gui.History(obj.Psych, panel))`.
+From a behavior GUI, build it and hand it to `register`: `obj.register(gui.components.History(obj.Psych, panel))`.
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]]
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]] — the response bits the row colours decode
 - [[Behavior-GUI-Components]] · [[Training-and-Online-Analysis]]

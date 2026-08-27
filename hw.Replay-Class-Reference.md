@@ -77,7 +77,7 @@ classDiagram
 | `Module` | one `hw.Module` | Rebuilt from the snapshot, one `hw.Replay` per serialized interface |
 | `Type` | `'Replay'`, Constant | Never written into an `.eprot` |
 | `HW` | unset | Declared because `hw.Parameter`'s constructor reads `Parent.HW`, as on every backend |
-| `mode` | `hw.DeviceState` | `SetObservable`, `AbortSet`. A review sets `Standby → Idle` after `build` returns, which is what greys out `gui.Parameter_Control` |
+| `mode` | `hw.DeviceState` | `SetObservable`, `AbortSet`. A review sets `Standby → Idle` after `build` returns, which is what greys out `gui.components.Parameter_Control` |
 
 ## Methods
 

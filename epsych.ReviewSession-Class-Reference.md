@@ -117,16 +117,16 @@ classDiagram
 
 Three steps, and the order matters:
 
-1. set `Position = k` on every `hw.Replay`, so every parameter read — a `gui.Parameter_Monitor` poll, `gui.ParameterDebugger`'s Read, a paradigm hook — reports what the rig held on trial k;
+1. set `Position = k` on every `hw.Replay`, so every parameter read — a `gui.components.Parameter_Monitor` poll, `gui.ParameterDebugger`'s Read, a paradigm hook — reports what the rig held on trial k;
 2. build the `TRIALS` struct;
 3. notify `NewData` then `NewTrial`, in that order, because that is the order `ep_TimerFcn_RunTime` uses.
 
-The two notifies carry deliberately **different** trials, matching the live meanings. `NewData` describes the trial that just completed (`TrialIndex == k`, `numel(DATA) == k`); `NewTrial` describes the one that would run *next*, so `gui.NextTrial` shows the trial that actually followed rather than repeating the one being looked at. At the last trial there is no next, so `NewTrial` repeats trial k rather than inventing one.
+The two notifies carry deliberately **different** trials, matching the live meanings. `NewData` describes the trial that just completed (`TrialIndex == k`, `numel(DATA) == k`); `NewTrial` describes the one that would run *next*, so `gui.components.NextTrial` shows the trial that actually followed rather than repeating the one being looked at. At the last trial there is no next, so `NewTrial` repeats trial k rather than inventing one.
 
 ## Defaults that are decisions
 
 - **The runtime is a real `epsych.Runtime` with a real `epsych.EventHub`**, not a fake. That is required rather than tidy: `psychophysics.Detection` is not a `psychophysics.Psych` subclass and has no struct-source path — it only knows how to listen to `RUNTIME.EVENTS`.
-- **The session is seated before the window is built.** The constructor runs `seek(NumTrials, Notify=false)` *before* launching the GUI, because two components read state at construction rather than waiting for an event: `gui.Parameter_Control` seats once and then waits for a `PostSet` a review never fires, so it must seat from the trial the session **ended on**; and `gui.NextTrial.seedFromRuntime_` indexes the trial table with `NextTrialID`, which yields zero elements and throws when empty.
+- **The session is seated before the window is built.** The constructor runs `seek(NumTrials, Notify=false)` *before* launching the GUI, because two components read state at construction rather than waiting for an event: `gui.components.Parameter_Control` seats once and then waits for a `PostSet` a review never fires, so it must seat from the trial the session **ended on**; and `gui.components.NextTrial.seedFromRuntime_` indexes the trial table with `NextTrialID`, which yields zero elements and throws when empty.
 - **The interfaces go `Standby → Idle` only AFTER `build` returns.** `mode` is `AbortSet`, so a control built at `Idle` would never see the transition and would never grey itself out.
 - **`RUNTIME.ReviewMode` suppresses the one-shot dispatch in `set.TRIALS`**, which would otherwise write every parameter through `set.Value` — clamping, re-evaluating expressions, re-randomising the very numbers being reviewed — and fire the hardware triggers.
 - **Monitors and the debugger follow the scrubber; the controls deliberately do not.** The controls show what the rig was set to when the session finished — not something a review may change.

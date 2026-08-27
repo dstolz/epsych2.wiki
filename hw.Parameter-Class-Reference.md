@@ -95,7 +95,7 @@ classDiagram
     Interface "1" o-- "1..*" Module : owns
     Parameter --> Interface : Parent / HW — reads and writes route here
 
-    note for Parameter "Inherits matlab.mixin.SetGet. Value and lastUpdated are SetObservable, which is what lets gui.Parameter_Control seat itself on a PostSet instead of polling."
+    note for Parameter "Inherits matlab.mixin.SetGet. Value and lastUpdated are SetObservable, which is what lets gui.components.Parameter_Control seat itself on a PostSet instead of polling."
 ```
 
 ## Reading a value
@@ -136,7 +136,7 @@ Access check ('Read' throws hw:Parameter:WriteAccessViolation)
 Two consequences worth stating outright:
 
 - **A non-empty `Expression` overrides whatever was assigned**, every time. Constants therefore belong in `Values`, never as an Expression — see [[Designing-Protocols]].
-- **`Value` is clamped on write and not on read.** A stored value outside `[Min Max]` is routine (a backend read-back, a protocol saved while a device reported 0, a `Min` edited after the fact), which is why `gui.Parameter_Control` clamps its *widget* seed rather than trusting the stored number.
+- **`Value` is clamped on write and not on read.** A stored value outside `[Min Max]` is routine (a backend read-back, a protocol saved while a device reported 0, a `Min` edited after the fact), which is why `gui.components.Parameter_Control` clamps its *widget* seed rather than trusting the stored number.
 
 ## Identity and display
 

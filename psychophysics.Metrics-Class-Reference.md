@@ -222,6 +222,6 @@ Passing abort counts while `IncludeAborts` is false changes nothing, so a caller
 - [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the stateful session-level consumer
 - [[psychophysics.Detection Class Reference|psychophysics.Detection-Class-Reference]] — per-stimulus-value grouping, and the four statics that forward here
 - [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — where trial classification lives
-- [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]] · [[gui.SlidingWindowPerformancePlot Class Reference|gui.SlidingWindowPerformancePlot-Class-Reference]] · [[gui.Helper Class Reference|gui.Helper-Class-Reference]] — the display consumers and the mixin forwarders
+- [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]] · [[gui.components.SlidingWindowPerformancePlot Class Reference|gui.components.SlidingWindowPerformancePlot-Class-Reference]] · [[gui.Helper Class Reference|gui.Helper-Class-Reference]] — the display consumers and the mixin forwarders
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]
 - Repo docs: [psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md), [psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md)

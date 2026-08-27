@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.ParameterScatter` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.ParameterScatter` Class Reference
 
-A generic X/Y/colour scatter over any two per-trial parameters: [obj/+gui/@ParameterScatter/ParameterScatter.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ParameterScatter/ParameterScatter.m).
+A generic X/Y/colour scatter over any two per-trial parameters: [obj/+gui/+components/@ParameterScatter/ParameterScatter.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40ParameterScatter/ParameterScatter.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -71,7 +71,7 @@ On a categorical axis, points sit at integer positions per distinct value seen s
 ## Usage
 
 ```matlab
-s = gui.ParameterScatter(obj.RUNTIME, panel, ...
+s = gui.components.ParameterScatter(obj.RUNTIME, panel, ...
         XParameter='Trial Number', YParameter='Depth');
 obj.register(s);
 ```
@@ -82,5 +82,5 @@ From a behavior GUI, build it and hand it to `register`, as the usage above does
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]] — the outcome names `Response` decodes to
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.PsychPlot Class Reference|gui.PsychPlot-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Training-and-Online-Analysis]]

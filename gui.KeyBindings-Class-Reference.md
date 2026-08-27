@@ -135,7 +135,7 @@ A callback that throws is logged (`vprintf(0,1,ME)`) rather than propagated: one
 
 | Event | Fired when |
 |---|---|
-| `ModifiersChanged` | The held modifier set changed. `gui.Parameter_Update` and `gui.RegenerateTrial` read `CurrentModifiers` from this instead of installing hooks of their own |
+| `ModifiersChanged` | The held modifier set changed. `gui.components.Parameter_Update` and `gui.components.RegenerateTrial` read `CurrentModifiers` from this instead of installing hooks of their own |
 
 ## Chords
 
@@ -148,19 +148,19 @@ Helpers that ship a default chord take `KeyBinding=`; `'none'` drops one and any
 | Helper | Default chord | Action |
 |---|---|---|
 | `addUpdateButton` | `Ctrl+Enter` | Commit pending parameter edits, through a `commitPending` that is inert when nothing is pending |
-| `addScreenCapture` | `Ctrl+Shift+C` | Copy the window to the clipboard |
-| `addNotes` / `addNotesButton` | `Ctrl+Shift+N` | Jump to the notes entry |
+| `gui.components.ScreenCapture` | `Ctrl+Shift+C` | Copy the window to the clipboard |
+| `gui.components.Notes` | `Ctrl+Shift+N` | Jump to the notes entry |
 
 `gui.BehaviorGUI` itself binds `Ctrl+Shift+?` and `F1` to `showHelp`, both with `EnableInReview = true`.
 
 ## Defaults that are decisions
 
 - **It owns the callback slots rather than using `addlistener`.** Figure key events *can* be taken with a listener, and listeners compose — but that leaves the `Fcn` slots a live clobber surface with no defined ordering. Owning the slot is what lets this class *notice* a foreign claim and chain it for unbound keys instead of throwing it away.
-- **One per figure, registered in appdata.** Two components that each claimed the slot and chained what they found could end up chained to **each other**, and every unbound keystroke then recursed to MATLAB's recursion limit. Neither `gui.Parameter_Update` nor `gui.RegenerateTrial` keeps hook machinery of its own any more; both go through `getOrCreate`.
+- **One per figure, registered in appdata.** Two components that each claimed the slot and chained what they found could end up chained to **each other**, and every unbound keystroke then recursed to MATLAB's recursion limit. Neither `gui.components.Parameter_Update` nor `gui.components.RegenerateTrial` keeps hook machinery of its own any more; both go through `getOrCreate`.
 - **A duplicate chord is an error, not a warning.** Bindings are written in code, so a collision is a paradigm bug that should stop at the first run rather than leave one of the two commands quietly dead. `Replace=true` is the deliberate override.
 - **A modifier keypress is state, never a chord.** A bare Ctrl press updates `CurrentModifiers` and looks up nothing, or holding Ctrl to arm something would also fire whatever `ctrl` was bound to. It **is** still chained to a displaced foreign handler, because a legacy handler that tracks held modifiers itself arms its Ctrl-hold gestures from exactly those presses — a release only ever reports a *smaller* held set.
 - **Bindings are suppressed in a review by default**, defence in depth over the components' own gates: a review replays a finished session, and a binding that writes to hardware must not fire even if its component forgot to check. `EnableInReview=true` opts a read-only command back in, as the help list itself does.
-- **No chord for the hardware-risky helpers.** `addSessionGate` starts the session dispatching trials, `addSyringePump` moves a syringe, and `addRegenerateTrial` interrupts the trial in progress — its hold-Ctrl+Alt+Shift gesture *is* its key handling, and a chord that fired it outright would undo the arming it exists to impose.
+- **No chord for the hardware-risky components.** `SessionGate` starts the session dispatching trials, `SyringePump` moves a syringe, and `RegenerateTrial` interrupts the trial in progress — its hold-Ctrl+Alt+Shift gesture *is* its key handling, and a chord that fired it outright would undo the arming it exists to impose.
 - **`showHelp` is the only place the set is visible.** The operator cannot change a binding, so the list says what the paradigm decided. It is grouped by owner, in bind order, with the widest chord setting the description column.
 
 ## Two limits, neither fixable here
@@ -190,6 +190,6 @@ ks = gui.KeyBindings.getOrCreate(ancestor(h, 'figure'));
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — the `Keys` property and the `add*` helpers
-- [[gui.Parameter_Update Class Reference|gui.Parameter_Update-Class-Reference]] · [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Reference]] — the two components that read modifier state from here
+- [[gui.components.Parameter_Update Class Reference|gui.components.Parameter_Update-Class-Reference]] · [[gui.components.RegenerateTrial Class Reference|gui.components.RegenerateTrial-Class-Reference]] — the two components that read modifier state from here
 - [[Building-a-Behavior-GUI]] · [[GUI-Framework-Internals]] · [[Behavior-GUI-Components]]
 - [gui_KeyBindings.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_KeyBindings.md) — the long-form reference

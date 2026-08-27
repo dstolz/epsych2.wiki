@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.Notes` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.Notes` Class Reference
 
-A line of notes, stamped with the trial it was typed on, saved with the data: [obj/+gui/@Notes/Notes.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40Notes/Notes.m).
+A line of notes, stamped with the trial it was typed on, saved with the data: [obj/+gui/+components/@Notes/Notes.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40Notes/Notes.m).
 
 This page is the class card. For the component in a GUI, with a screenshot, see [[Behavior-GUI-Components]]; for the store behind it, [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]]; for the long-form rationale, the repo doc linked at the bottom.
 
@@ -82,7 +82,7 @@ classDiagram
 ## Constructor
 
 ```matlab
-obj = gui.Notes(source, container, Name=Value)
+obj = gui.components.Notes(source, container, Name=Value)
 ```
 
 `source` is polymorphic, and `resolveStore_` decides what the component writes to:
@@ -155,9 +155,9 @@ Both forms can coexist, and so can any number of panels: they are views over one
 ## From gui.BehaviorGUI
 
 ```matlab
-obj.addNotes(g);                                   % the panel; fills its row
-obj.addNotes(g, TimeStamp="clock", Subject=2);     % wall clock, tagged to box 2
-obj.addNotesButton(toolRow);                       % one button; the window is the notes
+obj.add('gui.components.Notes', g);                                   % the panel; fills its row
+obj.add('gui.components.Notes', g, TimeStamp="clock", Subject=2);     % wall clock, tagged to box 2
+obj.add('gui.components.Notes', toolRow, ButtonOnly=true);                       % one button; the window is the notes
 ```
 
 Both helpers register the component for teardown. `gui.BehaviorBuilder` carries **Session Notes** on its palette under *Add-ons*, where the `ButtonOnly` form is the one case that clears a region's pop-out flag — that button already opens the window a pop-out button would.
@@ -169,14 +169,14 @@ Standalone, over a store of its own:
 ```matlab
 fig = uifigure('Name','Notes');
 g   = uigridlayout(fig, [1 1]);
-N   = gui.Notes([], g);            % private store; nothing is attached to a file
+N   = gui.components.Notes([], g);            % private store; nothing is attached to a file
 N.addNote('bench test');
 ```
 
 Over a live session, with a second view:
 
 ```matlab
-panel  = gui.Notes(RUNTIME, g);    % writes to RUNTIME.NOTES
+panel  = gui.components.Notes(RUNTIME, g);    % writes to RUNTIME.NOTES
 window = panel.popOut();           % same store, own graphics — both show one log
 ```
 
@@ -185,6 +185,6 @@ window = panel.popOut();           % same store, own graphics — both show one 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — the store behind it
 - [[Behavior-GUI-Components]] — the component with a screenshot, among the rest of the parts list
-- [[Building-a-Behavior-GUI]] — `addNotes` and `addNotesButton` among the helpers
+- [[Building-a-Behavior-GUI]] — `add` and the `ButtonOnly` form
 - [[Data-and-Save-Functions]] — where the notes land in a saved file
 - Repo doc: [gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md)

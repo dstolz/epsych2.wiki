@@ -94,19 +94,19 @@ The design **round-trips** through an `.eblt` layout-spec file (JSON) the builde
 
 **Online Plot and Buffer Plot are the two opposite cases**, and the pair is worth reading together:
 
-- **Online Plot** must name at least one source. Left empty, `gui.OnlinePlot` opens a `listdlg` at construction, and a generated `build` must never block on a dialog — so validation *refuses* a sourceless region rather than generating one.
-- **Buffer Plot** has nothing to insist on: an empty buffer list is a real answer, because `gui.BufferPlot` then plots the session's own `Buffer` parameters. Its dialog sets the buffers, the sample rate (`0` keeps the x axis in buffer samples), the layout (`overlay` / `stacked`), and how many past trials are drawn. Two decisions in that branch: the layout is validated in `normalizeRegion_` rather than at run time, because a bad value in a hand-edited spec would otherwise pass `specValidate` and then throw `mustBeMember` inside the generated `build()` — killing the behavior GUI at session start, and the config dialog too, since `uidropdown` rejects a `Value` not in `Items`; and the sample rate is emitted with `mat2str`, not `%g`, since `%g`'s six significant digits would bake a TDT rate (24414.0625) in wrong. With no snapshot buffers the list box is disabled and a stored `Buffers` list **survives** rather than being wiped by a dialog that could not display it.
+- **Online Plot** must name at least one source. Left empty, `gui.components.OnlinePlot` opens a `listdlg` at construction, and a generated `build` must never block on a dialog — so validation *refuses* a sourceless region rather than generating one.
+- **Buffer Plot** has nothing to insist on: an empty buffer list is a real answer, because `gui.components.BufferPlot` then plots the session's own `Buffer` parameters. Its dialog sets the buffers, the sample rate (`0` keeps the x axis in buffer samples), the layout (`overlay` / `stacked`), and how many past trials are drawn. Two decisions in that branch: the layout is validated in `normalizeRegion_` rather than at run time, because a bad value in a hand-edited spec would otherwise pass `specValidate` and then throw `mustBeMember` inside the generated `build()` — killing the behavior GUI at session start, and the config dialog too, since `uidropdown` rejects a `Value` not in `Items`; and the sample rate is emitted with `mat2str`, not `%g`, since `%g`'s six significant digits would bake a TDT rate (24414.0625) in wrong. With no snapshot buffers the list box is disabled and a stored `Buffers` list **survives** rather than being wiped by a dialog that could not display it.
 
 ## Defaults that are decisions
 
-- **The generated `build()` targets only the documented helper API** — `addControl`, `addButton`, `controlColumn`, `addMonitor`, … — plus guarded `obj.register(...)` natives, and **never emits lifecycle code**. That is what makes the output survive the SelfTest I6 empty-runtime launch exactly like a hand-written subclass.
+- **The generated `build()` targets only the documented DSL** — `obj.add('gui.components.X', …)`, plus `addControl`, `addButton`, `controlColumn` and `addUpdateButton` — plus guarded `obj.register(...)` natives for the three types with no component class, and **never emits lifecycle code**. That is what makes the output survive the SelfTest I6 empty-runtime launch exactly like a hand-written subclass.
 - **The protocol is reduced to a `ParameterSnapshot`, never serialized objects.** That is what makes a moved protocol a *degraded mode* rather than a dead spec.
 - **NaN is forbidden in the spec**, so `jsonencode` is exact and the round trip is lossless.
 - **Duplicate component classes get explicit `PreferenceTag`s**, so two of a kind in one design do not share remembered state.
 - **The spec model and codegen are headless statics.** `specNew` / `specValidate` / `saveSpecFile` / `writeCode` need no window, which is what `tmp/smoke_test_behaviorbuilder.m` exercises as the standing check.
 - **Session Notes in its Button-only form is the one case that CLEARS a region's pop-out flag** — that button already opens the window a pop-out button would.
 
-- **A component that cannot be placed is left off the palette rather than half-supported.** `gui.ParameterTracker` builds its own `uifigure`, so it has no region to occupy; `gui.RegenerateTrial` is deliberately absent because this builder is for operators assembling a GUI without writing code, who should not get a trial-interrupting button by accident.
+- **A component that cannot be placed is left off the palette rather than half-supported.** `gui.ParameterTracker` builds its own `uifigure`, so it has no region to occupy; `gui.components.RegenerateTrial` is deliberately absent because this builder is for operators assembling a GUI without writing code, who should not get a trial-interrupting button by accident.
 
 > 🔑 **Adding a palette component is two edits** — one `componentCatalog.m` row and one emitter branch in `generateCode.m` — **or four if it carries options**: also a `defaultOptions` case and a `normalizeRegion_` case in `BehaviorBuilder.m` (which is where its validation lives), plus a dialog branch in `configureRegion.m`.
 
@@ -130,7 +130,7 @@ gui.BehaviorBuilder.writeCode(spec, 'MyTask.eblt', 'MyTaskGUI.m');
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — what it generates
-- [[gui.BufferPlot Class Reference|gui.BufferPlot-Class-Reference]] · [[gui.OnlinePlot Class Reference|gui.OnlinePlot-Class-Reference]] — the two palette entries with opposite validation
+- [[gui.components.BufferPlot Class Reference|gui.components.BufferPlot-Class-Reference]] · [[gui.components.OnlinePlot Class Reference|gui.components.OnlinePlot-Class-Reference]] — the two palette entries with opposite validation
 - [[epsych.Protocol Class Reference|epsych.Protocol-Class-Reference]] — what it reads parameters from
 - [[Behavior-GUI-Builder]] · [[Behavior-GUI]] · [[Building-a-Behavior-GUI]]
 - Repo doc: [gui_BehaviorBuilder.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_BehaviorBuilder.md)

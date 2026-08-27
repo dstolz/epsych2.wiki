@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.ModeIndicator` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.ModeIndicator` Class Reference
 
-The lamp-and-label component reflecting the current `hw.DeviceState`: [obj/+gui/@ModeIndicator/ModeIndicator.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40ModeIndicator/ModeIndicator.m).
+The lamp-and-label component reflecting the current `hw.DeviceState`: [obj/+gui/+components/@ModeIndicator/ModeIndicator.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40ModeIndicator/ModeIndicator.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -91,8 +91,8 @@ The **labels are not the enumeration names**: `Record` reads "Recording", `Stop`
 ## Usage
 
 ```matlab
-ind = gui.ModeIndicator(fig);
-ind = gui.ModeIndicator(gridCell, FontSize=13);
+ind = gui.components.ModeIndicator(fig);
+ind = gui.components.ModeIndicator(gridCell, FontSize=13);
 ind.setState(hw.DeviceState.Record);
 ind.attachRuntime(RUNTIME);   % auto-wires ModeChange events
 ```
@@ -104,5 +104,5 @@ From a behavior GUI, build it and hand it to `register`.
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.DeviceState Class Reference|hw.DeviceState-Class-Reference]] — the enumeration it renders
 - [[epsych.eventModeChange Class Reference|epsych.eventModeChange-Class-Reference]] — the event that drives it
-- [[gui.StatusBar Class Reference|gui.StatusBar-Class-Reference]] · [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]]
+- [[gui.components.StatusBar Class Reference|gui.components.StatusBar-Class-Reference]] · [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]]
 - [[Behavior-GUI-Components]]

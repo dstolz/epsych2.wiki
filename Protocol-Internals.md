@@ -64,9 +64,9 @@ COMPILED.ntrials      % M
 COMPILED.compiledAt   % datetime (NaT when empty/invalid)
 ```
 
-Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `parameters`/`trials`/`writeparams` into `RUNTIME.TRIALS` and builds `writeParamIdx` from `writeparams` order; `Runtime.updateTrialsFromParameters`, `gui.Parameter_Update`, and paradigm training code all map names to columns through it; the operator recompile path in `ep_TimerFcn_RunTime` swaps `parameters`/`trials` mid-session. Treat changes to `COMPILED`'s fields or column ordering as breaking changes with repository-wide impact ([[Trial-Lifecycle]], [[Runtime-and-Events]]).
+Many consumers depend on this shape staying stable: `ep_TimerFcn_Start` copies `parameters`/`trials`/`writeparams` into `RUNTIME.TRIALS` and builds `writeParamIdx` from `writeparams` order; `Runtime.updateTrialsFromParameters`, `gui.components.Parameter_Update`, and paradigm training code all map names to columns through it; the operator recompile path in `ep_TimerFcn_RunTime` swaps `parameters`/`trials` mid-session. Treat changes to `COMPILED`'s fields or column ordering as breaking changes with repository-wide impact ([[Trial-Lifecycle]], [[Runtime-and-Events]]).
 
-> ⚠️ **`COMPILED`'s field set and column order are a repository-wide contract.** `ep_TimerFcn_Start`, `Runtime.updateTrialsFromParameters`, `gui.Parameter_Update`, the mid-session recompile path, and paradigm training code all map names to columns through it. Changing its shape or ordering is a breaking change, not a refactor.
+> ⚠️ **`COMPILED`'s field set and column order are a repository-wide contract.** `ep_TimerFcn_Start`, `Runtime.updateTrialsFromParameters`, `gui.components.Parameter_Update`, the mid-session recompile path, and paradigm training code all map names to columns through it. Changing its shape or ordering is a breaking change, not a refactor.
 
 `needsCompile()` reports whether a compile is required; `estimateDuration()` estimates total trial time; `Options.compileAtRuntime` defers compilation to run start.
 

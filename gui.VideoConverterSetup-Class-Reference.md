@@ -44,7 +44,7 @@ classDiagram
 
 - **The GUI never polls.** Progress, including true per-file percent, arrives on the converter's `Progress` event — which is what makes an accurate progress bar affordable while several `ffmpeg` processes run at once.
 - **It configures and drives the converter you pass in, but does not own its lifetime.** Closing the GUI never cancels or deletes it, so a long conversion survives closing the window.
-- **A remembered setting is applied only where the caller left the property at its class default**, so `util.VideoConverter(MaxParallel=4)` still gets 4. An explicit argument always beats a saved preference — the same rule `gui.SyringePump` follows with its no-default options.
+- **A remembered setting is applied only where the caller left the property at its class default**, so `util.VideoConverter(MaxParallel=4)` still gets 4. An explicit argument always beats a saved preference — the same rule `gui.components.SyringePump` follows with its no-default options.
 - **It opens on the session's Video Recording Path** — the membership's, else this machine's — with the file pattern set to the `.ts` files the recorder writes. Both are editable, as is every encoding option.
 - **It stays available while a session is running**, because it only reads and writes files. An encode does compete with the session for CPU.
 

@@ -9,7 +9,7 @@ This page is the class card. For writing a subclass, read [[Building-a-Behavior-
 - [Class diagram](#class-diagram)
 - [What a subclass must define](#what-a-subclass-must-define)
 - [Properties](#properties)
-- [The helper DSL](#the-helper-dsl)
+- [Placing components: `add`](#placing-components-add)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Event hooks](#event-hooks)
 - [Lifecycle and teardown](#lifecycle-and-teardown)
@@ -39,31 +39,14 @@ classDiagram
         +hl_NewData
         +hl_ModeChange
         #build(fig)*
+        +add(cls, parent, options)
         +addControl(parent, param, options)
         +addButton(parent, param, options)
         +controlColumn(parent, options)
         +addUpdateButton(parent, options)
-        +addMonitor(parent, params, options)
-        +addNextTrial(...)
-        +addPerformance(...)
-        +addHistory(...)
-        +addScatter(...)
-        +addOnlinePlot(...)
-        +addBufferPlot(...)
-        +addPsychPlot(parent)
         +addStaircasePlot(parent)
-        +addSessionClock(...)
-        +addTrialTimer(...)
-        +addModeIndicator(...)
-        +addSyringePump(...)
-        +addNotes(...)
-        +addNotesButton(...)
-        +addScreenCapture(...)
-        +addSessionGate(...)
         +waitForSessionGate(timeout) bool
-        +addRegenerateTrial(...)
         +addPopOutButton(...)
-        +addComponentToolbar(fig, options)
         +register(comp, name)
         +defer(fcn)
         #createPsych(RUNTIME)
@@ -140,45 +123,58 @@ The base class owns everything else: the window and its remembered position, sin
 | `ReviewMode` | `Dependent, SetAccess = private` | True when opened over a **finished** session |
 | `hl_NewTrial`, `hl_NewData`, `hl_ModeChange` | `Hidden, SetAccess = protected` | The event listeners |
 
-## The helper DSL
+## Placing components: `add`
 
-Every helper constructs **and registers** what it makes, so teardown is guaranteed.
-
-| Group | Helpers |
-|---|---|
-| Parameters | `addControl`, `addButton`, `controlColumn`, `addUpdateButton`, `addMonitor` |
-| Displays | `addNextTrial`, `addPerformance`, `addHistory`, `addScatter`, `addOnlinePlot`, `addBufferPlot`, `addPsychPlot`, `addStaircasePlot`, `addSessionClock`, `addTrialTimer`, `addModeIndicator` |
-| Add-ons | `addSyringePump`, `addNotes`, `addNotesButton`, `addScreenCapture`, `addSessionGate` (+ `waitForSessionGate`), `addRegenerateTrial` |
-| Windows | `addPopOutButton`, `addComponentToolbar` |
-| Manual | `register(comp, name)` for any component built with its native API; `defer(fcn)` to queue a closure until the first `NewTrial` |
-
-**A helper whose component needs something the session has not got returns `[]`** and says so at debug level, the same tolerance `addControl` has for a parameter name that does not resolve. `addHistory`, `addPsychPlot` and `addStaircasePlot` need an analysis object, so they are the ones this bites — and it is what keeps a GUI opening against a runtime with no interfaces ([[RunExpt-SelfTest]] check I6).
-
-Six of them are worth a note beyond the table:
-
-- **`addPsychPlot`** creates a **classic** axes inside the container you give it, because `gui.PsychPlot` cannot draw into a `uiaxes`. Pass a panel or a grid cell, not an axes of your own.
-- **`addOnlinePlot`** makes a classic axes the same way, and returns `[]` when `Source` is empty rather than letting `gui.OnlinePlot` open its list dialog — a starting session must never block on one. `TimeWindow=` applies only when nothing was remembered under the preference key.
-- **`addBufferPlot`** is the per-trial counterpart: `gui.BufferPlot` draws what is *in* a buffer parameter, once per completed trial, taking it out of the trial record the runtime already read rather than reading the device again. `Buffers=` left empty auto-selects the session's `Buffer` parameters, which is why — unlike `addOnlinePlot` — this helper has nothing to refuse: there is no dialog it could put in front of a running session. `SampleRate=` takes a number, or `"auto"` to read it from the owning `hw.Module`; without one the x axis is buffer samples.
-- **`addStaircasePlot`** returns the `uiaxes` rather than a component: a `psychophysics.Staircase` draws **itself** and owns its own listener, so there is nothing extra to register.
-- **`addSessionClock`** builds its own panel, so place it through the returned object: `c.PanelH.Layout.Row = 1`.
-- **`addRegenerateTrial`** dispatches the pending trial *again*, so `isRandom` parameters redraw and committed edits reach the hardware without waiting for the next trial. The button is dead until **Ctrl+Alt+Shift are all held** and dies again as one is released (`RequireArming=false` removes that); once armed it **interrupts the trial in progress and asks nothing first**. The helper hands it `obj.Keys` as its `KeySource`, so it reads the held modifiers from the figure's one dispatcher and installs no figure callback of its own. See [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Reference]].
-
-Components still without a helper are built with their native API and handed to `register`, which is all a helper does beyond filling in arguments and attaching the runtime:
+Every reusable component is placed with **one** method. `add` builds the class into `parent`, wires it to the runtime, the analysis object or the key bindings as the component's own [[gui.ComponentSpec|gui.ComponentSpec-Class-Reference]] says, and registers it for teardown, so teardown is guaranteed.
 
 ```matlab
-obj.register(gui.PhaseSelector(obj.RUNTIME));
-obj.register(gui.StatusBar(panel));
+h = obj.add('gui.components.NextTrial', pnl, FontSize=14);
+obj.add('mylab.RasterPlot', pnl, Channel=3);   % no registration of any kind
 ```
 
-`defer` exists because trial data and late-bound parameters do not exist when `build` runs.
+Nothing per-component lives in this class any more. Adding a component to the toolbox — or to a lab folder outside it — requires no edit here, which is the point: it used to mean touching five hand-maintained places, one of them the base class.
+
+**`add` never throws.** A component the session cannot support — a parameter name that does not resolve, an analysis that was never built, a class that is not on the path, an abstract class — comes back `[]` with a log line. That is what keeps a GUI opening against a runtime with no interfaces ([[RunExpt-SelfTest]] check I6). A class name that does not resolve, a `getComponentSpec` that throws, and a class that will not parse are logged at **level 1, not 2**: a typo in a paradigm's `build` must be visible at default verbosity, or the self-test passes over a GUI quietly missing a display.
+
+**Options are forwarded verbatim.** An option you do not name is not passed at all, which is what lets a component fall back to the operator's saved preference rather than being handed a default nobody chose. Three names are consumed by `add` and never forwarded:
+
+| Option | Effect |
+|---|---|
+| `Variant` | Select a non-primary variant of a class declaring several — `gui.components.Parameter_Control` is both the Control and the Button. |
+| `KeyBinding` | Replace the component's default chord, or drop it with `'none'`. |
+| `RegisterName` | Name this instance for the component toolbar and the pop-out memory. |
+
+### The short names that survive
+
+| Method | What it is |
+|---|---|
+| `addControl(parent, param, …)` | Sugar over `add` for `gui.components.Parameter_Control`. Kept because `addControl(col,'ITIDur')` says what it means at 68 call sites. |
+| `addButton(parent, param, …)` | The **Button variant** of the same class. Differs from Control in one word: Control injects the runtime so an `autoCommit` edit lands in the trial table; Button deliberately does not, because its toggles are self-clearing. |
+| `controlColumn(parent, …)` | A titled panel with a scrollable fixed-row grid. Builds layout, not a component — nothing is registered. |
+| `addUpdateButton(parent, …)` | A `gui.components.Parameter_Update` commit button, its watch list filled after `build` from every registered non-trigger, non-autoCommit control. |
+| `addStaircasePlot(parent)` | Returns a `uiaxes`, not a component: a `psychophysics.Staircase` draws **itself** and owns its own listener. |
+| `addPopOutButton(parent, comp, …)` | Opens a `gui.PopOut` adopter in a window of its own. |
+| `register(comp, name)` | Put any natively-constructed component, or a secondary figure, in the teardown registry. |
+| `defer(fcn)` | Queue a closure until the first `NewTrial` — trial data and late-bound parameters do not exist when `build` runs. |
+
+`addStaircasePlot` and `addPopOutButton` are not wrappers: they build something that is not a component at all.
+
+### Components worth a note beyond the spec
+
+- **`gui.components.PsychPlot`** draws into a **classic** axes rather than a `uiaxes`, so one is created inside the container you give it. Pass a panel or a grid cell, not an axes of your own.
+- **`gui.components.OnlinePlot`** makes a classic axes the same way, and comes back `[]` when `Source` is empty rather than opening its list dialog — a starting session must never block on one. `TimeWindow` is a `hostOptions` value: it applies only when nothing was remembered under the preference key.
+- **`gui.components.BufferPlot`** is the per-trial counterpart, drawing what is *in* a buffer parameter once per completed trial, taken from the trial record the runtime already read rather than by reading the device again. `Buffers` left empty auto-selects the session's `Buffer` parameters, which is why — unlike OnlinePlot's source — there is nothing here to refuse. `SampleRate` takes a number, or `"auto"` to read it from the owning `hw.Module`; without one the x axis is buffer samples.
+- **`gui.components.SessionClock`** builds its own panel, so place it through the returned object: `c.PanelH.Layout.Row = 1`.
+- **`gui.components.RegenerateTrial`** dispatches the pending trial *again*, so `isRandom` parameters redraw and committed edits reach the hardware without waiting for the next trial. The button is dead until **Ctrl+Alt+Shift are all held** and dies again as one is released (`RequireArming=false` removes that); once armed it **interrupts the trial in progress and asks nothing first**. Its spec takes `keys`, so it reads the held modifiers from the figure's one dispatcher and installs no figure callback of its own. See [[gui.components.RegenerateTrial Class Reference|gui.components.RegenerateTrial-Class-Reference]].
+- **`gui.components.ComponentToolbar`** is collected **after** `build` returns, so asking for it on the first line of `build` still lists everything created below it.
 
 ### The session gate is two calls, not one
 
-`addSessionGate` places the button; `waitForSessionGate` is what actually holds the session, and it **cannot be called from `build`** — `build` runs inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click. Put the wait in your own constructor, after the base one returns. It returns `true` immediately when there is no gate, and in `ReviewMode`. See [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]].
+Adding `gui.components.SessionGate` places the button; `waitForSessionGate` is what actually holds the session, and it **cannot be called from `build`** — `build` runs inside the base constructor, before the figure is shown, so blocking there would hold the session at a window nobody can click. Put the wait in your own constructor, after the base one returns. It returns `true` immediately when there is no gate, and in `ReviewMode`. See [[gui.components.SessionGate Class Reference|gui.components.SessionGate-Class-Reference]].
 
 ### Session-record notes come free
 
-The stock commit paths record what the operator changed into `RUNTIME.NOTES` through `epsych.SessionNotes.log`: a `gui.Parameter_Update` commit, an `autoCommit` `addControl` edit, a `gui.PhaseSelector` phase load or save. Those trial-stamped entries are folded into the `Info` variable every saving function writes and journaled per trial, so they are in **every** subject's data file whether or not the GUI includes a `gui.Notes` component.
+The stock commit paths record what the operator changed into `RUNTIME.NOTES` through `epsych.SessionNotes.log`: a `gui.components.Parameter_Update` commit, an `autoCommit` `addControl` edit, a `gui.components.PhaseSelector` phase load or save. Those trial-stamped entries are folded into the `Info` variable every saving function writes and journaled per trial, so they are in **every** subject's data file whether or not the GUI includes a `gui.components.Notes` component.
 
 Automatic per-trial writes — a staircase stepping a parameter, a selector's dispatch — deliberately record nothing, and neither do `addButton`'s toggles and triggers: they are momentary by design and the trial record already carries their effect. See [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]].
 
@@ -198,10 +194,10 @@ The base calls `obj.Keys.claimFigure()` *again after `build` returns*, so a comp
 |---|---|
 | `Ctrl+Shift+?`, `F1` | The base class — lists everything bound. The only bindings live in a review |
 | `Ctrl+Enter` | `addUpdateButton` — commits pending edits, inert when nothing is pending |
-| `Ctrl+Shift+C` | `addScreenCapture` — copy the window to the clipboard |
-| `Ctrl+Shift+N` | `addNotes` / `addNotesButton` — jump to the entry field, or open the notes window |
+| `Ctrl+Shift+C` | `gui.components.ScreenCapture` — copy the window to the clipboard |
+| `Ctrl+Shift+N` | `gui.components.Notes` — jump to the entry field, or open the notes window |
 
-Each of those three helpers takes `KeyBinding='none'` to drop the chord, or a chord of your own to replace it. **`addSessionGate`, `addSyringePump` and `addRegenerateTrial` deliberately have none**: those start a session, move a syringe, or interrupt the trial in progress, and a keystroke is the wrong way to do any of them.
+Each of those three takes `KeyBinding='none'` to drop the chord, or a chord of your own to replace it — `add` consumes that option and applies it to whatever the component's spec declared. **`SessionGate`, `SyringePump` and `RegenerateTrial` deliberately have none**: those start a session, move a syringe, or interrupt the trial in progress, and a keystroke is the wrong way to do any of them.
 
 A helper's default chord is bound with the component as its `Owner`, so it dies with the component; a chord the paradigm already used is *reported at debug level rather than thrown*, because losing a shortcut must not stop the GUI opening ([[RunExpt-SelfTest]] check I6).
 
@@ -255,14 +251,15 @@ end
 ## Defaults that are decisions
 
 - **`build` is the only abstract method.** Every other seam is a concrete hook with a working default, so a subclass writes what it needs and nothing else.
-- **Helpers register what they create.** A GUI that leaked a polling timer or an event listener would keep loading the runtime after its window closed; making registration automatic removes the chance to forget.
+- **`add` registers what it creates.** A GUI that leaked a polling timer or an event listener would keep loading the runtime after its window closed; making registration automatic removes the chance to forget.
+- **Nothing per-component lives in this class.** A component declares what it needs in its own [[gui.ComponentSpec|gui.ComponentSpec-Class-Reference]], and one that declares nothing gets a spec inferred from its constructor signature — so a display from a lab folder outside the toolbox needs no registration anywhere, and adding one to the toolbox needs no edit here.
 - **`P` may be empty before hardware exists**, and `addControl` **skips a parameter it cannot resolve** rather than failing. That is what lets the pre-flight self-test launch a GUI against a hardware-free runtime — and what makes a review of a file with no protocol degrade to "displays but no controls" instead of not opening.
 - **Parameter edits are staged by default** and applied together at the commit button, so a half-typed number never reaches an animal mid-trial.
-- **`addComponentToolbar` is called first but collects last.** The automatic entries are gathered *after* `build` returns, so a GUI can ask for the toolbar on its first line and still list everything built afterwards.
+- **The component toolbar is added first but collects last.** The automatic entries are gathered *after* `build` returns, so a GUI can ask for the toolbar on its first line and still list everything built afterwards.
 - **The base owns the figure's key callbacks, not the components.** A figure has one `WindowKeyPressFcn` slot, and three parties used to claim it by assignment; last write won, silently. `obj.Keys` hands out bindings instead, and `claimFigure` runs again after `build` to chain anything that claimed the slot in the meantime.
 - **Only one instance runs per session**, enforced by `closeExistingInstance_`.
 - **`register(comp, name)` is what pins a component's identity** when a GUI holds two of a class — otherwise the name is the class name spaced out, uniquified by registration order.
-- **A display helper returns `[]` rather than throwing** when the analysis it needs was never built, extending `addControl`'s tolerance to the whole DSL. One missing psych object must not take down every component placed after it in `build`.
+- **`add` returns `[]` rather than throwing** when the analysis a component needs was never built, extending `addControl`'s tolerance to every component. One missing psych object must not take down every component placed after it in `build`. The one thing it does report at level 1 is a class name that will not resolve or a spec that throws — a typo in `build` is a defect, not a condition.
 
 ## Usage
 
@@ -284,7 +281,8 @@ classdef MyTaskGUI < gui.BehaviorGUI
             obj.addUpdateButton(col);
 
             p = uipanel(g, 'Title', 'Monitor');
-            obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5);
+            obj.add('gui.components.Parameter_Monitor', p, ...
+                'Parameters', {'InTrial','RespCode'}, pollPeriod=0.5);
         end
 
         function onNewData(obj, src, event)
@@ -299,8 +297,8 @@ The session launches it as `feval(FUNCS.BehaviorGUI, RUNTIME)` — one input, no
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.ComponentToolbar Class Reference|gui.ComponentToolbar-Class-Reference]] · [[gui.SessionGate Class Reference|gui.SessionGate-Class-Reference]]
-- [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] — the dispatcher behind `obj.Keys` · [[gui.BufferPlot Class Reference|gui.BufferPlot-Class-Reference]] · [[gui.RegenerateTrial Class Reference|gui.RegenerateTrial-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.ComponentToolbar Class Reference|gui.components.ComponentToolbar-Class-Reference]] · [[gui.components.SessionGate Class Reference|gui.components.SessionGate-Class-Reference]]
+- [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] — the dispatcher behind `obj.Keys` · [[gui.components.BufferPlot Class Reference|gui.components.BufferPlot-Class-Reference]] · [[gui.components.RegenerateTrial Class Reference|gui.components.RegenerateTrial-Class-Reference]]
 - [[gui.BehaviorBuilder Class Reference|gui.BehaviorBuilder-Class-Reference]] — generates subclasses of this
 - [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] · [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]
 - [[Behavior-GUI]] · [[Building-a-Behavior-GUI]] · [[Behavior-GUI-Components]] · [[GUI-Framework-Internals]]

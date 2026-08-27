@@ -12,7 +12,10 @@ This page shows a lab member how to build a custom behavior GUI for their task: 
 - [Start from the example](#start-from-the-example)
 - [Attaching the GUI to a session](#attaching-the-gui-to-a-session)
   - [If your code predates the rename](#if-your-code-predates-the-rename)
-- [Component helpers](#component-helpers)
+- [Placing components](#placing-components)
+  - [The short names that survive](#the-short-names-that-survive)
+  - [The stock components](#the-stock-components)
+  - [Adding a component of your own](#adding-a-component-of-your-own)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Event hooks](#event-hooks)
 - [What the base class does for you](#what-the-base-class-does-for-you)
@@ -70,7 +73,7 @@ classdef MyTaskGUI < gui.BehaviorGUI
             % Live read-only display
             p = uipanel(g, 'Title', 'Monitor');
             p.Layout.Row = 2; p.Layout.Column = 2;
-            obj.addMonitor(p, {'InTrial','RespCode'}, pollPeriod=0.5);
+            obj.add('gui.components.Parameter_Monitor', p, {'InTrial','RespCode'}, pollPeriod=0.5);
         end
 
         function onNewData(obj, src, event)
@@ -111,43 +114,100 @@ The stock choice is `ep_GenericGUI`, a small `gui.BehaviorGUI` subclass that aut
 
 The GUI is created *after* the runtime timer starts, so parameters already carry live values when `build` runs. It must nonetheless tolerate a runtime with no interfaces — the pre-flight self-test launches it that way — which the base guarantees: `addControl`/`addButton` silently skip parameter names that do not resolve.
 
-## Component helpers
+## Placing components
 
-All helpers register what they create, guaranteeing teardown when the GUI closes.
+Every reusable component goes in with **one** method:
 
-| Helper | What it creates |
+```matlab
+h = obj.add('gui.components.NextTrial', pnl, FontSize=14);
+```
+
+`add` builds the class, wires it to the runtime, the analysis object or the key
+bindings as the component's own `gui.ComponentSpec` says, and registers it for
+teardown. It **never throws**: a component the session cannot support — a
+parameter that does not resolve, an analysis that was never built — comes back
+`[]` with a log line, which is what keeps a GUI opening against a runtime with
+no interfaces.
+
+Options are forwarded **verbatim**. An option you do not name is not passed at
+all, so a component falls back to the operator's own saved preference rather
+than a default nobody chose. Three names `add` consumes itself: `Variant`
+(pick a non-primary variant of a class that declares several), `KeyBinding`
+(replace or drop the default chord with `'none'`), and `RegisterName` (name
+this instance for the toolbar and the pop-out memory).
+
+A class from **outside the toolbox** works with no registration anywhere — its
+constructor signature is enough:
+
+```matlab
+obj.add('mylab.RasterPlot', pnl, Channel=3);
+```
+
+### The short names that survive
+
+| Method | Creates |
 |---|---|
-| `addControl(parent, param, ...)` | A `gui.Parameter_Control` widget bound to a parameter (by handle or by name; `~`/`!` trigger prefixes tolerated). Options include `Type` (default `'auto'`), `Text`, `autoCommit`, `BoundProperty`, and validation hooks. Unresolved names return `[]` quietly. See [[Parameter-Files-and-Phases]]. |
-| `addButton(parent, param, ...)` | An auto-committing button. `~`-prefixed parameters become toggles, others momentary push buttons that fire `Parameter.Trigger`. |
-| `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. |
-| `addUpdateButton(parent, KeyBinding=)` | A `gui.Parameter_Update` commit button, bound to **`Ctrl+Enter`** by default. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
-| `addMonitor(parent, params, pollPeriod=, type=, ...)` | A `gui.Parameter_Monitor` — a polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
-| `addHistory(parent, ...)` | A `gui.History` per-trial outcome table over `obj.Psych`. Returns `[]` when there is no analysis object. See [[Training-and-Online-Analysis]]. |
-| `addScatter(parent, XParameter=, YParameter=, ColorParameter=, ...)` | A `gui.ParameterScatter` over any two recorded trial parameters. Driven by the runtime rather than an analysis object, so it works in a paradigm with none. |
-| `addOnlinePlot(parent, Source=, BoxID=, TimeWindow=, ...)` | A `gui.OnlinePlot` of live hardware activity — one trace per parameter, or per labelled bit of an RPvds bitmask bank. Makes a **classic** axes inside `parent`. `Source` is required in practice: left empty the helper returns `[]` and logs, rather than opening a list dialog in front of a starting session. |
-| `addBufferPlot(parent, Buffers=, SampleRate=, Layout=, NumTrialsShown=)` | A `gui.BufferPlot` of what is *inside* one or more buffer parameters, redrawn once per completed trial. It takes each buffer out of the trial record the runtime already read, so it costs the device nothing. Unlike `addOnlinePlot` it has nothing to refuse — an empty `Buffers` auto-selects the session's `Buffer` parameters. `SampleRate="auto"` takes the rate from the owning `hw.Module`, turning the x axis from samples into time. |
-| `addPsychPlot(parent)` | A `gui.PsychPlot` psychometric curve over `obj.Psych`. It needs a **classic** axes, so pass a panel or grid cell and the helper makes one inside it. |
+| `addControl(parent, param, ...)` | A `gui.components.Parameter_Control` widget bound to a parameter (by handle or by name; `~`/`!` trigger prefixes tolerated). Options include `Type` (default `'auto'`), `Text`, `autoCommit`, `BoundProperty`, `EnabledBy`/`DisabledBy`, and validation hooks. Unresolved names return `[]` quietly. See [[Parameter-Files-and-Phases]]. |
+| `addButton(parent, param, ...)` | The Button **variant** of the same class: an auto-committing button. `~`-prefixed parameters become toggles, others momentary push buttons that fire `Parameter.Trigger`. |
+| `controlColumn(parent, Title=, Row=, Column=)` | A titled panel with a scrollable fixed-row grid, ready for a stack of `addControl` calls. Layout, not a component. |
+| `addUpdateButton(parent, KeyBinding=)` | A `gui.components.Parameter_Update` commit button, bound to **`Ctrl+Enter`** by default. Its watched controls are filled automatically after `build` with every registered non-trigger, non-autoCommit control — see [[Parameter-Files-and-Phases]] for the commit/reset workflow. |
 | `addStaircasePlot(parent)` | Plots `obj.Psych`'s staircase track, reversals and threshold into a new `uiaxes` and returns the axes. A `psychophysics.Staircase` draws itself, so there is no component to register. |
-| `addSessionClock(parent, ...)` | A `gui.SessionClock`, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. |
-| `addTrialTimer(parent, ...)` | A `gui.ElapsedTrialTimer` showing time since the last completed trial. |
-| `addModeIndicator(parent, FontSize=)` | A `gui.ModeIndicator` lamp showing the session's run mode. |
-| `addSessionGate(parent, Text=, ...)` | A `gui.SessionGate` **Begin Experiment** button, for a rig that must not dispatch until the animal is placed. Pair it with `waitForSessionGate()` in your constructor — see below. |
-| `waitForSessionGate(timeout)` | Holds the session until the gate opens; returns whether it did. Call it from the **subclass constructor**, never from `build`. Returns `true` immediately with no gate, and in `ReviewMode`. |
-| `addRegenerateTrial(parent, ...)` | A `gui.RegenerateTrial` button that re-dispatches the trial the rig is holding, so randomized parameters redraw and committed edits reach the hardware without waiting for the next trial. **Dead until Ctrl+Alt+Shift are all held** — and it **interrupts the trial in progress without asking**, so read its entry in [[Behavior GUI Components|Behavior-GUI-Components]] first and keep it clear of the trigger buttons a mis-click can reach. |
-| `addSyringePump(parent, ...)` | A `gui.SyringePump` panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. `Sections=` shows only the parts you want. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
-| `addComponentToolbar(fig, Style=, Exclude=, AutoDiscover=)` | A `gui.ComponentToolbar` across the top of the figure: one tool per display, opening it in a window of its own. Call it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
-| `addNotes(parent, TimeStamp=, Subject=, Editable=, KeyBinding=, ...)` | A `gui.Notes` pad, bound to **`Ctrl+Shift+N`** by default: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. The log fills whatever row the layout gives it. See [[Behavior GUI Components|Behavior-GUI-Components]]. |
-| `addNotesButton(parent, Text=, ...)` | The same notes as a single button, for a GUI with no room for a log. It opens them in a window of its own, over the same store. |
-| `addScreenCapture(parent, Text=, Target=, KeyBinding=)` | A `gui.ScreenCapture` camera button, bound to **`Ctrl+Shift+C`** by default. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
 | `addPopOutButton(parent, component, Text=)` | A button that opens one `gui.PopOut` component in a separate window. A component that is not poppable is skipped with a log message rather than an error. |
-| `register(comp)` | Adds **any** component built with its native API — `gui.ParameterScatter`, `gui.History`, `gui.PhaseSelector`, a secondary figure — to the teardown registry. |
-| `defer(fcn)` | Queues a closure until the first `NewTrial`, when trial data and late-bound parameters exist. |
+| `register(comp, name)` | Put a natively-constructed component in the teardown registry. |
+| `defer(fcn)` | Queue a closure until the first `NewTrial`. |
+
+### The stock components
+
+| `add` line | Creates |
+|---|---|
+| `obj.add('gui.components.Parameter_Monitor', p, 'Parameters', {...}, pollPeriod=0.5)` | A polled table, text block, or lamp/label/gauge dashboard. Registered monitors stop polling when the session stops. |
+| `obj.add('gui.components.NextTrial', p)` | The upcoming trial's parameters, refreshed on every `NewTrial`. |
+| `obj.add('gui.components.SessionPerformance', p)` | Hit / false-alarm / abort rates, d', counts. See [[Training-and-Online-Analysis]]. |
+| `obj.add('gui.components.History', p)` | A per-trial outcome table over `obj.Psych`. Returns `[]` when there is no analysis object. |
+| `obj.add('gui.components.ParameterScatter', p, XParameter=…, YParameter=…)` | Any two recorded trial parameters. Driven by the runtime rather than an analysis object, so it works in a paradigm with none. |
+| `obj.add('gui.components.OnlinePlot', p, Source=…)` | Live hardware activity — one trace per parameter, or per labelled bit of an RPvds bitmask bank. Makes a **classic** axes inside `parent`. `Source` is required in practice: left empty it returns `[]` and logs, rather than opening a list dialog in front of a starting session. |
+| `obj.add('gui.components.BufferPlot', p, Buffers=…, SampleRate="auto")` | What is *inside* one or more buffer parameters, redrawn once per completed trial. It takes each buffer out of the trial record the runtime already read, so it costs the device nothing. Unlike OnlinePlot's source, an empty `Buffers` is a real answer — it auto-selects the session's `Buffer` parameters. |
+| `obj.add('gui.components.PsychPlot', p)` | A psychometric curve over `obj.Psych`. It needs a **classic** axes, so pass a panel or grid cell and one is made inside it. |
+| `obj.add('gui.components.SessionClock', p)` | Session and inter-trial elapsed time, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. |
+| `obj.add('gui.components.ElapsedTrialTimer', p)` | Time since the last completed trial. |
+| `obj.add('gui.components.ModeIndicator', p)` | A lamp showing the session's run mode. |
+| `obj.add('gui.components.SessionGate', g)` | A **Begin Experiment** button, for a rig that must not dispatch until the animal is placed. Pair it with `waitForSessionGate()` in your constructor — see below. |
+| `obj.add('gui.components.RegenerateTrial', g)` | Re-dispatches the trial the rig is holding, so randomized parameters redraw and committed edits reach the hardware without waiting for the next trial. **Dead until Ctrl+Alt+Shift are all held** — and it **interrupts the trial in progress without asking**, so read its entry in [[Behavior GUI Components\|Behavior-GUI-Components]] first and keep it clear of the trigger buttons a mis-click can reach. |
+| `obj.add('gui.components.SyringePump', p, Sections=…)` | A panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
+| `obj.add('gui.components.ComponentToolbar', fig)` | An icon toolbar across the top of the figure: one tool per display, opening it in a window of its own. Add it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. |
+| `obj.add('gui.components.Notes', g)` | A note pad bound to **`Ctrl+Shift+N`**: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. |
+| `obj.add('gui.components.Notes', row, ButtonOnly=true)` | The same notes as a single button, for a GUI with no room for a log. It opens them in a window of its own, over the same store. |
+| `obj.add('gui.components.ScreenCapture', row)` | A camera button bound to **`Ctrl+Shift+C`**. One click copies a picture of the whole window — controls and plots alike — to the system clipboard for a notebook entry. |
+
+Each takes the options its own class documents; see [[Behavior GUI Components|Behavior-GUI-Components]] for what they do and how the operator configures them.
+
+### Adding a component of your own
+
+A component declares one static method, and `add`, the builder palette and its
+code generator all read that one declaration:
+
+```matlab
+methods (Static)
+    function s = getComponentSpec()
+        s = gui.ComponentSpec();
+        s.shape    = ["runtime","parent"];
+        s.category = 'Displays';
+    end
+end
+```
+
+A class that declares nothing still works — the spec is inferred from the
+constructor's argument *names* (`runtime`, `parent`, `fig`, `pObj`, `ax`, …),
+which is what makes the `mylab.RasterPlot` line above need no registration.
+Declaring one also puts the component on the [[Behavior-GUI-Builder]]'s
+palette without a builder edit. See
+[[gui.ComponentSpec Class Reference|gui.ComponentSpec-Class-Reference]].
 
 By default, edits made in `addControl` widgets are *staged* (highlighted, not applied) until the operator clicks the **Update Parameters** button; pass `autoCommit=true` for immediate writes.
 
-> ⚠️ **Anything you build outside the helpers must go through `register`.** The helpers register what they create; a component you construct yourself does not, and deleting the figure removes only its graphics — the listener or timer behind it leaks. `register(comp)` is what guarantees teardown, and it is why a subclass needs no destructor.
+> ⚠️ **Anything you build outside `add` must go through `register`.** `add` registers what it creates; a component you construct yourself with its native API does not, and deleting the figure removes only its graphics — the listener or timer behind it leaks. `register(comp)` is what guarantees teardown, and it is why a subclass needs no destructor.
 
-Beyond these helpers there is a whole shelf of components you construct directly and hand to `register` — history tables, performance summaries, scatter plots, clocks, phase selectors. [[Behavior GUI Components|Behavior-GUI-Components]] shows each one on its own, with what it is for and how it is wired.
+[[Behavior GUI Components|Behavior-GUI-Components]] shows each component on its own, with what it is for and how it is wired.
 
 ## Keyboard shortcuts
 
@@ -169,7 +229,7 @@ That last line is the point: binding a key and *then* calling a helper used to l
 - A **duplicate chord errors** rather than warning. Bindings live in code, so a collision is a paradigm bug, and failing on the first run beats leaving one command quietly dead; `Replace=true` is the deliberate override.
 - `Owner=` ties a binding to a component so it dies with it. `EnableInReview=true` opts a read-only command into an [[epsych.ReviewSession|epsych.ReviewSession-Class-Reference]], where dispatch is otherwise suppressed.
 - **`Ctrl+Shift+?` or `F1` lists everything bound** — the only place an operator can see it, since nothing is persisted and there is no rebinding UI.
-- `addSessionGate`, `addSyringePump` and `addRegenerateTrial` deliberately ship **no** chord: they start a session dispatching trials, move a syringe, or interrupt the trial in progress.
+- `SessionGate`, `SyringePump` and `RegenerateTrial` deliberately declare **no** chord: they start a session dispatching trials, move a syringe, or interrupt the trial in progress.
 
 > ⚠️ **A shortcut that seems dead is usually a focused text field.** A uifigure delivers no window key event while an edit field or text area has focus — which is also what stops a chord firing while the operator types a note. Click the background first.
 
@@ -208,20 +268,20 @@ Constructor options: `Name` (figure title), `DefaultPosition`, `PreferenceTag`, 
 
 ![DetectionBehaviorGUI at the end of a simulated session](images/DetectionBehaviorGUI.png)
 
-*After 150 simulated trials. `createPsych` returned a `psychophysics.Detection`, so the d′ plot and the per-level table update themselves; `onNewTrial` writes the header line, `onNewData` the running tally, `onModeChange` the red **Mode: Stop**. The fourth panel, response latency against trial number, is not a hook at all — it is one line in `build`, `obj.register(gui.ParameterScatter(obj.RUNTIME, pnl, XParameter='Trial Number', YParameter='RT_ms', ColorParameter='Response'))`, the same "Common additions" pattern below. Run it yourself with `run_detection_session` — no hardware needed.*
+*After 150 simulated trials. `createPsych` returned a `psychophysics.Detection`, so the d′ plot and the per-level table update themselves; `onNewTrial` writes the header line, `onNewData` the running tally, `onModeChange` the red **Mode: Stop**. The fourth panel, response latency against trial number, is not a hook at all — it is one line in `build`, `obj.register(gui.components.ParameterScatter(obj.RUNTIME, pnl, XParameter='Trial Number', YParameter='RT_ms', ColorParameter='Response'))`, the same "Common additions" pattern below. Run it yourself with `run_detection_session` — no hardware needed.*
 
 A second worked subclass, [examples/first_experiment/FirstExperimentBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/first_experiment/FirstExperimentBehaviorGUI.m), goes one step further: it plays the **rig's** role too, scoring human button presses and completing trials through the real timer loop. [[First-Experiment-Behavior-GUI]] walks it; it is the pattern to copy when a GUI must run the trial contingency itself (a software-only rig, or piloting a task before the hardware exists).
 
 ## Common additions
 
-- **Trial history table**: `obj.addHistory(panel)` — see [[Training-and-Online-Analysis]].
-- **Parameter scatter plot**: `obj.addScatter(panel, XParameter='Trial Number', YParameter='Depth')`.
-- **Buffer contents per trial**: `obj.addBufferPlot(pnl, Buffers="Waveform~1", SampleRate="auto")` — the recorded waveform or lick trace for the trial just finished, taken from the trial record rather than re-read off the device.
-- **Phase selector** for switching training stages: `obj.register(gui.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
-- **Psychometric plots**: give `createPsych` a real analysis object, then `obj.addPsychPlot(panel)` or `obj.addStaircasePlot(panel)`.
-- **A Begin Experiment gate**: `obj.addSessionGate(col)` in `build` plus `obj.waitForSessionGate()` in your constructor, when nothing should run until the operator is at the box.
-- **Reward pump panel**: `obj.addSyringePump(pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
-- **A notes pad**: `obj.addNotes(g)`, or `obj.addNotesButton(row)` when the layout is full — trial-stamped remarks that end up in the data file. See [[Data-and-Save-Functions]].
+- **Trial history table**: `obj.add('gui.components.History', panel)` — see [[Training-and-Online-Analysis]].
+- **Parameter scatter plot**: `obj.add('gui.components.ParameterScatter', panel, XParameter='Trial Number', YParameter='Depth')`.
+- **Buffer contents per trial**: `obj.add('gui.components.BufferPlot', pnl, Buffers="Waveform~1", SampleRate="auto")` — the recorded waveform or lick trace for the trial just finished, taken from the trial record rather than re-read off the device.
+- **Phase selector** for switching training stages: `obj.register(gui.components.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
+- **Psychometric plots**: give `createPsych` a real analysis object, then `obj.add('gui.components.PsychPlot', panel)` or `obj.addStaircasePlot(panel)`.
+- **A Begin Experiment gate**: `obj.add('gui.components.SessionGate', col)` in `build` plus `obj.waitForSessionGate()` in your constructor, when nothing should run until the operator is at the box.
+- **Reward pump panel**: `obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
+- **A notes pad**: `obj.add('gui.components.Notes', g)`, or `obj.add('gui.components.Notes', row, ButtonOnly=true)` when the layout is full — trial-stamped remarks that end up in the data file. See [[Data-and-Save-Functions]].
 
 Each of these, and a dozen more, is catalogued with a screenshot in [[Behavior GUI Components|Behavior-GUI-Components]].
 

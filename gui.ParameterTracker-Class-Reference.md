@@ -88,7 +88,7 @@ From the debugger: select rows and press **Track Selected** (`Ctrl+T`).
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[gui.ParameterDebugger Class Reference|gui.ParameterDebugger-Class-Reference]] — what opens it, and what it deliberately does not do
-- [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]] — the embedded polling display
+- [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]] — the embedded polling display
 - [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]]
 - [[Running-a-Session]] · [[Troubleshooting]]
 - Repo doc: [gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md)

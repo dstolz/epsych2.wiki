@@ -60,7 +60,7 @@ All classes shown are in the `gui` package; the diagram drops the prefix.
 - **The timer is tied to a figure**, not to the component, so closing the window is sufficient to stop it even if a component forgot to.
 - **`Period` is validated positive and finite** at assignment, because a zero or `Inf` period is a hang rather than an error.
 
-Components that own a poller (`gui.Parameter_Monitor`, `gui.MicrophonePlot`) build on this rather than calling `timer` directly, which is why registering them with a behavior GUI is enough to guarantee they stop.
+Components that own a poller (`gui.components.Parameter_Monitor`, `gui.components.MicrophonePlot`) build on this rather than calling `timer` directly, which is why registering them with a behavior GUI is enough to guarantee they stop.
 
 ## Usage
 
@@ -74,6 +74,6 @@ t.start();
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[gui.Parameter_Monitor Class Reference|gui.Parameter_Monitor-Class-Reference]] · [[gui.MicrophonePlot Class Reference|gui.MicrophonePlot-Class-Reference]]
+- [[gui.components.Parameter_Monitor Class Reference|gui.components.Parameter_Monitor-Class-Reference]] · [[gui.components.MicrophonePlot Class Reference|gui.components.MicrophonePlot-Class-Reference]]
 - [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]] — the teardown registry that stops them
 - [[GUI-Framework-Internals]]

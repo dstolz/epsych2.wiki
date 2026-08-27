@@ -2,7 +2,7 @@
 
 The operator's typed notes for one session, and the one place they live: [obj/+epsych/@SessionNotes/SessionNotes.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40SessionNotes/SessionNotes.m).
 
-This page is the class card. For the operator's side — the pad on the behavior GUI — read the `gui.Notes` entry in [[Behavior-GUI-Components]]; for where the notes end up in a file, [[Data-and-Save-Functions]]; for the long-form rationale, the repo doc linked at the bottom.
+This page is the class card. For the operator's side — the pad on the behavior GUI — read the `gui.components.Notes` entry in [[Behavior-GUI-Components]]; for where the notes end up in a file, [[Data-and-Save-Functions]]; for the long-form rationale, the repo doc linked at the bottom.
 
 ## Class diagram
 
@@ -115,7 +115,7 @@ The back-reference is what makes `add` a one-argument call: a paradigm callback 
 |---|---|
 | `NotesChanged` | Any `add`, `setText`, or `clear` |
 
-This is the whole synchronisation mechanism: any number of `gui.Notes` views — an embedded panel, its pop-out, a second GUI — listen and re-render, so all of them show one log without any of them owning it.
+This is the whole synchronisation mechanism: any number of `gui.components.Notes` views — an embedded panel, its pop-out, a second GUI — listen and re-render, so all of them show one log without any of them owning it.
 
 ## Stamp formats
 
@@ -129,15 +129,15 @@ This is the whole synchronisation mechanism: any number of `gui.Notes` views —
 
 ## Automatic session-record entries
 
-The store does not only hold what the operator types. The stock commit paths record what the operator changed through the never-throwing static `epsych.SessionNotes.log`, so those actions are in every data file whether or not the behavior GUI shows a `gui.Notes` component:
+The store does not only hold what the operator types. The stock commit paths record what the operator changed through the never-throwing static `epsych.SessionNotes.log`, so those actions are in every data file whether or not the behavior GUI shows a `gui.components.Notes` component:
 
 | Action | Recorded by | Entry |
 |---|---|---|
-| Update Parameters commit (immediate) | `gui.Parameter_Update` | `Updated StimDelay: 1000 -> 1500` — one per changed parameter |
-| Update Parameters commit (deferred) | `gui.Parameter_Update` | `Staged StimDelay = 1500 for the next trial` |
-| autoCommit control edit | `gui.Parameter_Control` | `Updated Depth.Min: 5 -> 10` — the bound property is named when it is not `Value` |
-| `StimType` selection | `gui.Parameter_Control` | `Updated Stim: stimgen.Tone` |
-| Phase load / save | `gui.PhaseSelector` | `Loaded phase "Stage2"; updated: Depth, P_Catch` · `Saved phase "Stage2"` |
+| Update Parameters commit (immediate) | `gui.components.Parameter_Update` | `Updated StimDelay: 1000 -> 1500` — one per changed parameter |
+| Update Parameters commit (deferred) | `gui.components.Parameter_Update` | `Staged StimDelay = 1500 for the next trial` |
+| autoCommit control edit | `gui.components.Parameter_Control` | `Updated Depth.Min: 5 -> 10` — the bound property is named when it is not `Value` |
+| `StimType` selection | `gui.components.Parameter_Control` | `Updated Stim: stimgen.Tone` |
+| Phase load / save | `gui.components.PhaseSelector` | `Loaded phase "Stage2"; updated: Depth, P_Catch` · `Saved phase "Stage2"` |
 | Debugger hand-write | `gui.ParameterDebugger` | `Parameter Debugger wrote StimDelay = 1200` |
 
 Deliberately *not* recorded: automatic per-trial writes (a staircase stepping a parameter, the dispatcher re-applying the trial table — the paradigm running, already in the trial record), `addButton` toggles and triggers, and a commit of the value the parameter already held.
@@ -151,7 +151,7 @@ Deliberately *not* recorded: automatic per-trial writes (a staircase stepping a 
 - **A note before the first trial is trial 0**, and its elapsed time renders `--:--:--` rather than `00:00:00` when the session has not started. Both are true statements about a note typed during setup.
 - **Hand-edited text wins.** An operator who turns on *Editable* and fixes a line meant the fix. A line whose stamp is gone parses with `Trial = NaN` rather than being dropped, because discarding what someone deliberately typed is the worse failure — and `IsEdited` (`Info.NotesEdited` in the file) is what tells a later reader which version is theirs.
 - **The whole log is rewritten per journal record.** Notes are typed at human rates and run to a few hundred bytes; rewriting them costs nothing next to the certainty of never having to stitch fragments together after a crash. The journal reader resolves records last-wins, so the recovery file always holds the newest complete log.
-- **`fromSnapshot` leaves the store unbound to a runtime.** A review has no journal to write to and no trial count to stamp with; `gui.Notes` refuses new notes in a review anyway.
+- **`fromSnapshot` leaves the store unbound to a runtime.** A review has no journal to write to and no trial count to stamp with; `gui.components.Notes` refuses new notes in a review anyway.
 - **Nothing throws.** `currentTrial` logs and returns 0 rather than failing, and the static `log` swallows everything at verbosity 3, because a note must never be the thing that takes a session down — least of all the note recording a write that already landed.
 - **`log` no-ops in a review.** What a review shows is the log the file was saved with; replaying a commit must not append to it.
 
@@ -190,7 +190,7 @@ S.Info.NotesEdited              % true if the operator rewrote the log by hand
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[Behavior-GUI-Components]] — `gui.Notes`, the operator-facing end of this store
+- [[Behavior-GUI-Components]] — `gui.components.Notes`, the operator-facing end of this store
 - [[Data-and-Save-Functions]] — the `Info` fields the notes arrive in, and the journal
 - [[Running-a-Session]] — notes during a run, and in an offline review
 - Repo doc: [gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md)

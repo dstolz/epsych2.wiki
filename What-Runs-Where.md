@@ -115,7 +115,7 @@ Two consequences worth internalizing:
 - **A slow MATLAB tick costs you latency, not correctness.** If the machine stalls for 200 ms, the trial still ran correctly — stimulus, window, and reward were all on the device's clock. MATLAB simply notices the completed trial late and starts the next one late. That is a far better failure mode than a shifted response window, and it is the reason the split is drawn where it is.
 - **Between trials is where MATLAB's time budget is.** Trial selection, recompiles, and phase changes all happen at the trial boundary precisely because nothing there is timing-critical. A trial selector that takes 250 ms logs a warning ([[Trial-Lifecycle]]), but it cannot corrupt a contingency.
 
-Displays follow the same logic. `gui.Parameter_Monitor` and `gui.OnlinePlot` poll hardware to *show* you something, at display rates; the Parameter Debugger deliberately never polls at all, which is what makes it safe to leave open beside a running session ([[Running-a-Session]]). Polling for a picture is fine. Polling for control is not.
+Displays follow the same logic. `gui.components.Parameter_Monitor` and `gui.components.OnlinePlot` poll hardware to *show* you something, at display rates; the Parameter Debugger deliberately never polls at all, which is what makes it safe to leave open beside a running session ([[Running-a-Session]]). Polling for a picture is fine. Polling for control is not.
 
 ## When MATLAB *is* the timing path
 

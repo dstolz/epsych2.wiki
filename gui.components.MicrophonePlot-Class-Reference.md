@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.MicrophonePlot` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.MicrophonePlot` Class Reference
 
-A simple live plot of one numeric parameter: [obj/+gui/MicrophonePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/MicrophonePlot.m).
+A simple live plot of one numeric parameter: [obj/+gui/+components/MicrophonePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/MicrophonePlot.m).
 
 This page is the class card. For the general-purpose plotting components, see [[Behavior-GUI-Components]].
 
@@ -56,8 +56,8 @@ classDiagram
 ## Usage
 
 ```matlab
-obj = gui.MicrophonePlot(Parameter);
-obj = gui.MicrophonePlot(Parameter, ax);
+obj = gui.components.MicrophonePlot(Parameter);
+obj = gui.components.MicrophonePlot(Parameter, ax);
 ```
 
 ## See also

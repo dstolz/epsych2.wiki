@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.RegenerateTrial` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.RegenerateTrial` Class Reference
 
-A button that re-arms the trial the rig is holding: [obj/+gui/@RegenerateTrial/RegenerateTrial.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40RegenerateTrial/RegenerateTrial.m).
+A button that re-arms the trial the rig is holding: [obj/+gui/+components/@RegenerateTrial/RegenerateTrial.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40RegenerateTrial/RegenerateTrial.m).
 
 This page is the class card. **The button interrupts the trial in progress and asks nothing first** — read [It interrupts the trial in progress](#it-interrupts-the-trial-in-progress) before putting one in a GUI. For the components around it see [[Behavior-GUI-Components]]; for the long-form rationale, the repo doc linked at the bottom.
 
@@ -74,7 +74,7 @@ classDiagram
 
 ## Arming: hold Ctrl+Alt+Shift
 
-The button is greyed and inert until all three modifiers named by `ARM_MODIFIERS` are held, goes live while they are, and goes dead again the moment any one is released. A regeneration therefore takes a two-handed gesture *and* a click — not something a sleeve, a stray elbow, or a mis-aimed click at the neighbouring trigger button can do. The combination is the one [[gui.Parameter_Update|gui.Parameter_Update-Class-Reference]] already uses held-while-clicking to mean "commit now, skip the deferral", so an operator on an EPsych rig has met it before.
+The button is greyed and inert until all three modifiers named by `ARM_MODIFIERS` are held, goes live while they are, and goes dead again the moment any one is released. A regeneration therefore takes a two-handed gesture *and* a click — not something a sleeve, a stray elbow, or a mis-aimed click at the neighbouring trigger button can do. The combination is the one [[gui.components.Parameter_Update|gui.components.Parameter_Update-Class-Reference]] already uses held-while-clicking to mean "commit now, skip the deferral", so an operator on an EPsych rig has met it before.
 
 **The gate is checked twice, and the second is the one that matters.** The button's `Enable` state is convenience and feedback; `regenerate` re-checks `Armed` itself before doing anything, so a script, a keyboard shortcut, or a stale enable state cannot get past it. It fails closed. `RequireArming=false` removes the requirement and leaves an ordinary button.
 
@@ -160,7 +160,7 @@ Everything that can stop a press is logged and returns `false` rather than throw
 - **The enable state FOLLOWS `ModeChange` rather than being read at construction.** `gui.BehaviorGUI` is built from the PsychTimer's `StartFcn`, which runs *before* `epsych.RunExpt` broadcasts the run mode, so a button that seated itself at construction would seat itself as `Idle` and stay there. `EnableWhenIdle=true` is for a runtime that never broadcasts one — a script, a headless test, a demo.
 - **Preview is enabled alongside Record**, because it is a distinct `hw.DeviceState` and is not `isIdle`: a preview dispatches trials like any other run.
 - **`TrialIndex` does not move.** One trial, one record. The consequence — that nothing downstream can see the intervention — is why every press is written into the session notes.
-- **It has no default key chord.** `addRegenerateTrial` is deliberately the one helper that binds nothing: the hold gesture *is* its key handling, and a chord that fired it outright would undo the arming this component exists to impose. Bind one by hand if a rig wants it.
+- **It has no default key chord.** Its spec is deliberately the one that declares none: the hold gesture *is* its key handling, and a chord that fired it outright would undo the arming this component exists to impose. Bind one by hand if a rig wants it.
 - **It is not on the [[Behavior-GUI-Builder]] palette.** That builder exists for operators assembling a GUI without writing code, which is exactly who should not be given this button by accident.
 
 ## Usage
@@ -170,14 +170,14 @@ Through `gui.BehaviorGUI`, which registers it for teardown and passes the GUI's 
 ```matlab
 function build(obj, fig)
     g = uigridlayout(fig, [2 1]);
-    obj.addRegenerateTrial(g);
+    obj.add('gui.components.RegenerateTrial', g);
 end
 ```
 
 Standalone, in any container — the constructor then joins (or starts) the figure's shared dispatcher:
 
 ```matlab
-h = gui.RegenerateTrial(RUNTIME, panel, SubjectIndex=2);
+h = gui.components.RegenerateTrial(RUNTIME, panel, SubjectIndex=2);
 h.regenerate();     % returns whether it went out; refuses unless armed
 ```
 

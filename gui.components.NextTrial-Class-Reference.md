@@ -1,6 +1,6 @@
-# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.NextTrial` Class Reference
+# <img src="images/icons/behavior-gui.svg" width="26" height="26" alt=""> `gui.components.NextTrial` Class Reference
 
-The generic "upcoming trial" display: [obj/+gui/@NextTrial/NextTrial.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%40NextTrial/NextTrial.m).
+The generic "upcoming trial" display: [obj/+gui/+components/@NextTrial/NextTrial.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40NextTrial/NextTrial.m).
 
 This page is the class card. For it in a GUI, with a screenshot, see [[Behavior-GUI-Components]].
 
@@ -63,7 +63,7 @@ classDiagram
 
 Fields are named by `validName`, matching `epsych.TrialsData.Data.writeParamIdx` — the `NewTrial` payload.
 
-Which are shown is set **programmatically** (`Fields=`, or `setFields`) **and/or by the operator**, through a right-click *Show Field* menu. The selection persists by `PreferenceTag`, the same pattern `gui.ParameterScatter` and `gui.Parameter_Monitor` use.
+Which are shown is set **programmatically** (`Fields=`, or `setFields`) **and/or by the operator**, through a right-click *Show Field* menu. The selection persists by `PreferenceTag`, the same pattern `gui.components.ParameterScatter` and `gui.components.Parameter_Monitor` use.
 
 Values render with `str`/`num2str` by default. A per-field `Formatters` map (`validName` → `function_handle(rawValue)` → char/string) overrides that — for instance to decode a numeric trial-type code into a label.
 
@@ -79,19 +79,19 @@ Values render with `str`/`num2str` by default. A per-field `Formatters` map (`va
 ## Usage
 
 ```matlab
-n = gui.NextTrial(obj.RUNTIME, panel, Fields=["ToneLevel" "TrialType"]);
+n = gui.components.NextTrial(obj.RUNTIME, panel, Fields=["ToneLevel" "TrialType"]);
 obj.register(n, 'Upcoming');
 
 n.setFields(["ToneLevel"]);
 n.FontSize = 22;
 ```
 
-From a behavior GUI: `obj.addNextTrial(panel, Fields=...)`.
+From a behavior GUI: `obj.add('gui.components.NextTrial', panel, Fields=...)`.
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.TrialsData Class Reference|epsych.TrialsData-Class-Reference]] — the payload it reads
 - [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]] — why seeding order matters
-- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.History Class Reference|gui.History-Class-Reference]]
+- [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[gui.components.History Class Reference|gui.components.History-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Trial-Lifecycle]]

@@ -29,7 +29,7 @@ The `obj/+psychophysics/` package: a shared analysis base class plus concrete an
 | [`psychophysics.Detection`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m) | `handle & matlab.mixin.SetGet` | Hit/FA rates, d′, bias per stimulus value. **Not** a `Psych` subclass — older, runtime-only design |
 | [`psychophysics.NAFC`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40NAFC/NAFC.m) | `psychophysics.Psych` | N-alternative forced choice: per-alternative choice functions, proportion correct against 1/N, confusion matrix, bias. Its own three-mode plot |
 | [`psychophysics.Metrics`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Metrics.m) | — (static only) | The signal-detection arithmetic itself: d′, criterion, ln β, A′, proportion correct, and the z-transform under them. Stateless and not constructible |
-| [`psychophysics.SessionMetrics`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40SessionMetrics/SessionMetrics.m) | `psychophysics.Psych` | Session-level counts, rates, d′, A′ and criterion over a trial window. The computation behind `gui.SessionPerformance` |
+| [`psychophysics.SessionMetrics`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40SessionMetrics/SessionMetrics.m) | `psychophysics.Psych` | Session-level counts, rates, d′, A′ and criterion over a trial window. The computation behind `gui.components.SessionPerformance` |
 | [`psychophysics.TrialWindow`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/TrialWindow.m) | — (value class) | Which trials a summary covers: all, last N, first N, or an explicit range |
 
 ### psychophysics.Metrics: the arithmetic, on its own
@@ -48,7 +48,7 @@ Three things worth knowing:
 - **The correction for rates of 0 and 1 is named at every call** — `"none"`, `"clamp"` (default bounds `[0.01 0.99]`), `"halfcell"`, or `"loglinear"`. The two trial-count-dependent modes **error** if you do not supply counts rather than silently falling back to a clamp; a silent fallback is exactly how the toolbox came to have three correction defaults nobody chose.
 - **NaN propagates instead of becoming a bound.** MATLAB's `min`/`max` drop NaN, so the obvious `max(min(p,hi),lo)` turned "no catch trials" into "99% false alarms".
 
-> ⚠️ **Aborts are excluded from rate denominators by default, everywhere.** An abort is a lapse of engagement, not a wrong answer, so the hit rate is `nHit/(nHit+nMiss)`. Pass `IncludeAborts=true` to `fromCounts`, `SessionMetrics`, or `Detection` to score them as failures to respond instead. **This changed on 2026-08-19**: `SessionMetrics` already excluded aborts, but `Detection.Hit_Rate`, `gui.SlidingWindowPerformancePlot`, and the offline examples divided by *every* trial at a stimulus value, so one session gave two different d′. Those three now report **higher** hit rates than before on any session containing aborts.
+> ⚠️ **Aborts are excluded from rate denominators by default, everywhere.** An abort is a lapse of engagement, not a wrong answer, so the hit rate is `nHit/(nHit+nMiss)`. Pass `IncludeAborts=true` to `fromCounts`, `SessionMetrics`, or `Detection` to score them as failures to respond instead. **This changed on 2026-08-19**: `SessionMetrics` already excluded aborts, but `Detection.Hit_Rate`, `gui.components.SlidingWindowPerformancePlot`, and the offline examples divided by *every* trial at a stimulus value, so one session gave two different d′. Those three now report **higher** hit rates than before on any session containing aborts.
 
 Reference: [documentation/psychophysics/psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md).
 
@@ -58,7 +58,7 @@ Reference: [documentation/psychophysics/psychophysics_Metrics.md](https://github
 
 Because it is defined at the extremes, **A′ takes no `infCorrection`** — clamping the rates would only bias it toward chance. Every call site passes the correction to `d_prime`/`bias` and withholds it here.
 
-It is exposed as `Detection.APrime` (per stimulus value), `SessionMetrics.Results.APrime`, and a plot type on both `gui.PsychPlot` (`APrime`) and `gui.SlidingWindowPerformancePlot` (`aPrime`) — shown by default nowhere, since d′ remains the default metric. Reference: [documentation/psychophysics/psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md).
+It is exposed as `Detection.APrime` (per stimulus value), `SessionMetrics.Results.APrime`, and a plot type on both `gui.components.PsychPlot` (`APrime`) and `gui.components.SlidingWindowPerformancePlot` (`aPrime`) — shown by default nowhere, since d′ remains the default metric. Reference: [documentation/psychophysics/psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md).
 
 ## psychophysics.Psych: the abstract base
 
@@ -105,7 +105,7 @@ Everything else is dependent properties computed on access: `Hit_Rate`, `Miss_Ra
 
 The four statics `d_prime`, `bias`, `a_prime`, and `norminv` now forward to `psychophysics.Metrics`; they are kept because they are public API and an inherited mixin. `Hit_Rate` is no longer simply `[obj.Rate.Hit]` — `Rate` stays the proportion of *all* trials at a value, while the hit rate excludes aborts from its denominator (see above).
 
-`Detection` feeds the standard performance GUIs: `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot`.
+`Detection` feeds the standard performance GUIs: `gui.components.PsychPlot`, `gui.components.Performance`, and `gui.components.SlidingWindowPerformancePlot`.
 
 ## NAFC: choice functions, proportion correct, confusion
 
@@ -219,8 +219,8 @@ Offline mode accepts a string field name for `Parameter`, and tolerates fields s
 ## How GUIs consume these objects
 
 - `gui.BehaviorGUI` subclasses return an analyzer from the `createPsych(RUNTIME)` hook; the base then listens for `NewData` on `Psych.Helper`, so by the time `onNewData` runs the analyzer has already processed the trial ([[GUI-Framework-Internals]], [[Building-a-Behavior-GUI]]).
-- `gui.History` and `gui.ParameterScatter` take a psychophysics object and subscribe to its `Helper.NewData`.
-- `gui.PsychPlot`, `gui.Performance`, and `gui.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
+- `gui.components.History` and `gui.components.ParameterScatter` take a psychophysics object and subscribe to its `Helper.NewData`.
+- `gui.components.PsychPlot`, `gui.components.Performance`, and `gui.components.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
 - `gui.StaircaseTraining` builds on `psychophysics.Staircase` for the operator-facing training workflow ([[Training-and-Online-Analysis]]).
 - The base class's `Parameter`, `StimulusTrialType`, `CatchTrialType`, `Bits`, and `BitColors` are `SetObservable`, so widgets can react to their `PostSet` events. `Results` is *not* among them — it is declared `SetAccess = protected` and emits no `PostSet`, so listen for the data-update notification instead.
 

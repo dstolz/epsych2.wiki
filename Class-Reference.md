@@ -91,42 +91,44 @@ For the packages themselves and where to look when changing things, see
 | [[gui.BasicGUI\|gui.BasicGUI-Class-Reference]] | Minimal protocol-driven GUI for development and prototyping. |
 | [[gui.BehaviorBuilder\|gui.BehaviorBuilder-Class-Reference]] | Design-time builder for gui.BehaviorGUI subclasses. |
 | [[gui.BehaviorGUI\|gui.BehaviorGUI-Class-Reference]] | Base class for a paradigm's own experiment GUI. |
-| [[gui.BufferPlot\|gui.BufferPlot-Class-Reference]] | The contents of buffer parameters, redrawn once per completed trial. |
-| [[gui.ComponentToolbar\|gui.ComponentToolbar-Class-Reference]] | Icon toolbar that opens a GUI's displays in their own windows. |
-| [[gui.ElapsedTrialTimer\|gui.ElapsedTrialTimer-Class-Reference]] | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
-| [[gui.FilenameValidator\|gui.FilenameValidator-Class-Reference]] | Edit-field helper that validates and updates the runtime data filename. |
+| [[gui.components.BufferPlot\|gui.components.BufferPlot-Class-Reference]] | The contents of buffer parameters, redrawn once per completed trial. |
+| [[gui.components.ComponentToolbar\|gui.components.ComponentToolbar-Class-Reference]] | Icon toolbar that opens a GUI's displays in their own windows. |
+| [[gui.components.ElapsedTrialTimer\|gui.components.ElapsedTrialTimer-Class-Reference]] | Counter tracking elapsed time since the last completed trial, with optional GUI label. |
+| [[gui.components.FilenameValidator\|gui.components.FilenameValidator-Class-Reference]] | Edit-field helper that validates and updates the runtime data filename. |
+| [[gui.components.History\|gui.components.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
+| [[gui.components.MicrophonePlot\|gui.components.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
+| [[gui.components.ModeIndicator\|gui.components.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
+| [[gui.components.NextTrial\|gui.components.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
+| [[gui.components.Notes\|gui.components.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
+| [[gui.components.OnlinePlot\|gui.components.OnlinePlot-Class-Reference]] | Real-time multi-trace plotting for behavioral hardware. |
+| [[gui.components.ParameterScatter\|gui.components.ParameterScatter-Class-Reference]] | Generic trial-parameter scatter plot for custom behavior GUIs. |
+| [[gui.components.Parameter_Control\|gui.components.Parameter_Control-Class-Reference]] | Bind a hw.Parameter to a small UI control. |
+| [[gui.components.Parameter_Monitor\|gui.components.Parameter_Monitor-Class-Reference]] | Poll hw.Parameter objects and display their current values. |
+| [[gui.components.Parameter_Update\|gui.components.Parameter_Update-Class-Reference]] | Update button controller for committing pending parameter edits. |
+| [[gui.components.Performance\|gui.components.Performance-Class-Reference]] | Performance displays and updates a table summarizing behavioral performance metrics. |
+| [[gui.components.PhaseSelector\|gui.components.PhaseSelector-Class-Reference]] | GUI component for selecting and saving experimental phases. |
+| [[gui.components.PsychPlot\|gui.components.PsychPlot-Class-Reference]] | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
+| [[gui.components.RegenerateTrial\|gui.components.RegenerateTrial-Class-Reference]] | A button that re-arms the trial the rig is holding. |
+| [[gui.components.ScreenCapture\|gui.components.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
+| [[gui.components.SessionClock\|gui.components.SessionClock-Class-Reference]] | Compact status widget showing up to four live-updating readouts: |
+| [[gui.components.SessionGate\|gui.components.SessionGate-Class-Reference]] | Hold a session at a "Begin Experiment" button. |
+| [[gui.components.SessionPerformance\|gui.components.SessionPerformance-Class-Reference]] | Generic session performance summary for custom behavior GUIs. |
+| [[gui.components.SlidingWindowPerformancePlot\|gui.components.SlidingWindowPerformancePlot-Class-Reference]] | Live-updating performance plot for psychophysics data |
+| [[gui.components.StatusBar\|gui.components.StatusBar-Class-Reference]] | Footer status-label component for uifigure-based GUIs. |
+| [[gui.components.SyringePump\|gui.components.SyringePump-Class-Reference]] | Operator panel for a New Era NE-1000 syringe pump (hw.NE1000). |
+| [[gui.components.Triggers\|gui.components.Triggers-Class-Reference]] | Simple GUI helper that displays available TDT trigger tags and allows |
+| [[gui.ComponentSpec\|gui.ComponentSpec-Class-Reference]] | Value object describing how a component is built into a |
+| [[gui.ComponentSpecOption\|gui.ComponentSpecOption-Class-Reference]] | Value object describing a single option of a gui.ComponentSpec. |
 | [[gui.GenericTimer\|gui.GenericTimer-Class-Reference]] | Small wrapper around MATLAB timers for GUI refresh loops. |
 | [[gui.Helper\|gui.Helper-Class-Reference]] | Small static GUI utilities (highlighting, timed color changes, metrics). |
-| [[gui.History\|gui.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
 | [[gui.KeyBindings\|gui.KeyBindings-Class-Reference]] | Central keyboard-command processor for one figure. |
-| [[gui.MicrophonePlot\|gui.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
-| [[gui.ModeIndicator\|gui.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
-| [[gui.NextTrial\|gui.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
-| [[gui.Notes\|gui.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
-| [[gui.OnlinePlot\|gui.OnlinePlot-Class-Reference]] | Real-time multi-trace plotting for behavioral hardware. |
 | [[gui.ParameterDebugger\|gui.ParameterDebugger-Class-Reference]] | Read and write every parameter a protocol defines, from one window. |
-| [[gui.ParameterScatter\|gui.ParameterScatter-Class-Reference]] | Generic trial-parameter scatter plot for custom behavior GUIs. |
 | [[gui.ParameterTracker\|gui.ParameterTracker-Class-Reference]] | Plot the value of one or more hw.Parameter objects against time, live. |
-| [[gui.Parameter_Control\|gui.Parameter_Control-Class-Reference]] | Bind a hw.Parameter to a small UI control. |
-| [[gui.Parameter_Monitor\|gui.Parameter_Monitor-Class-Reference]] | Poll hw.Parameter objects and display their current values. |
-| [[gui.Parameter_Update\|gui.Parameter_Update-Class-Reference]] | Update button controller for committing pending parameter edits. |
-| [[gui.Performance\|gui.Performance-Class-Reference]] | Performance displays and updates a table summarizing behavioral performance metrics. |
-| [[gui.PhaseSelector\|gui.PhaseSelector-Class-Reference]] | GUI component for selecting and saving experimental phases. |
 | [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |
-| [[gui.PsychPlot\|gui.PsychPlot-Class-Reference]] | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
-| [[gui.RegenerateTrial\|gui.RegenerateTrial-Class-Reference]] | A button that re-arms the trial the rig is holding. |
 | [[gui.ReviewTransport\|gui.ReviewTransport-Class-Reference]] | Trial scrubber for an epsych.ReviewSession. |
-| [[gui.ScreenCapture\|gui.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
 | [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |
-| [[gui.SessionClock\|gui.SessionClock-Class-Reference]] | Compact status widget showing up to four live-updating readouts: |
-| [[gui.SessionGate\|gui.SessionGate-Class-Reference]] | Hold a session at a "Begin Experiment" button. |
-| [[gui.SessionPerformance\|gui.SessionPerformance-Class-Reference]] | Generic session performance summary for custom behavior GUIs. |
-| [[gui.SlidingWindowPerformancePlot\|gui.SlidingWindowPerformancePlot-Class-Reference]] | Live-updating performance plot for psychophysics data |
 | [[gui.StaircaseTraining\|gui.StaircaseTraining-Class-Reference]] | Configure staircase training parameters (immediate commit). |
-| [[gui.StatusBar\|gui.StatusBar-Class-Reference]] | Footer status-label component for uifigure-based GUIs. |
 | [[gui.SubjectManager\|gui.SubjectManager-Class-Reference]] | Browse subjects by project and put several of them into a session at once. |
-| [[gui.SyringePump\|gui.SyringePump-Class-Reference]] | Operator panel for a New Era NE-1000 syringe pump (hw.NE1000). |
-| [[gui.Triggers\|gui.Triggers-Class-Reference]] | Simple GUI helper that displays available TDT trigger tags and allows |
 | [[gui.VideoConverterSetup\|gui.VideoConverterSetup-Class-Reference]] | Simple GUI for util.VideoConverter: pick a root folder and a filename |
 | [[gui.VlcRecorderSetup\|gui.VlcRecorderSetup-Class-Reference]] | Configure hw.VlcRecorder capture parameters (device, frame rate, |
 

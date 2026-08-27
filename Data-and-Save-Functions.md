@@ -164,9 +164,9 @@ The same one line is also what carries the **session's notes** into the file. `f
 | `Info.NotesText` | the whole log as one char block, as the operator last saw it |
 | `Info.NotesEdited` | true when the operator hand-edited the log, so a reader knows which of the two above is theirs |
 
-`ep_SaveDataFcn`, `cl_SaveDataFcn`, and any lab's own saving function get this without being touched, because none of them names the fields it writes inside `Info`. Reading them back is `{S.Info.Notes.Text}'` and `[S.Info.Notes.Trial]`. Notes tagged to one subject (`Subject=i`) go into that subject's file alone; untagged ones go into every file. See [[gui.Notes|Behavior-GUI-Components]].
+`ep_SaveDataFcn`, `cl_SaveDataFcn`, and any lab's own saving function get this without being touched, because none of them names the fields it writes inside `Info`. Reading them back is `{S.Info.Notes.Text}'` and `[S.Info.Notes.Trial]`. Notes tagged to one subject (`Subject=i`) go into that subject's file alone; untagged ones go into every file. See [[gui.components.Notes|Behavior-GUI-Components]].
 
-The log holds more than what somebody typed. The stock commit paths record the operator's actions into the same store through `epsych.SessionNotes.log` — an **Update Parameters** commit (`gui.Parameter_Update`), an edit to an auto-committing parameter control, a phase load or save (`gui.PhaseSelector`), a hand-write in the [[Parameter Debugger|Running-a-Session]] — each stamped with the completed trial count. A saving function that writes `Info` therefore carries the session's record of operator intervention for free, on a rig whose behavior GUI shows no notes component at all:
+The log holds more than what somebody typed. The stock commit paths record the operator's actions into the same store through `epsych.SessionNotes.log` — an **Update Parameters** commit (`gui.components.Parameter_Update`), an edit to an auto-committing parameter control, a phase load or save (`gui.components.PhaseSelector`), a hand-write in the [[Parameter Debugger|Running-a-Session]] — each stamped with the completed trial count. A saving function that writes `Info` therefore carries the session's record of operator intervention for free, on a rig whose behavior GUI shows no notes component at all:
 
 ```matlab
 S = load('MOUSE_2026_08_21.mat');

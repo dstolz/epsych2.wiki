@@ -147,7 +147,7 @@ w = psychophysics.TrialWindow.fromStruct(getpref('mygui','Window'));
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the analysis whose `TrialWindow` property this is
-- [[gui.SessionPerformance Class Reference|gui.SessionPerformance-Class-Reference]] — the panel that exposes the window on a right-click menu
+- [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]] — the panel that exposes the window on a right-click menu
 - [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — `ExcludedTrials`, which is intersected with the window rather than replaced by it
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]
 - Repo doc: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_SessionMetrics.md)

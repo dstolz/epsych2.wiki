@@ -20,13 +20,13 @@ Every adjustable value in a session — timing, sound level, trigger flags — i
 
 | Widget | Role |
 |---|---|
-| `gui.Parameter_Control` | Edit one parameter (edit field, dropdown, checkbox, toggle, momentary button, or read-only label) |
-| `gui.Parameter_Update` | The **Update Parameters** button that commits staged edits |
-| `gui.Parameter_Monitor` | Read-only live display that polls parameters (table, text, or lamp/label/gauge dashboard) |
+| `gui.components.Parameter_Control` | Edit one parameter (edit field, dropdown, checkbox, toggle, momentary button, or read-only label) |
+| `gui.components.Parameter_Update` | The **Update Parameters** button that commits staged edits |
+| `gui.components.Parameter_Monitor` | Read-only live display that polls parameters (table, text, or lamp/label/gauge dashboard) |
 
 ![The three parameter widgets and the phase selector](images/ParameterWidgets.png)
 
-*Left: three `gui.Parameter_Control` edit fields under one `gui.Parameter_Update` button, disabled here because nothing has been edited yet. Center: `gui.Parameter_Monitor` in `graphical` mode — the boolean `InTrial` renders as a lamp, numerics as value labels. Right: `gui.PhaseSelector`, with **Load** greyed until a phase is chosen from the dropdown, **Save** writing the live session out as a phase, and **Dir...** repointing the component at another phase folder.*
+*Left: three `gui.components.Parameter_Control` edit fields under one `gui.components.Parameter_Update` button, disabled here because nothing has been edited yet. Center: `gui.components.Parameter_Monitor` in `graphical` mode — the boolean `InTrial` renders as a lamp, numerics as value labels. Right: `gui.components.PhaseSelector`, with **Load** greyed until a phase is chosen from the dropdown, **Save** writing the live session out as a phase, and **Dir...** repointing the component at another phase folder.*
 
 ## Editing values: staged vs. immediate
 
@@ -51,7 +51,7 @@ Details: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/do
 
 ## Watching values: Parameter_Monitor
 
-`gui.Parameter_Monitor` is the read-only counterpart: hand it parameters and a poll period and it renders them live. Three display types:
+`gui.components.Parameter_Monitor` is the read-only counterpart: hand it parameters and a poll period and it renders them live. Three display types:
 
 - **table** (default) — sortable, rearrangeable table of Parameter/Value plus optional property columns
 - **graphical** — a dashboard of lamps (booleans such as `InTrial`), value labels that flash on change, and gauges
@@ -77,7 +77,7 @@ A JSON phase file is also accepted: one object per parameter — name, value, bo
 
 ### Using the phase selector
 
-`gui.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot` and `*.json` files, each listed by filename.
+`gui.components.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot` and `*.json` files, each listed by filename.
 
 - **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
 - **Load** — apply the phase. Values are written to the live parameters and synchronized into the trial table so trials already dispatched use them, and a recompile is requested for the next safe trial boundary so the phase's *trial structure* takes effect too.
@@ -95,7 +95,7 @@ Loads are logged on the runtime (`RUNTIME.Phase`) with a timestamp and source pa
 ### Adding a phase selector to your GUI (builders)
 
 ```matlab
-ps = gui.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.eprot phase files
+ps = gui.components.PhaseSelector(RUNTIME, phaseDir);   % phaseDir contains *.eprot phase files
 ps.createGUI(parentContainer);               % dropdown + Load/Save buttons
 ```
 
