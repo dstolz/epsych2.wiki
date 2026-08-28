@@ -32,7 +32,9 @@ Coding standards, testing practice, and git workflow for EPsych v2 contributors.
 
 ## Messaging: vprintf, not fprintf
 
-All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m). It is a thin façade: it checks the verbosity gate, parses the calling convention, and hands one record to `eplog.Logger`, which timestamps it, attributes it to the calling function, and dispatches it to the console and to a daily log file. That log defaults to `.error_logs/error_log_ddMMMyyyy.txt` under the repository root, but the directory is configurable (**Customize → Customize... → Error Log Path**, or `eplog.setLogDir`), so never rebuild the path by hand — `eplog.Logger.instance().LogFile` names the current file.
+All formatted messages — informational, warning, and error — go through [`helpers/vprintf.m`](https://github.com/dstolz/epsych2/blob/master/helpers/vprintf.m). It is a thin façade over `granary.printf`, from the [granary](https://github.com/dstolz/granary) package: it parses the calling convention and hands one record to `granary.Logger`, which timestamps it, attributes it to the calling function, and dispatches it to the console and to a daily log file. That log defaults to `.error_logs/error_log_ddMMMyyyy.txt` under the repository root, but the directory is configurable (**Customize → Customize... → Error Log Path**, or `granary.setLogDir`), so never rebuild the path by hand — `granary.Logger.instance().LogFile` names the current file.
+
+Keep calling `vprintf`, not `granary.printf`, in EPsych code. The façade is what `granary.config`'s `FacadeFiles` names, so a record is attributed to the code that logged rather than to the wrapper; a new wrapper in that chain must be added to the list in `epsych_startup` or it silently claims every message routed through it.
 
 ```matlab
 vprintf(verbose_level, msg, ...)        % normal
@@ -50,7 +52,7 @@ Three rules worth internalizing:
 
 > ⚠️ **`fprintf` bypasses the session log.** Every message — informational, warning, and error — goes through `vprintf`, or it will not be in `.error_logs/` when someone needs to diagnose a rig. Never end a message with `\n`, and pass runtime-built strings (`ME.message`, paths, tool output) as the whole message so `%` and backslashes survive.
 
-Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), and [eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md) for the package behind it (sinks, rotation, caller attribution).
+Full reference: [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), and [granary_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md) for the seam and the settings `epsych_startup` applies. The package itself — sinks, rotation, caller attribution — is its own repository, [dstolz/granary](https://github.com/dstolz/granary).
 
 ## Error handling
 

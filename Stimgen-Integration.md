@@ -116,7 +116,7 @@ Two safety behaviors inside `apply_calibration` are worth knowing when debugging
 
 ## Logging
 
-stimgen vendors its own logger, `stimgen.util.vprintf` — code inside `obj/stimgen/` calls that, never the bare `vprintf`, because stimgen cannot name an EPsych function. `epsych_startup` installs `stimbridge.LogBridge` as stimgen's log sink, so in any EPsych session those messages land in the same daily `.error_logs/` file as everything else, attributed to their own stimgen call sites. The bridge also defers its verbosity check to `eplog.isEnabled`, which makes that the single interpreter of `GVerbosity` across both code bases rather than two gates that happen to agree.
+stimgen vendors its own logger, `stimgen.util.vprintf` — code inside `obj/stimgen/` calls that, never the bare `vprintf`, because stimgen cannot name an EPsych function. `epsych_startup` installs `stimbridge.LogBridge` as stimgen's log sink, so in any EPsych session those messages land in the same daily `.error_logs/` file as everything else, attributed to their own stimgen call sites. The bridge also defers its verbosity check to `granary.isEnabled`, which makes that the single interpreter of `GVerbosity` across both code bases rather than two gates that happen to agree.
 
 Only when stimgen runs standalone, with no host to install a sink, does it fall back to `fullfile(tempdir,'stimgen_error_logs')`.
 

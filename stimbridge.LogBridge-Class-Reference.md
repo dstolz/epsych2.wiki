@@ -51,10 +51,10 @@ classDiagram
     Logger "1" o-- "1..*" FileSink : sinks
     Logger "1" o-- "0..*" Console : sinks
 
-    note for LogBridge "Handle class, three lines of logic. The abstract emit was GIVEN the signature of eplog Logger emit, so there is nothing to translate and nothing to keep in sync."
+    note for LogBridge "Handle class, three lines of logic. The abstract emit was GIVEN the signature of granary Logger emit, so there is nothing to translate and nothing to keep in sync."
 ```
 
-`LogSink` is `stimgen.LogSink`; `LogBridge` is in `stimbridge`; `Logger`, `isEnabledFcn` (`eplog.isEnabled`), `FileSink`, and `Console` are in `eplog`. `*` marks an abstract member, `$` a static one.
+`LogSink` is `stimgen.LogSink`; `LogBridge` is in `stimbridge`; `Logger`, `isEnabledFcn` (`granary.isEnabled`), `FileSink`, and `Console` are in `granary`. `*` marks an abstract member, `$` a static one.
 
 ## Inheritance
 
@@ -70,10 +70,10 @@ stimgen ships its own logger so it can run standalone. Without this bridge, a St
 
 | Method | Behavior |
 |---|---|
-| `emit(level, red, msg, args)` | `eplog.Logger.instance().emit(level, logical(red), msg, args)`. Nothing else |
-| `isEnabled(level)` | `eplog.isEnabled(level, 'any')` |
+| `emit(level, red, msg, args)` | `granary.Logger.instance().emit(level, logical(red), msg, args)`. Nothing else |
+| `isEnabled(level)` | `granary.isEnabled(level, 'any')` |
 
-That is the whole class. `stimgen.LogSink.emit` was given the signature of `eplog.Logger.emit` precisely so that the bridge is a pass-through with nothing to translate and nothing to keep in sync as either side changes.
+That is the whole class. `stimgen.LogSink.emit` was given the signature of `granary.Logger.emit` precisely so that the bridge is a pass-through with nothing to translate and nothing to keep in sync as either side changes.
 
 ## Installation
 
@@ -96,15 +96,15 @@ Under an older pin, stimgen keeps writing to `fullfile(tempdir,'stimgen_error_lo
 
 The class comment names three things `emit` must **not** do, each with its own failure mode:
 
-- **It must not cache the logger in a property.** `eplog.Logger.instance('-reset')` deletes the logger — `epsych_startup` calls it on every run — and a cached handle then goes stale, so every stimgen message disappears into a caught error. `instance()` is a persistent read and costs nothing.
-- **It must not call the `vprintf` façade.** That would re-run `eplog.isEnabled`, which stimgen has already run, and add a stack frame `eplog.callerFrame` would then have to skip.
+- **It must not cache the logger in a property.** `granary.Logger.instance('-reset')` deletes the logger — `epsych_startup` calls it on every run — and a cached handle then goes stale, so every stimgen message disappears into a caught error. `instance()` is a persistent read and costs nothing.
+- **It must not call the `vprintf` façade.** That would re-run `granary.isEnabled`, which stimgen has already run, and add a stack frame `granary.callerFrame` would then have to skip.
 - **It must not reformat, expand, or stringify `msg`.** An `MException` arrives *unexpanded* so that `emit` can make it ONE record carrying the identifier, stack, and nested causes, attributed to the catch site. Flattening it here would throw that away.
 
 Two more:
 
-- **The gate is `'any'`, not `'console'`.** The console and the log have separate levels (`GVerbosity` and `GLogVerbosity`, the latter defaulting to `Inf`), so a stimgen message the command window is too quiet for still reaches the error log. stimgen's own gate is single-destination and would otherwise drop it before this bridge ever saw it. Deferring here is also what makes `eplog.isEnabled` the **single reader** of the verbosity globals across both code bases — stimgen inherits its repair of `NaN`/`Inf`/`[]`/non-scalar values for free, instead of two gates that can disagree about the same global.
+- **The gate is `'any'`, not `'console'`.** The console and the log have separate levels (`GVerbosity` and `GLogVerbosity`, the latter defaulting to `Inf`), so a stimgen message the command window is too quiet for still reaches the error log. stimgen's own gate is single-destination and would otherwise drop it before this bridge ever saw it. Deferring here is also what makes `granary.isEnabled` the **single reader** of the verbosity globals across both code bases — stimgen inherits its repair of `NaN`/`Inf`/`[]`/non-scalar values for free, instead of two gates that can disagree about the same global.
 
-- **`eplog.callerFrame` knows about this file by name.** `LogBridge.m` is in its skip list alongside `+eplog/` and `vprintf.m`, because the bridge sits between `stimgen.util.vprintf` and `eplog.Logger.emit`. Without that marker every one of stimgen's ~100 call sites would be attributed to `LogBridge.emit` at a fixed line — the whole caller column, silently lost. Any new wrapper inserted into this chain has to be added there too.
+- **`granary.callerFrame` knows about this file by name.** `LogBridge.m` is named in `granary.config`'s `FacadeFiles` — set by `epsych_startup` as `{'vprintf.m','LogBridge.m'}` — because the bridge sits between `stimgen.util.vprintf` and `granary.Logger.emit`. The package skips its own `+granary/` frames automatically; a host's wrappers it cannot guess, which is why the list is configuration rather than something the library hardcodes. Without that entry every one of stimgen's ~100 call sites would be attributed to `LogBridge.emit` at a fixed line — the whole caller column, silently lost. Any new wrapper inserted into this chain has to be added there too.
 
 ## Usage
 
@@ -113,7 +113,7 @@ Inside `obj/stimgen/`, code calls `stimgen.util.vprintf`, never the bare `vprint
 ```matlab
 stimgen.util.vprintf(1, 'calibration sweep %d of %d', k, n);
 
-L = eplog.Logger.instance();
+L = granary.Logger.instance();
 L.flush();
 disp(L.LogFile)          % never rebuild this path by hand
 ```
@@ -133,4 +133,5 @@ stimgen.util.logSink(stimbridge.LogBridge());       % reinstall
 - [[stimbridge.InterfaceAdapter Class Reference|stimbridge.InterfaceAdapter-Class-Reference]] — the third contract over the same boundary
 - [[Stimgen-Integration]] · [[Programmers-Toolkit]] · [[RunExpt-SelfTest]] · [[Troubleshooting]]
 - stimgen itself: <https://github.com/dstolz/stimgen>
-- Repo docs: [eplog_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md), [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), [stimgen.md](https://github.com/dstolz/epsych2/blob/master/documentation/stimgen.md)
+- Repo docs: [granary_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md), [helpers_vprintf.md](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md), [stimgen.md](https://github.com/dstolz/epsych2/blob/master/documentation/stimgen.md)
+- The package itself: [dstolz/granary](https://github.com/dstolz/granary)

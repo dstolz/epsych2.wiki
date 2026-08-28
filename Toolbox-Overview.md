@@ -13,6 +13,7 @@ This document is a concise orientation guide for users who are new to EPsych and
   - [Protocol design (`epsych.ProtocolDesigner`)](#protocol-design-epsychprotocoldesigner)
   - [Session control (`epsych.RunExpt`)](#session-control-epsychrunexpt)
   - [Stimulus tools (`stimgen`)](#stimulus-tools-stimgen)
+  - [Logging (`granary`)](#logging-granary)
   - [Hardware layers (`obj/+hw/` and `TDTfun/`)](#hardware-layers-objhw-and-tdtfun)
   - [Task-specific code (`paradigms/`)](#task-specific-code-paradigms)
   - [Utilities (`helpers/`)](#utilities-helpers)
@@ -91,6 +92,14 @@ Stimulus objects (tones, noise, clicks, and more), a stimulus bank player, and s
 `stimgen` is a separate repository ([dstolz/stimgen](https://github.com/dstolz/stimgen)) attached here as a git submodule at `obj/stimgen/`. Clone with `--recurse-submodules`, or run `git submodule update --init --recursive` in an existing clone. See [stimgen.md](https://github.com/dstolz/epsych2/blob/master/documentation/stimgen.md).
 
 > ⚠️ **A missing stimgen submodule degrades silently.** Protocols with stimulus parameters load with placeholder values instead of failing, so the numbers are simply wrong. Clone with `--recurse-submodules`, or run `git submodule update --init --recursive` in an existing clone.
+
+### Logging (`granary`)
+
+Every message EPsych prints or records goes through `vprintf`, which is a thin facade over `granary.printf`. The package behind it keeps the command window and the daily log file on **separate** verbosity levels, so quieting the console never discards the record that explains a failure. See [granary_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md).
+
+`granary` is a separate repository ([dstolz/granary](https://github.com/dstolz/granary)) and, unlike stimgen, is **not** a submodule — clone it beside your EPsych checkout, or point at it once with `setpref('EPsych','GranaryPath',...)`.
+
+> 🔑 **This dependency fails loudly, not silently.** Nothing in the toolbox can log without `granary`, so `epsych_startup` stops with clone instructions rather than starting. That is the opposite of the stimgen failure above, and deliberately so.
 
 ### Hardware layers (`obj/+hw/` and `TDTfun/`)
 

@@ -10,6 +10,7 @@ How to diagnose problems with an EPsych installation or session: the built-in Se
 - [Common problems](#common-problems)
   - [MATLAB cannot find EPsych functions](#matlab-cannot-find-epsych-functions)
   - [stimgen submodule missing](#stimgen-submodule-missing)
+  - [`epsych_startup` stops: the granary logging package was not found](#epsych_startup-stops-the-granary-logging-package-was-not-found)
   - [The GUI opens, but TDT hardware control does not work](#the-gui-opens-but-tdt-hardware-control-does-not-work)
   - [Teensy, Bpod, or Intan RHX misbehaves 🚧](#teensy-bpod-or-intan-rhx-misbehaves-)
   - [The NE-1000 pump will not connect, or dispenses nothing](#the-ne-1000-pump-will-not-connect-or-dispenses-nothing)
@@ -61,7 +62,7 @@ Full reference: [RunExpt_SelfTest.md](https://github.com/dstolz/epsych2/blob/mas
 
 ## Reading the logs
 
-All EPsych messages go through `vprintf` — now a thin façade over the `obj/+eplog/` package, which timestamps each message, filters console output by verbosity, and writes everything to a daily log file:
+All EPsych messages go through `vprintf` — a thin façade over `granary.printf`, from the [granary](https://github.com/dstolz/granary) package, which timestamps each message, filters console output by verbosity, and writes everything to a daily log file:
 
 ```text
 <epsych root>\.error_logs\error_log_ddMMMyyyy.txt      % e.g. error_log_09Aug2026.txt
@@ -69,9 +70,9 @@ All EPsych messages go through `vprintf` — now a thin façade over the `obj/+e
 
 That path is the default; the directory is configurable in **Customize → Customize... → Error Log Path** (it must be absolute).
 
-The quickest way to the file is **Help → Diagnostics → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Diagnostics → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `eplog.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
+The quickest way to the file is **Help → Diagnostics → Open Current Error Log**, which flushes the logger first — so the run you just finished is on disk rather than still in a buffer — and creates the file if nothing has been logged yet. On machines where MATLAB owns the `.txt` association, use **Help → Diagnostics → Open Current Error Log (External Viewer)** instead; it hands the file to the application named in **Customize → Customize... → Error Log Viewer** (`notepad.exe` by default). In code, `granary.Logger.instance().LogFile` names the current file — never rebuild the path by hand.
 
-> 🔑 **The log records everything, whatever the console shows.** Console verbosity (`GVerbosity`) and log verbosity are separate gates, and the log's default is "log everything" — so a quiet command window costs you nothing. Reach the file through **Help → Diagnostics → Open Current Error Log** (it flushes first) or `eplog.Logger.instance().LogFile`; never rebuild the path by hand.
+> 🔑 **The log records everything, whatever the console shows.** Console verbosity (`GVerbosity`) and log verbosity are separate gates, and the log's default is "log everything" — so a quiet command window costs you nothing. Reach the file through **Help → Diagnostics → Open Current Error Log** (it flushes first) or `granary.Logger.instance().LogFile`; never rebuild the path by hand.
 
 Each log entry includes the timestamp, the calling function, and the line number — so the log reconstructs what happened even when the console showed nothing. Caught exceptions are logged with identifier, message, and the full stack.
 
@@ -124,6 +125,24 @@ git submodule update --init --recursive
 ```
 
 The Self-Test's Environment group also verifies the submodule is checked out and reports its pinned commit.
+
+### `epsych_startup` stops: the granary logging package was not found
+
+The logging package lives in its own repository, [dstolz/granary](https://github.com/dstolz/granary), and is **not** a submodule — so a fresh clone of EPsych does not bring it. `vprintf` is a thin facade over `granary.printf`, so nothing in the toolbox can log without it and startup stops rather than continuing. Fix by cloning it beside your EPsych checkout:
+
+```bash
+git clone https://github.com/dstolz/granary.git
+```
+
+That gives you `C:\src\epsych2` and `C:\src\granary` side by side. Keeping it elsewhere is fine — say so once:
+
+```matlab
+setpref('EPsych','GranaryPath','D:\shared\granary')   % the folder holding +granary
+```
+
+`epsych_startup` looks in this order: already on the MATLAB path, that preference, `obj/granary`, a sibling of the checkout, then a sibling one level up (which is where a `git worktree` finds it).
+
+> 🔑 **This failure is loud, unlike the stimgen one above.** A missing submodule degrades silently and gives you wrong stimulus values; a missing granary stops startup with clone instructions. The two are deliberately opposite: silence is dangerous when the numbers are still plausible, and pointless when nothing can log at all.
 
 ### The GUI opens, but TDT hardware control does not work
 
@@ -213,4 +232,4 @@ To file by hand instead, go to [https://github.com/dstolz/epsych2/issues](https:
 - [[Installation-and-Setup]] — clean install and validation steps
 - [[Running-a-Session]] — the session GUI the Self-Test binds to
 - [[Writing-a-Hardware-Backend]] — the `hw.Interface.selfTest` hook backends implement
-- [vprintf reference](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md) and the [eplog logging package](https://github.com/dstolz/epsych2/blob/master/documentation/eplog/eplog_Logging.md) behind it
+- [vprintf reference](https://github.com/dstolz/epsych2/blob/master/documentation/helpers/helpers_vprintf.md) and the [granary logging seam](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md) behind it, plus the package's own repository, [dstolz/granary](https://github.com/dstolz/granary)

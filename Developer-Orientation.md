@@ -38,13 +38,13 @@ Understand that mix before making changes. The OOP layer (`epsych.Runtime`, `hw.
 | [`obj/+gui/`](https://github.com/dstolz/epsych2/tree/master/obj/+gui) | Reusable GUI components: online plots, performance/history tables, parameter widgets, `BehaviorGUI` base for custom experiment GUIs |
 | [`obj/stimgen/`](https://github.com/dstolz/epsych2/tree/master/obj/stimgen) | Stimulus generation — a **git submodule** ([dstolz/stimgen](https://github.com/dstolz/stimgen)) with no dependency on EPsych; commit changes there, not here |
 | [`obj/+stimbridge/`](https://github.com/dstolz/epsych2/tree/master/obj/+stimbridge) | The only seam between EPsych and stimgen: `RuntimeHost`, `InterfaceAdapter`, `LogBridge` |
-| [`obj/+eplog/`](https://github.com/dstolz/epsych2/tree/master/obj/+eplog) | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf` |
+| [`granary`](https://github.com/dstolz/granary) *(separate repo)* | Logging: the `isEnabled` verbosity gate, the `Logger` record dispatcher, and the console / text-file / JSON-lines sinks behind `vprintf`. **Not** a submodule — clone it beside this checkout, or set `getpref('EPsych','GranaryPath')`; `epsych_startup` locates it and stops if it cannot |
 | [`obj/+psychophysics/`](https://github.com/dstolz/epsych2/tree/master/obj/+psychophysics) | Online/offline analysis: `Psych` (abstract), `Detection`, `Staircase`, `BestPEST`, `MLP` |
 | [`obj/+teensy/`](https://github.com/dstolz/epsych2/tree/master/obj/+teensy) 🚧 | Teensy trial programs: state-machine model, compiler, simulator, `TrialDesigner` GUI |
 | [`obj/+peripherals/`](https://github.com/dstolz/epsych2/tree/master/obj/+peripherals) | Standalone device control outside the `hw` hierarchy: a direct syringe-pump controller (`PumpCom`; use `hw.NE1000` for protocol-managed sessions), motorized commutator (`NanoMotorControl`) |
 | [`runtime/`](https://github.com/dstolz/epsych2/tree/master/runtime) | Timer lifecycle callbacks (`timerfcns/`), save functions (`savefcns/`), base behavior GUIs (`guis/`) |
 | [`TDTfun/`](https://github.com/dstolz/epsych2/tree/master/TDTfun) | Low-level TDT utilities: `TDTRP` (RPco.x), `ReadRPvdsTags`, the Synapse SDK |
-| [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `obj/+eplog/`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
+| [`helpers/`](https://github.com/dstolz/epsych2/tree/master/helpers) | Shared utilities: `vprintf` (a façade over `granary.printf`), `visenabled` (the gate alone, for guarding expensive log arguments), `EPsychInfo`, trial-sequence generators, figure helpers |
 | [`paradigms/`](https://github.com/dstolz/epsych2/tree/master/paradigms) | The reference paradigm-specific implementation (appetitive detection): custom GUI, trial selector, save function |
 | [`documentation/`](https://github.com/dstolz/epsych2/tree/master/documentation) | The exhaustive per-subsystem reference this wiki curates and links into |
 
@@ -93,7 +93,7 @@ flowchart LR
 
 ## Conventions in five lines
 
-- Use `vprintf(level, msg, ...)` instead of `fprintf`; never end a message with `\n` (each record is its own line, and a trailing newline is stripped). It logs to `.error_logs/` through the `obj/+eplog/` package.
+- Use `vprintf(level, msg, ...)` instead of `fprintf`; never end a message with `\n` (each record is its own line, and a trailing newline is stripped). It logs to `.error_logs/` through the `granary` package. Call `vprintf`, not `granary.printf` — the façade is what keeps a record attributed to your code.
 - PascalCase classes, camelCase functions/variables, trailing underscore on private class members (`compile_internal` predates this; new code follows it, e.g. `resolveCompiledParameters_`).
 - One class per `@ClassName/` folder; methods may live in separate files.
 - Don't guard property access with `isprop`/`isfield`; use `try/catch` sparingly and log with `vprintf(0,1,ME)`.

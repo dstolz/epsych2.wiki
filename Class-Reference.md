@@ -31,6 +31,14 @@ For the packages themselves and where to look when changing things, see
 > [stimgen_StimTypes.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_StimTypes.md)
 > for the stimulus classes.
 
+> 📦 **Logging is not listed here either.** The `granary` package — `Logger`,
+> the sinks, the verbosity gate — lives in its own repository,
+> [dstolz/granary](https://github.com/dstolz/granary), for the same reason:
+> its classes are released on their own schedule. EPsych reaches them through
+> `vprintf`, and the seam is described under *Reading the logs* in
+> [[Troubleshooting]]. The one class on this side of it,
+> `stimbridge.LogBridge`, is listed below.
+
 <!-- BEGIN CLASS INDEX -->
 ### Experiment framework — `epsych`
 
@@ -162,18 +170,6 @@ For the packages themselves and where to look when changing things, see
 | [[teensy.Transition\|teensy.Transition-Class-Reference]] | One guarded edge out of a state. |
 | [[teensy.TrialDesigner\|teensy.TrialDesigner-Class-Reference]] | Design, simulate and upload Teensy trial contingencies. |
 | [[teensy.Variable\|teensy.Variable-Class-Reference]] | Named, per-trial-settable quantity that becomes an hw.Parameter. |
-
-### Logging — `eplog`
-
-| Class | What it is |
-|---|---|
-| [[eplog.Level\|eplog.Level-Class-Reference]] | Named verbosity levels for the EPsych logger. |
-| [[eplog.Logger\|eplog.Logger-Class-Reference]] | Session-wide log dispatcher. |
-| [[eplog.sink.Console\|eplog.sink.Console-Class-Reference]] | Writes log records to the MATLAB command window. |
-| [[eplog.sink.FileSink\|eplog.sink.FileSink-Class-Reference]] | Shared lifecycle for sinks that write a daily file. |
-| [[eplog.sink.JsonLines\|eplog.sink.JsonLines-Class-Reference]] | Structured daily log, one JSON object per line. |
-| [[eplog.sink.Sink\|eplog.sink.Sink-Class-Reference]] | Destination for log records. |
-| [[eplog.sink.TextFile\|eplog.sink.TextFile-Class-Reference]] | Daily human-readable log file. |
 
 ### Peripherals and media — `peripherals, util`
 
