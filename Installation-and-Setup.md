@@ -9,8 +9,7 @@ This page walks you through installing EPsych v2 on a Windows MATLAB workstation
   - [TDT software (only if you use TDT hardware)](#tdt-software-only-if-you-use-tdt-hardware)
 - [Install EPsych](#install-epsych)
   - [1. Clone with submodules](#1-clone-with-submodules)
-  - [2. Clone granary, the logging package](#2-clone-granary-the-logging-package)
-  - [3. Set up the MATLAB path](#3-set-up-the-matlab-path)
+  - [2. Set up the MATLAB path](#2-set-up-the-matlab-path)
 - [First-run validation](#first-run-validation)
   - [Step 1: startup runs cleanly](#step-1-startup-runs-cleanly)
   - [Step 2: the session GUI opens](#step-2-the-session-gui-opens)
@@ -48,7 +47,7 @@ If you have no TDT hardware, you can skip this entirely — EPsych runs protocol
 
 ### 1. Clone with submodules
 
-EPsych's stimulus-generation package, [stimgen](https://github.com/dstolz/stimgen), lives in a separate repository attached as a git submodule at `obj/stimgen/`. **The clone must include it:**
+EPsych depends on two packages that live in repositories of their own, both attached here as git submodules: [stimgen](https://github.com/dstolz/stimgen), the stimulus-generation package, at `obj/stimgen/`, and [granary](https://github.com/dstolz/granary), the logging package, at `obj/granary/`. **The clone must include them:**
 
 ```bash
 git clone --recurse-submodules https://github.com/dstolz/epsych2.git
@@ -61,31 +60,21 @@ cd epsych2
 git submodule update --init --recursive
 ```
 
-Do not skip this step. Without stimgen, protocols containing stimulus parameters load with **silently degraded values** instead of failing outright. `epsych_startup` checks for the submodule and prints an actionable warning if it is missing — heed it.
+Do not skip this step. The two submodules fail in opposite ways when they are missing, and both matter:
 
-> ⚠️ **The submodule failure is silent, not loud.** A missing `obj/stimgen/` does not raise an error when a protocol loads — the stimulus values are simply wrong. If you copied the folder instead of cloning it, or cloned without `--recurse-submodules`, run `git submodule update --init --recursive` before you trust any stimulus parameter.
+> ⚠️ **The stimgen failure is silent, not loud.** A missing `obj/stimgen/` does not raise an error when a protocol loads — the stimulus values are simply wrong. `epsych_startup` prints a warning when it notices; heed it, and run `git submodule update --init --recursive` before you trust any stimulus parameter.
 
-Clone to a stable folder (for example `C:\src\epsych2`); moving the repository later means redoing the path setup.
+> 🔑 **The granary failure is loud, and that is the point.** `vprintf` is a thin facade over `granary.printf`, so nothing in EPsych can log without it, and `epsych_startup` stops rather than starting. Silence is dangerous when the numbers still look plausible, and pointless when nothing can write a log at all.
 
-### 2. Clone granary, the logging package
-
-EPsych's logging package, [granary](https://github.com/dstolz/granary), also lives in a separate repository — but unlike stimgen it is **not** a submodule, so the clone above does not bring it. Clone it beside your EPsych checkout:
-
-```bash
-git clone https://github.com/dstolz/granary.git
-```
-
-That gives you `C:\src\epsych2` and `C:\src\granary` side by side, which is where `epsych_startup` looks. To keep it somewhere else — a shared drive, one copy for several projects — say so once and EPsych remembers:
+To run against a copy of granary kept somewhere else — one shared by several checkouts, say — point at it once and EPsych remembers:
 
 ```matlab
 setpref('EPsych','GranaryPath','D:\shared\granary')   % the folder holding +granary
 ```
 
-`vprintf` is a thin facade over `granary.printf`, so nothing in EPsych can log without it.
+Clone to a stable folder (for example `C:\src\epsych2`); moving the repository later means redoing the path setup.
 
-> 🔑 **This one fails loudly, and that is the point.** A missing stimgen degrades silently and hands you wrong stimulus values; a missing granary stops `epsych_startup` with clone instructions. Silence is dangerous when the numbers still look plausible, and pointless when nothing can write a log at all.
-
-### 3. Set up the MATLAB path
+### 2. Set up the MATLAB path
 
 In MATLAB:
 
@@ -94,7 +83,7 @@ addpath('C:\path\to\epsych2')
 epsych_startup
 ```
 
-`epsych_startup` finds the repository root, rebuilds the EPsych path entries, adds visible subdirectories to the MATLAB path, locates granary, and verifies the stimgen submodule is present. Run it once each time you open MATLAB (or add it to your `startup.m`).
+`epsych_startup` finds the repository root, rebuilds the EPsych path entries, adds visible subdirectories to the MATLAB path, and verifies both submodules are present. Run it once each time you open MATLAB (or add it to your `startup.m`).
 
 > 🔑 **`epsych_startup` runs once per MATLAB session, and the repository must stay put.** The path entries are built from wherever the repo currently sits, so moving or renaming the folder after setup means redoing `addpath` — clone somewhere stable such as `C:\src\epsych2`.
 
@@ -146,10 +135,9 @@ The other tools install alongside the session window rather than separately: onc
 1. Install MATLAB and confirm it launches cleanly.
 2. Install the TDT software your workflow needs (if any).
 3. Clone EPsych with `--recurse-submodules`.
-4. Clone granary beside it.
-5. Run `epsych_startup`.
-6. Open `epsych.RunExpt`, then `epsych.ProtocolDesigner`.
-7. Only after the MATLAB-side flow is stable, connect and test hardware.
+4. Run `epsych_startup`.
+5. Open `epsych.RunExpt`, then `epsych.ProtocolDesigner`.
+6. Only after the MATLAB-side flow is stable, connect and test hardware.
 
 ## Common setup issues
 
@@ -159,7 +147,7 @@ The other tools install alongside the session window rather than separately: onc
 
 **Protocols load with wrong or empty stimulus values.** Almost always a missing stimgen submodule — run `git submodule update --init --recursive` and restart MATLAB.
 
-**`epsych_startup` stops, saying granary was not found.** The logging package is a separate repository and not a submodule. Clone it beside your checkout (`git clone https://github.com/dstolz/granary.git`), or point at an existing copy with `setpref('EPsych','GranaryPath',...)`.
+**`epsych_startup` stops, saying granary was not found.** The logging submodule was not fetched — the clone skipped `--recurse-submodules`, or the folder was copied. Run `git submodule update --init --recursive`, or point at an existing copy with `setpref('EPsych','GranaryPath',...)`.
 
 **A MEX component is missing.** Configure `mex -setup` and build only the specific missing component.
 

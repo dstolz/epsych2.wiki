@@ -127,13 +127,18 @@ The submenu exists so that future peripheral panels have somewhere to land
 without crowding the Utilities list. The syringe-pump panel (`gui.components.SyringePump`)
 is not here: it is a behavior-GUI component, added to a rig GUI with
 `add('gui.components.SyringePump', …)`, and documented in
-[[Behavior GUI Components|Behavior-GUI-Components]].
+[[Behavior GUI Components|Behavior-GUI-Components]]. The commutator has a
+component form too, `gui.components.NanoMotor`, for a rig that wants those
+controls inside its behavior GUI; unlike this window it opens no serial port
+until **Connect** is pressed, so a commutator that is off cannot stop the GUI
+from opening.
 
 ## Video tools
 
 Everything that touches the camera or its recordings is under **Video**:
 **Webcam Recorder Setup...** (`Ctrl+W`) picks the camera, frame rate, resolution,
-and crop; **Live Webcam View (No Recording)** opens a display-only VLC window with
+crop, and orientation, and the caption burned into recordings (the subject's name
+and the time, by default, when switched on); **Live Webcam View (No Recording)** opens a display-only VLC window with
 the same framing a recording would use, for aiming the camera or checking on a
 subject; and **Batch Video Converter...** converts recordings already on disk.
 

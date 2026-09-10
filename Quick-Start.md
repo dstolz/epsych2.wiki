@@ -43,7 +43,7 @@ addpath('C:\path\to\epsych2')
 epsych_startup
 ```
 
-Run this once per MATLAB session. If `epsych_startup` warns about a missing stimgen submodule, fix that before continuing (see [[Installation-and-Setup]]).
+Run this once per MATLAB session. If `epsych_startup` warns about a missing stimgen submodule, or stops because granary was not found, run `git submodule update --init --recursive` before continuing (see [[Installation-and-Setup]]).
 
 ## 2. Create a simple protocol
 

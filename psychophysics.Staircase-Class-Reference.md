@@ -224,7 +224,7 @@ S.popOut();                   % the same plot, larger, in a window of its own
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — the base class
 - [[psychophysics.BestPEST Class Reference|psychophysics.BestPEST-Class-Reference]] · [[psychophysics.MLP Class Reference|psychophysics.MLP-Class-Reference]] — model-based threshold seeking, when reversal averaging is not efficient enough
-- [[gui.StaircaseTraining Class Reference|gui.StaircaseTraining-Class-Reference]] — the operator panel for step sizes and limits. It edits the `hw.Parameter` a staircase moves, not this analysis object
+- [[gui.AdaptiveTraining Class Reference|gui.AdaptiveTraining-Class-Reference]] — the training window that steps an `hw.Parameter` after each outcome. It edits the parameter, not this analysis object
 - [[gui.PopOut Class Reference|gui.PopOut-Class-Reference]] · [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]]
 - [[Training-and-Online-Analysis]] · [[Psychophysics-Framework]] · [[Trial-Selectors]]
 - Repo doc: [psychophysics_Staircase.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Staircase.md)

@@ -33,7 +33,8 @@ For the packages themselves and where to look when changing things, see
 
 > 📦 **Logging is not listed here either.** The `granary` package — `Logger`,
 > the sinks, the verbosity gate — lives in its own repository,
-> [dstolz/granary](https://github.com/dstolz/granary), for the same reason:
+> [dstolz/granary](https://github.com/dstolz/granary), attached here as the
+> `obj/granary` submodule and left out for the same reason:
 > its classes are released on their own schedule. EPsych reaches them through
 > `vprintf`, and the seam is described under *Reading the logs* in
 > [[Troubleshooting]]. The one class on this side of it,
@@ -96,6 +97,7 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
+| [[gui.AdaptiveTraining\|gui.AdaptiveTraining-Class-Reference]] | Configure adaptive training step rules (immediate commit). |
 | [[gui.BasicGUI\|gui.BasicGUI-Class-Reference]] | Minimal protocol-driven GUI for development and prototyping. |
 | [[gui.BehaviorBuilder\|gui.BehaviorBuilder-Class-Reference]] | Design-time builder for gui.BehaviorGUI subclasses. |
 | [[gui.BehaviorGUI\|gui.BehaviorGUI-Class-Reference]] | Base class for a paradigm's own experiment GUI. |
@@ -106,6 +108,7 @@ For the packages themselves and where to look when changing things, see
 | [[gui.components.History\|gui.components.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
 | [[gui.components.MicrophonePlot\|gui.components.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
 | [[gui.components.ModeIndicator\|gui.components.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
+| [[gui.components.NanoMotor\|gui.components.NanoMotor-Class-Reference]] | Operator panel for the Arduino Nano DM320T stepper controller |
 | [[gui.components.NextTrial\|gui.components.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
 | [[gui.components.Notes\|gui.components.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
 | [[gui.components.OnlinePlot\|gui.components.OnlinePlot-Class-Reference]] | Real-time multi-trace plotting for behavioral hardware. |
@@ -135,7 +138,6 @@ For the packages themselves and where to look when changing things, see
 | [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |
 | [[gui.ReviewTransport\|gui.ReviewTransport-Class-Reference]] | Trial scrubber for an epsych.ReviewSession. |
 | [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |
-| [[gui.StaircaseTraining\|gui.StaircaseTraining-Class-Reference]] | Configure staircase training parameters (immediate commit). |
 | [[gui.SubjectManager\|gui.SubjectManager-Class-Reference]] | Browse subjects by project and put several of them into a session at once. |
 | [[gui.VideoConverterSetup\|gui.VideoConverterSetup-Class-Reference]] | Simple GUI for util.VideoConverter: pick a root folder and a filename |
 | [[gui.VlcRecorderSetup\|gui.VlcRecorderSetup-Class-Reference]] | Configure hw.VlcRecorder capture parameters (device, frame rate, |
@@ -176,7 +178,7 @@ For the packages themselves and where to look when changing things, see
 | Class | What it is |
 |---|---|
 | [[peripherals.NanoMotorControl\|peripherals.NanoMotorControl-Class-Reference]] | Serial interface for the Arduino Nano DM320T stepper controller sketch. |
-| [[peripherals.NanoMotorControlGUI\|peripherals.NanoMotorControlGUI-Class-Reference]] | NANAMOTORCONTROLGUI GUI front-end for NanoMotorControl. |
+| [[peripherals.NanoMotorControlGUI\|peripherals.NanoMotorControlGUI-Class-Reference]] | Operator window for the Arduino Nano DM320T stepper controller. |
 | [[peripherals.PumpCom\|peripherals.PumpCom-Class-Reference]] | Serial interface for a syringe pump used during reward delivery. |
 | [[util.ProgressEventData\|util.ProgressEventData-Class-Reference]] | Event data for util.VideoConverter's Progress event (and the |
 | [[util.VideoConverter\|util.VideoConverter-Class-Reference]] | Batch video format conversion using ffmpeg as tracked child processes. |

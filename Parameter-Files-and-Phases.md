@@ -77,7 +77,7 @@ A JSON phase file is also accepted: one object per parameter — name, value, bo
 
 ### Using the phase selector
 
-`gui.components.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot` and `*.json` files, each listed by filename.
+`gui.components.PhaseSelector` appears in task GUIs as a dropdown with **Load** and **Save** buttons. The configured phase directory is scanned for `*.eprot` and `*.json` files, each listed by filename followed by the version of the protocol it was captured from — `Phase_5_Psychometric_Testing (v103.260820)`. Saving a phase never mints a version of its own, so a folder reading `v103, v103, v101, v103` says at a glance which stage was last captured from an older protocol; a phase with no recorded version is listed without one.
 
 - **Dropdown** — pick a phase. Selecting alone changes nothing; it prints a comparison table to the MATLAB command window showing each parameter's current value next to the value the phase would apply, so you can sanity-check before committing.
 - **Load** — apply the phase. Values are written to the live parameters and synchronized into the trial table so trials already dispatched use them, and a recompile is requested for the next safe trial boundary so the phase's *trial structure* takes effect too.
@@ -105,7 +105,7 @@ Individual controls (`addPhaseSelectDropdown`, `addLoadPhaseButton`, `addSavePha
 
 - **Per-trial tweaks** during a session: edit a control, click **Update Parameters**.
 - **Stage changes** between (or during) sessions: **Load** a phase — a bulk version of the same commit, with a printed preview.
-- **Automated stepping** driven by the subject's performance: staircase training adjusts one parameter for you — see [[Training-and-Online-Analysis]].
+- **Automated stepping** driven by the subject's performance: adaptive training adjusts one parameter for you — see [[Training-and-Online-Analysis]].
 
 All three paths converge on the same `hw.Parameter` objects and trial table, so they compose safely; a control whose parameter is changed by a phase load highlights the external change rather than fighting it.
 
@@ -113,5 +113,5 @@ All three paths converge on the same `hw.Parameter` objects and trial table, so 
 
 - [[Running-a-Session]] — where parameter adjustment fits in a session
 - [[Building-a-Behavior-GUI]] — wiring these widgets into a custom GUI
-- [[Training-and-Online-Analysis]] — staircase training and performance displays
+- [[Training-and-Online-Analysis]] — adaptive training and performance displays
 - [[Protocol-Internals]] — how parameters and the trial table are compiled from a protocol

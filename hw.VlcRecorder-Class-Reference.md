@@ -6,7 +6,7 @@ This page is the class card. For setting a rig's camera up, read [[Video-and-Per
 
 ## Class diagram
 
-Everything below is in the `hw` package; the diagram drops the prefix.
+`Interface` and `VlcRecorder` are in the `hw` package; the diagram drops the prefixes. `$` marks a static member, `#` a protected one, `-` a private one.
 
 ```mermaid
 classDiagram
@@ -26,16 +26,9 @@ classDiagram
         +IsConnected
         +Type
         +mode
-        -vlcExePath_
-        -deviceName_
-        -recordingFile_
-        -mediaUri_
-        -displayBanner_
-        -frameRate_
-        -resolution_
-        -cropTop_
-        -minimalView_
-        -alwaysOnTop_
+        +CAPTION_POSITIONS
+        +CAPTION_COLORS
+        +TRANSFORMS
         -isRecording_
         -rcPort_
         -vlcProc_
@@ -49,28 +42,41 @@ classDiagram
         +selfTest(Invasive)
         +setupGUI(varargin)
         +getCreationSpec()$
+        +expandCaption(template, tokens)$
+        +sampleCaption(template)$
         +findVlcExe()$
         +listDevices()$
         #setup_interface()
         #close_interface()
         -launchVlc_()
         -buildVlcArgs_()
-        -cropFilterSpec_()
+        -videoFilterSpec_()
+        -captionOpts_()
+        -displayCaptionOpts_()
+        -displayBannerOpts_()
+        -marqOpts_(txt, position, color, fontSize)
+        -resolvedCaption_()
         -stopVlc_()
         -sendRcQuit_()
-        -isVlcRunning_()
-        -pickFreePort_()
     }
 
     class VlcRecorderSetup {
         +preview with crop ROI
     }
 
+    class RunExpt {
+        -getVlcRecorder_()
+        -videoCaptionText_(recordingFile)
+    }
+
     Interface <|-- VlcRecorder
     VlcRecorder ..> VlcRecorderSetup : setupGUI() opens
+    RunExpt --> VlcRecorder : one per session, sets CaptionText per run
 
-    note for VlcRecorder "The device is an OS process, not a bus. vlcProc_ is a System.Diagnostics.Process and rcPort_ a private localhost port; only the VLC instance this object launched is ever touched."
+    note for VlcRecorder "The device is an OS process, not a bus. vlcProc_ is a System.Diagnostics.Process and rcPort_ a private localhost port; only the VLC instance this object launched is ever touched. Each parameter is held in a private field of its own (deviceName_, transform_, captionTemplate_, ...), elided here."
 ```
+
+`VlcRecorderSetup` is `gui.VlcRecorderSetup` and `RunExpt` is `epsych.RunExpt`, which owns the recorder a session uses.
 
 ## The process model
 
@@ -83,7 +89,7 @@ Configuration is applied by *launching* VLC, not by talking to it. The command l
 - **No `RecordingFile`** → display-only mode.
 - **`RecordingFile` set** → the stream is transcoded to H.264 and duplicated to both the display window and the file (`--sout`).
 
-The sout chain cannot be changed on a running instance, which is why `StartRecord` and `StopRecord` briefly restart the VLC window.
+The sout chain cannot be changed on a running instance, which is why `StartRecord` and `StopRecord` briefly restart the VLC window — and why every parameter on this page takes effect at the next launch, never on a window already open.
 
 ## Parameters
 
@@ -95,14 +101,54 @@ Exposed on a single module, all `Access = 'Any'`:
 | `VlcExePath` | String | auto-detected | Path to `vlc.exe`, found by `findVlcExe` in the standard install locations |
 | `RecordingFile` | File | `''` | Output path. Empty = display only |
 | `MediaFile` | String | `'dshow://'` | The media URI passed to VLC |
-| `DisplayBanner` | String | `''` | Text overlaid on the window and used as its title |
+| `DisplayBanner` | String | `''` | Text overlaid on a display-only window (top centre, yellow) and used as its title |
+| `EnableCaption` | Boolean | `false` | Burn a caption into the **recording**. `PersistWithPhase` |
+| `CaptionTemplate` | String | `'{subject}  {datetime}'` | Caption text with `{tokens}`, filled in when recording starts |
+| `CaptionText` | String, not visible | `''` | The resolved caption actually burned in. Empty = expand `CaptionTemplate` here |
+| `CaptionPosition` | String | `'southwest'` | Cardinal corner — the field names of `CAPTION_POSITIONS` are its `Values` |
+| `CaptionSize` | Integer, px | `20` | Font size, clamped to 6–200 |
+| `CaptionColor` | String | `'yellow'` | One of the field names of `CAPTION_COLORS` |
+| `Transform` | String | `'none'` | Rotate or flip the frame; one of `TRANSFORMS`. Applies to the recording and the preview alike |
 | `FrameRate` | Float | `30` | Forced via `--dshow-fps`. `0` = camera default |
 | `Resolution` | Integer[2] | `[0 0]` | `[width height]` via `--dshow-size`. `[0 0]` = camera default |
 | `CropTop`/`CropBottom`/`CropLeft`/`CropRight` | Integer | `0` | Pixels cropped from each edge |
 | `MinimalView` | Boolean | `true` | Open VLC in minimal view (`--qt-minimal-view`): video and playback controls, no menu bar, playlist, or status bar. `PersistWithPhase` |
 | `AlwaysOnTop` | Boolean | `false` | Keep the VLC window above other windows (`--video-on-top`). `PersistWithPhase` |
 
-`MinimalView` and `AlwaysOnTop` shape the window VLC opens rather than the frame it captures, and take effect at the next launch — neither changes a window already open.
+An unknown `CaptionPosition`, `CaptionColor`, or `Transform` is refused with a log message and the previous value kept, rather than forwarded to VLC as a malformed option — a caption in the wrong corner is a far better outcome than a run with no video. `CaptionSize` clamps instead, being a number with a range.
+
+### Constants
+
+| Constant | Holds |
+|---|---|
+| `CAPTION_POSITIONS` | Struct mapping `center`, `west`, `east`, `north`, `northwest`, `northeast`, `south`, `southwest`, `southeast` to VLC's `--marq-position` bitfield (centre 0, left 1, right 2, top 4, bottom 8). Cardinal names because the operator picks a corner, not a number |
+| `CAPTION_COLORS` | Struct mapping `white`, `yellow`, `green`, `cyan`, `magenta`, `red`, `black` to VLC's packed RGB integer (`--marq-color`) |
+| `TRANSFORMS` | `{'none','90','180','270','hflip','vflip','transpose','antitranspose'}`, passed straight to VLC's `transform{type=...}`. One filter takes one type, so rotating *and* flipping is not offered — the eight values are every orientation VLC can produce |
+
+## Captions and orientation
+
+The caption and the display banner are both VLC marquees, built by one shared `marqOpts_` (text, corner, colour, size, `marq-timeout=0` so the overlay stays up for the life of the window). What differs is how each reaches the frame:
+
+| Overlay | Where it is drawn | Route |
+|---|---|---|
+| Caption, recording | Into the file | `sfilter=marq,soverlay` inside the `#transcode{...}` chain; `captionOpts_` supplies the `--marq-*` text and appearance |
+| Caption, preview | Display-only window | `--sub-source=marq` plus the same options (`displayCaptionOpts_`) — a preview has no transcode chain to hang an `sfilter` on |
+| `DisplayBanner` | Display-only window | `--sub-source=marq`, top centre, yellow, 24 px (`displayBannerOpts_`) |
+
+`--sub-source=marq` attaches the marquee to the display vout, which the `--sout` branch never passes through, so a recording made with it comes out clean. That is what keeps `DisplayBanner` out of recordings: it is only ever added on the display-only branch, so no code path can burn it in.
+
+A window has **one** marquee sub-source, so the banner and the caption cannot both be drawn on a preview. **`DisplayBanner` wins when set** — its job is to warn that a stream is *not* being recorded, and a caption must never displace it. The banner is empty in the setup dialog's "Preview in VLC", which is where a caption preview is wanted.
+
+What is burned in is `resolvedCaption_`: nothing when `EnableCaption` is false; else `CaptionText` when the session set one; else `CaptionTemplate` expanded against what the recorder knows on its own (the clock), so a recorder driven directly still captions its recordings. `epsych.RunExpt` fills `CaptionText` at every recording start, since only a session knows its subjects.
+
+`Transform` joins the crop in one chain built by `videoFilterSpec_` — **crop first, then rotate/flip**, so the crop values keep meaning what the operator sees in the un-rotated preview. The chain is returned unquoted, and each branch embeds it its own way:
+
+| Where | Form |
+|---|---|
+| Display (`--video-filter=`) | `a:b`, as-is |
+| Recording (`vfilter=` inside `--sout`) | `'a:b'`, single-quoted |
+
+Unquoted inside `--sout`, VLC's config-chain parser splits the value at the `:` and keeps only the first filter: with a crop and a rotation configured, the rotation simply never happens, with no error and no log line.
 
 ### Triggers
 
@@ -125,7 +171,9 @@ Almost every default here is a workaround for something that goes wrong quietly,
 - **Crop values are rounded up to an even number**, because x264 requires it.
 - **`Resolution = [0 0]` and `FrameRate = 0` both mean "camera default"** — a sentinel rather than a separate flag, so a protocol that never set them behaves as an unconfigured camera does.
 - **The two window options are stated on *every* launch, in the positive or `--no-` form** — never only when enabled. VLC persists them in the user's own `vlcrc`, so an operator who once pressed `Ctrl+H` (minimal view) or set always-on-top in their personal VLC would otherwise carry that setting silently into every session on the rig.
-- **Both are declared `PersistWithPhase`.** They are settings an operator sets and leaves rather than momentary buttons, and without the flag `hw.Parameter.isTransientControl` treats any Boolean the trial dispatcher never refreshes as a button press — so a saved phase would drop them.
+- **Both are declared `PersistWithPhase`, and so is `EnableCaption`.** They are settings an operator sets and leaves rather than momentary buttons, and without the flag `hw.Parameter.isTransientControl` treats any Boolean the trial dispatcher never refreshes as a button press — so a saved phase would drop them.
+- **An unsupplied or unknown caption token expands to nothing**, never to literal braces. A recording captioned `{subject}` is worse than one with a gap, and a rig running without a session has no subject to name.
+- **The caption is yellow by default, not red.** Red is offered, but a red overlay reads as "recording" on camera software, which is not what the caption marks.
 
 ## Methods
 
@@ -136,9 +184,11 @@ Almost every default here is a workaround for something that goes wrong quietly,
 | `set_parameter` / `get_parameter` | Write and read the private configuration fields |
 | `selectDevice()` | Prompt for a DirectShow device and return the selection |
 | `selfTest(Invasive)` | **VLC executable** — `fail` when `vlc.exe` cannot be found or the configured path is not a file. **Capture device** — `warn` when `DeviceName` is blank. **Device enumeration** (invasive only) — `fail` when no DirectShow device exists, or when the configured one is not among those found |
-| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, the four `Crop*` parameters, and the two VLC-window checkboxes |
-| `findVlcExe()` | Static. Locates `vlc.exe` in the standard install locations |
-| `listDevices()` | Static. Enumerates DirectShow video devices |
+| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, the four `Crop*` parameters, an Orientation dropdown for `Transform`, the caption section, and the two VLC-window checkboxes |
+| `expandCaption(template, tokens)` | Static. Fills `{subject}` `{subjects}` `{box}` `{file}` from the `tokens` struct (`Subject`, `Subjects`, `Box`, `File`) and `{date}` `{time}` `{datetime}` from `tokens.When`, else the clock. Anything else in braces is removed, and the result is whitespace-trimmed |
+| `sampleCaption(template)` | Static. `expandCaption` with visible stand-ins (`SUBJECT`, box `1`, file `preview`), so a caption can be judged in "Preview in VLC" with no session open — a preview that expanded to a bare date would misrepresent both its length and its position |
+| `findVlcExe()` | Static. Locates `vlc.exe` from the registry, the standard install folders, then `where vlc.exe` |
+| `listDevices()` | Static. Enumerates video capture devices through PowerShell `Get-PnpDevice -Class Camera` |
 
 ## Usage
 
@@ -159,6 +209,17 @@ Configure the crop interactively:
 I.setupGUI();               % gui.VlcRecorderSetup: preview + crop ROI
 ```
 
+Caption the recording and turn the frame upside down:
+
+```matlab
+I.set_parameter('EnableCaption',   true);
+I.set_parameter('CaptionTemplate', '{subject}  box {box}  {datetime}');
+I.set_parameter('CaptionText',     hw.VlcRecorder.expandCaption( ...
+    '{subject}  box {box}  {datetime}', struct('Subject',"SUBJ01",'Box',2)));
+I.set_parameter('Transform',       '180');
+I.trigger('Play');
+```
+
 Display-only, with an on-screen label:
 
 ```matlab
@@ -171,6 +232,8 @@ I.trigger('Play');
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.Interface Class Reference|hw.Interface-Class-Reference]] — the contract this implements
+- [[gui.VlcRecorderSetup Class Reference|gui.VlcRecorderSetup-Class-Reference]] — the setup dialog `setupGUI` opens
+- [[epsych.RunExpt Class Reference|epsych.RunExpt-Class-Reference]] — owns the session's recorder and resolves its caption
 - [[Video-and-Peripherals]] — setting a rig's camera and reward pump up
 - [[Data-and-Save-Functions]] — how a recording is named alongside the session `.mat`
 - [[RunExpt-SelfTest]] — where the `selfTest` results surface

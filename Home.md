@@ -16,7 +16,7 @@ epsych.RunExpt            % run the session
 
 *An experiment moves left to right: the protocol is designed once, the session is configured and run daily, and the saved data is decoded and analyzed.*
 
-> 🔑 **Clone with `--recurse-submodules`.** Stimulus generation lives in the separate [stimgen](https://github.com/dstolz/stimgen) repository. Without it, protocols containing stimulus parameters load with **silently degraded values** rather than failing — nothing errors, the numbers are just wrong. On an existing clone: `git submodule update --init --recursive`.
+> 🔑 **Clone with `--recurse-submodules`.** Stimulus generation ([stimgen](https://github.com/dstolz/stimgen)) and logging ([granary](https://github.com/dstolz/granary)) live in separate repositories attached as submodules. Without granary, `epsych_startup` stops. Without stimgen, protocols containing stimulus parameters load with **silently degraded values** rather than failing — nothing errors, the numbers are just wrong. On an existing clone: `git submodule update --init --recursive`.
 
 > 🔑 **You do not need hardware to learn any of this.** Every new protocol starts with an `hw.Software` backend, so protocols compile and sessions run on a laptop with nothing plugged in.
 
@@ -62,11 +62,11 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Quick Start\|Quick-Start]] | A first end-to-end session, no hardware required |
 | [[What Runs Where\|What-Runs-Where]] | The split that shapes every paradigm: hardware owns the deadlines, MATLAB owns everything else |
 | [[Designing Protocols\|Designing-Protocols]] | Build `.eprot` protocol files in the Protocol Designer |
-| [[Running a Session\|Running-a-Session]] | Subjects, session configs, trial preview, run/pause/stop, the Parameter Debugger |
+| [[Running a Session\|Running-a-Session]] | Subjects from the roster, trial preview, run/pause/stop, the Parameter Debugger |
 | [[Subjects and Projects\|Subjects-and-Projects]] | The shared roster: pick today's animals in two clicks, and see whose protocol changed |
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
-| [[Training and Online Analysis\|Training-and-Online-Analysis]] | Staircase training, history tables, performance plots |
+| [[Training and Online Analysis\|Training-and-Online-Analysis]] | Adaptive training, history tables, performance plots |
 | [[Behavior GUI\|Behavior-GUI]] | The window your operator watches: what it is, and the three ways to build one for your box |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |
@@ -138,6 +138,7 @@ A protocol (designed once) declares the hardware, parameters, and trial structur
 - **Language:** MATLAB R2024b (runs on R2014b+)
 - **License:** GNU GPL v3.0
 - **Stimulus engine:** [stimgen](https://github.com/dstolz/stimgen), a separate repository attached as a git submodule — clone with `--recurse-submodules`
+- **Logging:** [granary](https://github.com/dstolz/granary), a second submodule, at `obj/granary`
 - **In-repo reference docs:** [documentation/](https://github.com/dstolz/epsych2/tree/master/documentation) (this wiki is the curated guide; the repo docs are the exhaustive reference)
 - **Published work:** [[Publications]] — peer-reviewed papers whose experiments were run with EPsych, 2013–present
 - **Author:** Daniel Stolzberg, PhD — daniel.stolzberg@gmail.com

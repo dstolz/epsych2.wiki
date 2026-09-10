@@ -161,7 +161,7 @@ Two more, from the first consumer (`cl_AppetitiveStimDetect`'s stimulus delay):
 
 - **A step needs its own parameter.** The list ends live on `StimDelayList.Min`/`.Max`, but `hw.Parameter` clamps `Value` into `[Min Max]` and `gui.components.Parameter_Control` limits the edit field to the same range — so a 250 ms step in a 1000–4000 ms list silently becomes 1000.
 - **A repeat-on-abort is a held index, not a stashed value.** Holding the index is what keeps the sequence and the trial record consistent.
-- **Anything else driving the same parameter has to make the sequence stand down.** `gui.StaircaseTraining` in training mode is the case that exists; suspending `isRandom` does not stop a selector.
+- **Anything else driving the same parameter has to make the sequence stand down.** `gui.AdaptiveTraining` in training mode is the case that exists; suspending `isRandom` does not stop a selector.
 
 ## Usage
 

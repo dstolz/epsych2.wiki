@@ -15,7 +15,7 @@ This document is a high-level map of the EPsych repository for developers who ne
   - [`obj/+stimbridge/`](#objstimbridge)
   - [`obj/+psychophysics/`](#objpsychophysics)
   - [`obj/+peripherals/`](#objperipherals)
-  - [granary (external repository)](#granary-external-repository)
+  - [`obj/granary/` (git submodule)](#objgranary-git-submodule)
   - [`runtime/`](#runtime)
   - [`TDTfun/`](#tdtfun)
   - [`helpers/`](#helpers)
@@ -99,7 +99,7 @@ Detailed references: [hw/](https://github.com/dstolz/epsych2/tree/master/documen
 
 Reusable GUI components live here. These are generally instantiated by `RunExpt`, task GUIs, or experiment-specific workflows.
 
-Key components: `gui.components.OnlinePlot`, `gui.components.Performance`, `gui.components.PsychPlot`, `gui.components.SlidingWindowPerformancePlot`, `gui.components.History`, `gui.StaircaseTraining`, `gui.components.PhaseSelector` (JSON parameter phase switching), `gui.components.ModeIndicator`, `gui.components.StatusBar`, `gui.components.Triggers`, `gui.components.ElapsedTrialTimer`, `gui.components.FilenameValidator`, `gui.BasicGUI`, parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`, and the standalone `gui.ParameterDebugger` window (every protocol parameter, read and written on demand).
+Key components: `gui.components.OnlinePlot`, `gui.components.Performance`, `gui.components.PsychPlot`, `gui.components.SlidingWindowPerformancePlot`, `gui.components.History`, `gui.AdaptiveTraining`, `gui.components.PhaseSelector` (JSON parameter phase switching), `gui.components.ModeIndicator`, `gui.components.StatusBar`, `gui.components.Triggers`, `gui.components.ElapsedTrialTimer`, `gui.components.FilenameValidator`, `gui.BasicGUI`, parameter widgets `Parameter_Control`, `Parameter_Monitor`, `Parameter_Update`, and the standalone `gui.ParameterDebugger` window (every protocol parameter, read and written on demand).
 
 Detailed references: [gui/](https://github.com/dstolz/epsych2/tree/master/documentation/gui/)
 
@@ -175,9 +175,9 @@ Peripheral hardware interfaces that do not fit the core `hw` hierarchy: `periphe
 
 Detailed references: [peripherals/](https://github.com/dstolz/epsych2/tree/master/documentation/peripherals/)
 
-### granary (external repository)
+### `obj/granary/` (git submodule)
 
-The logger behind `vprintf`. `granary.isEnabled` gates on two globals — `GVerbosity` for the command window, `GLogVerbosity` (default `Inf`, everything) for the error log — and each sink applies the one for its own destination, so quieting the console never quiets the log. `granary.Logger` builds one record per message and dispatches it to its sinks (`granary.sink.Console`, `granary.sink.TextFile`, and the opt-in `granary.sink.JsonLines`). It owns the daily `.error_logs` file: rotation, flushing, handle recovery, and failure latching. Nothing in the package throws, because EPsych logs from inside `catch` blocks.
+The logger behind `vprintf`, kept in its own repository ([dstolz/granary](https://github.com/dstolz/granary)) and pinned here. `granary.isEnabled` gates on two globals — `GVerbosity` for the command window, `GLogVerbosity` (default `Inf`, everything) for the error log — and each sink applies the one for its own destination, so quieting the console never quiets the log. `granary.Logger` builds one record per message and dispatches it to its sinks (`granary.sink.Console`, `granary.sink.TextFile`, and the opt-in `granary.sink.JsonLines`). It owns the daily `.error_logs` file: rotation, flushing, handle recovery, and failure latching. Nothing in the package throws, because EPsych logs from inside `catch` blocks.
 
 Almost all code should call `vprintf` rather than this package directly. Detailed reference: [granary/granary_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md)
 
@@ -315,22 +315,22 @@ See [psychophysics/psychophysics_Psych.md](https://github.com/dstolz/epsych2/blo
 
 Look first at:
 
-- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@RunExpt/RunExpt.m) (especially `ExptDispatch.m`)
-- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@Runtime/Runtime.m)
+- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40RunExpt/RunExpt.m) (especially `ExptDispatch.m`)
+- [obj/+epsych/@Runtime/Runtime.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Runtime/Runtime.m)
 - [runtime/timerfcns/](https://github.com/dstolz/epsych2/tree/master/runtime/timerfcns/)
 
 ### If you are changing protocol loading or compilation
 
 Look first at:
 
-- [obj/+epsych/@Protocol/Protocol.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@Protocol/Protocol.m) (`compile_internal.m`, `validate_internal.m`, `toStruct.m`/`fromStruct.m`)
-- [obj/+epsych/@ProtocolDesigner/ProtocolDesigner.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@ProtocolDesigner/ProtocolDesigner.m)
+- [obj/+epsych/@Protocol/Protocol.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40Protocol/Protocol.m) (`compile_internal.m`, `validate_internal.m`, `toStruct.m`/`fromStruct.m`)
+- [obj/+epsych/@ProtocolDesigner/ProtocolDesigner.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40ProtocolDesigner/ProtocolDesigner.m)
 
 ### If you are changing hardware integration
 
 Look first at:
 
-- [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/@Interface/Interface.m)
+- [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Interface/Interface.m)
 - The concrete interface for your backend (`TDT_RPcox`, `TDT_Synapse`, `Intan_RHX`, `VlcRecorder`)
 - [TDTfun/](https://github.com/dstolz/epsych2/tree/master/TDTfun/)
 - Tutorial: [hw/hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md)
@@ -343,8 +343,8 @@ Stimulus generation lives in the `stimgen` submodule, so changes there are
 committed to <https://github.com/dstolz/stimgen> and picked up here by updating
 the submodule pointer:
 
-- [obj/stimgen/+stimgen/@StimType/StimType.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/@StimType/StimType.m)
-- [obj/stimgen/+stimgen/@StimPlayer/StimPlayer.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/@StimPlayer/StimPlayer.m)
+- [obj/stimgen/+stimgen/@StimType/StimType.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/%40StimType/StimType.m)
+- [obj/stimgen/+stimgen/@StimPlayer/StimPlayer.m](https://github.com/dstolz/stimgen/blob/main/%2Bstimgen/%40StimPlayer/StimPlayer.m)
 - [obj/stimgen/+stimgen/+calibration/](https://github.com/dstolz/stimgen/tree/main/%2Bstimgen/%2Bcalibration/)
 - EPsych-side integration: [obj/+stimbridge/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bstimbridge/)
 
@@ -353,14 +353,14 @@ the submodule pointer:
 Look first at:
 
 - [obj/+psychophysics/Psych.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/Psych.m)
-- [obj/+gui/+components/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/@OnlinePlot/OnlinePlot.m)
-- [obj/+gui/+components/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/@Performance/Performance.m)
+- [obj/+gui/+components/@OnlinePlot/OnlinePlot.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40OnlinePlot/OnlinePlot.m)
+- [obj/+gui/+components/@Performance/Performance.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/%40Performance/Performance.m)
 
 ### If you are changing session GUI behavior
 
 Look first at:
 
-- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/@RunExpt/RunExpt.m) (`buildUI.m`, `UpdateGUIstate.m`)
+- [obj/+epsych/@RunExpt/RunExpt.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bepsych/%40RunExpt/RunExpt.m) (`buildUI.m`, `UpdateGUIstate.m`)
 - [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/)
 
 ### If you are adding a new paradigm

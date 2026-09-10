@@ -130,6 +130,7 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 
 | Component | One-liner |
 |---|---|
+| `@AdaptiveTraining` | The step rule driving one parameter during progressive training, in a choice of value spaces, with the history plotted ([[Training-and-Online-Analysis]]) |
 | `@BasicGUI` | Auto-built protocol-driven prototyping GUI (tabs per interface, controls per parameter) |
 | `@BehaviorBuilder` | Design-time builder that generates a `gui.BehaviorGUI` subclass from a protocol and a drag-and-drop canvas ([[Behavior GUI Builder|Behavior-GUI-Builder]]) |
 | `@BehaviorGUI` | Abstract base for custom behavior GUIs (this page) |
@@ -141,6 +142,7 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
 | `@KeyBindings` | The figure's one keyboard-command processor; owns both key slots and hands out chords, publishing modifier state to the components that need it ([gui_KeyBindings.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_KeyBindings.md)) |
 | `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
+| `@NanoMotor` | Commutator panel over `peripherals.NanoMotorControl`; opens no serial port until Connect ([gui_NanoMotor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NanoMotor.md)) |
 | `@NextTrial` | Upcoming-trial table driven by `NewTrial` ([gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)) |
 | `@Notes` | Operator note pad over `epsych.SessionNotes`; stores nothing itself, so any number of views stay in step ([gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md)) |
 | `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank, on its own timer; reads are batched one `get_parameter` per interface per tick, and traces, order and styling persist per `PreferenceTag`. TDT-oriented by convention rather than by API — it resolves everything through `Runtime.find_parameter`, but the names it looks for are the ones the standard RPvds macros publish ([gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_OnlinePlot.md)) |
@@ -156,11 +158,10 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `@ReviewTransport` | The trial scrubber for an `epsych.ReviewSession`, in a window of its own ([[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]) |
 | `@ScreenCapture` | Camera button copying the whole window — components included — to the clipboard via `exportapp` ([gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ScreenCapture.md)) |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |
-| `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock) |
+| `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock); the elapsed ones hold when the session stops |
 | `@SessionGate` | The **Begin Experiment** button; its other half is `waitForSessionGate()` in the subclass constructor ([gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md)) |
 | `@SessionPerformance` | Session summary — rates, counts, d′ — computed by `psychophysics.SessionMetrics` over a selectable trial window ([gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)) |
 | `@SlidingWindowPerformancePlot` | Windowed performance-over-time plot |
-| `@StaircaseTraining` | Staircase training control panel ([[Training-and-Online-Analysis]]) |
 | `@StatusBar` | Footer status label; color chosen by matching the text against `ErrorPatterns` |
 | `@SubjectManager` | The Subjects & Projects window over `epsych.SubjectRoster`, and the operator's only path to putting subjects in a session ([[Subjects-and-Projects]]) |
 | `@SyringePump` | Operator panel for an `hw.NE1000` reward pump ([gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md)) |
@@ -171,6 +172,6 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `compareProtocolVersions.m` | Modal window over `epsych.Protocol.compareVersions` — what differs between two protocol versions ([[Protocol-Internals]]) |
 | `selectSerialPort.m` | Modal port picker offered when a serial backend will not connect ([[Video-and-Peripherals]]) |
 | `toolbarIcon.m` | The 16×16 `uitoolbar` glyphs, drawn as pixel art so the toolbox ships no image files |
-| `eval_staircase_training_mode.m`, `eval_dependent_parameter_randomization.m` | Runtime evaluation helpers used by training modes |
+| `eval_adaptive_training_mode.m`, `eval_dependent_parameter_randomization.m` | Runtime evaluation helpers used by training modes |
 
 Plot-style components consume analyzers from the [[Psychophysics-Framework]]; the widgets bind to `hw.Parameter` objects from the [[Hardware-Abstraction-Layer]]. Headless validation pattern: `matlab -batch "run('tmp/smoke_test_behaviorgui.m')"`.

@@ -47,6 +47,7 @@ classDiagram
         -promptConnectFailure_()
         -assignFromRoster_()
         -StartVideoRecording_()
+        -videoCaptionText_(recordingFile)
         -GetDefaultFuncs()
     }
 
@@ -150,6 +151,8 @@ That last row is the one worth stating: a study's recording paths travel with th
 | Method | Role |
 |---|---|
 | `OpenVlcRecorderSetup`, `ToggleVideoLiveView`, `StartVideoRecording_` / `StopVideoRecording_` | The webcam |
+| `getVlcRecorder_` | Lazily creates the one [[hw.VlcRecorder|hw.VlcRecorder-Class-Reference]] the session shares, seeded from the `ep_RunExpt_Video` preferences — device, crop, window options, `Transform`, and the caption settings — so the setup dialog's Apply always reaches the recorder used at run time. `CaptionText` is deliberately **not** seeded |
+| `videoCaptionText_(recordingFile)` | Resolves the recorder's caption template against this session, for `StartVideoRecording_` to set as `CaptionText` at every recording start. `""` when captions are off or the template is empty; never throws — a failure logs and records without a caption |
 | `configureIntanRecorder_` | The Intan backend 🚧 |
 | `OpenSelfTest`, `OpenParameterDebugger`, `OpenSessionForReview`, `LaunchCommutatorGUI`, `LaunchUtility` | The windows on the menus |
 | `AssignRuntimeToCommandWindow` | Put `RUNTIME` in the base workspace, for poking at a live session |
@@ -160,6 +163,8 @@ That last row is the one worth stating: a study's recording paths travel with th
 - **Constructing `RunExpt` reuses the session window** rather than opening a second one. One session per MATLAB is the model the timer and the hardware assume.
 - **A failed hardware connect is not automatically fatal.** `connectInterfaces_` asks `hw.Interface`'s three recovery hooks what it may offer the operator — a port picker, a retry, or continuing without the backend. Accepting sets `RunOffline`, which lasts exactly one run.
 - **Video recording starts last, after the behavior GUI is on screen**, because launching VLC stalls MATLAB for about a second and takes the foreground. The first moment of a run is therefore not filmed.
+- **A recording's caption names the subject its file is named after.** The recording is named after subject 1's reserved data file, and `videoCaptionText_` fills `{subject}` and `{box}` from that same first subject, so a caption can never disagree with the filename it accompanies; `{subjects}` lists every subject, for a rig running several boxes past one camera. The date and time tokens come from `RUNTIME.StartTime` — the session start, not the moment the camera started — so segments from a camera stopped and restarted mid-session agree on when the session began.
+- **The resolved caption is never remembered.** `getVlcRecorder_` seeds every other caption setting from the preferences but not `CaptionText`: a remembered one would caption a recording with the previous session's subject.
 - **The status bar remembers the last state it announced** (`LastStatusState_`), so a routine `UpdateGUIstate` refresh does not overwrite the more specific message an action just posted.
 - **`GetDefaultFuncs` returns literals, not preferences.** There is no rig-pref floor under the timer and saving callbacks any more — only `AddSubjectFcn` still reads one. An empty membership field means the **built-in** default.
 - **What stayed on Customize describes the machine** — log path and viewer, roster file, add-subject function, the rig's default data path. What describes the study moved to the roster's Session Defaults.
@@ -174,7 +179,7 @@ R = epsych.RunExpt('MyProject');  % and assemble from a roster project
 From a running session, to poke at state from the command window:
 
 ```matlab
-% Utilities > Assign RUNTIME to Command Window, or:
+% Help > Diagnostics > Assign RUNTIME to Command Window, or:
 R.AssignRuntimeToCommandWindow();
 RUNTIME.TRIALS(1).DATA(end)
 ```

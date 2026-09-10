@@ -103,6 +103,7 @@ There is **no formal automated test suite**. Validation is layered:
 - Commit messages reference the area changed (see [CommitHistoryOverview.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/CommitHistoryOverview.md) for the house style in action).
 - Use **feature branches** for significant changes; no force pushes to `main`/`master` without discussion.
 - **stimgen submodule**: `obj/stimgen` is a separate repository ([dstolz/stimgen](https://github.com/dstolz/stimgen)) pinned to an exact commit. Changes under `obj/stimgen/` are committed **in the stimgen repo**; bumping the submodule pointer in epsych2 is a separate, deliberate commit. Never add `epsych.*` or `hw.*` references inside stimgen — route hardware access through the `obj/+stimbridge/` seam ([[Stimgen-Integration]]). `epsych.SelfTest` check A3 verifies the pinned commit still satisfies the stimbridge contract.
+- **granary submodule**: `obj/granary` is the logging package's own repository ([dstolz/granary](https://github.com/dstolz/granary)), attached the same way and under the same rule — commit changes there, and bump the pointer here as a separate commit. The three EPsych-specific settings (`LogRoot`, `FacadeFiles`, and `PrefGroup = 'eplog'`) are applied in `epsych_startup`, never in the package.
 - Clone with `--recurse-submodules`, or run `git submodule update --init --recursive` on an existing checkout ([[Installation-and-Setup]]).
 
 ## Extension recipes

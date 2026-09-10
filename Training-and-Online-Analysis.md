@@ -1,13 +1,13 @@
 # <img src="images/icons/analysis.svg" width="26" height="26" alt=""> Training and Online Analysis
 
-This page tours the tools an experimenter uses to train subjects and watch performance during a session: staircase (progressive) training, the trial history table, and the live performance and scatter displays. It is user-level; the analysis classes underneath are covered in [[Psychophysics-Framework]].
+This page tours the tools an experimenter uses to train subjects and watch performance during a session: adaptive (progressive) training, the trial history table, and the live performance and scatter displays. It is user-level; the analysis classes underneath are covered in [[Psychophysics-Framework]].
 
 ## Table of contents
 
 - [How these tools stay live](#how-these-tools-stay-live)
-- [Staircase training: gui.StaircaseTraining](#staircase-training-guistaircasetraining)
+- [Adaptive training: gui.AdaptiveTraining](#adaptive-training-guiadaptivetraining)
 - [The training-mode toggle](#the-training-mode-toggle)
-- [Trial history: gui.components.History](#trial-history-guihistory)
+- [Trial history: gui.components.History](#trial-history-guicomponentshistory)
 - [Performance and psychometric displays](#performance-and-psychometric-displays)
 - [The psychophysics object behind the displays](#the-psychophysics-object-behind-the-displays)
 - [A typical training progression](#a-typical-training-progression)
@@ -19,41 +19,52 @@ All of these components subscribe to session events rather than polling. When a 
 
 > 🔑 **Nothing here polls.** Every display is driven by the `NewData` event: the analysis object recomputes, re-broadcasts through its own `Helper`, and the components listening to it redraw. Wire them once in the behavior GUI's `build` method and they stay live for the rest of the session with no further code.
 
-## Staircase training: gui.StaircaseTraining
+## Adaptive training: gui.AdaptiveTraining
 
-`gui.StaircaseTraining` configures progressive-training step rules around a single `hw.Parameter`: if the subject is doing well, make the task harder; if it is struggling, make it easier.
+`gui.AdaptiveTraining` holds the step rule that drives a single `hw.Parameter` during progressive training — if the subject is doing well, make the task harder; if it is struggling, make it easier — and plots where that rule has taken it. (It was called `gui.StaircaseTraining` until the value spaces below were added; a fixed-size step is only one of the rules it can apply now.)
 
-![The staircase training window](images/StaircaseTraining.png)
+![The adaptive training window](images/AdaptiveTraining.png)
 
-*Step rules for one parameter, with the value history below. The header shows the parameter and its current value; the **≥** and **≤** columns are the editable limits each row's **Value** is validated against.*
+*A tone-level ladder after twenty trials: 2 dB quieter on a hit, 5 dB louder on a miss, bounded to 10–70 dB SPL. The preview line names the two values the next step would land on; the stair trace marks each step up (orange) and down (blue), with the current value circled. Advanced is collapsed, as it opens by default.*
 
-The window shows a 4×4 table above a value-history plot. The rows are **Step Up**, **Step Down**, **Minimum**, and **Maximum**; the columns are the parameter label, an editable lower limit (**≥**), an editable upper limit (**≤**), and the current **Value**. Edits apply immediately but are validated first — an edit that would violate the constraints (min > max, non-positive step size, value outside its limits) is rejected, the row reverts, and an error message appears in the status label.
+Top to bottom, the window shows the parameter and its current value (with which outcome steps which way), the four step fields — **Step up**, **Step down**, **Minimum**, **Maximum**, each with the parameter's unit — the **Next** preview, and the value history as a stair trace. Edits apply immediately but are validated first: an edit that would violate a constraint (minimum above maximum, a non-positive step, a value outside its edit limits) is rejected, the field reverts, and the status line says why.
 
-Step semantics:
+Editing a field never changes the parameter itself; the value moves only when a step is applied — which, in a session, happens automatically through the training-mode toggle below. After each step the value is clamped to `[Minimum, Maximum]`.
 
-- `StepUp` and `StepDown` are positive magnitudes.
-- An "up" step increases `Parameter.Value` by `StepUp`; a "down" step decreases it by `StepDown`.
-- After stepping, the value is clamped to `[MinValue, MaxValue]`.
+The preview line is what makes the rule legible before it acts: `Next ▲ 43 dB SPL (+5) ▼ 36 dB SPL (−2)` says exactly what a miss and a hit will do from where the track is now. The plot's y axis is scaled to the trace, not to the bounds, so a ladder working in a narrow range fills the axes; the minimum and maximum appear as dashed lines only when the track gets near them.
 
-Editing the table never changes the parameter itself; the value only moves when a step is applied — which, in a session, happens automatically via the training-mode toggle below. Each step is appended to the value-history plot under the table, so you can see the trajectory of the session at a glance.
+### Advanced: value spaces and edit limits
 
-Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/StaircaseTraining.md).
+**▸ Advanced** opens a section with two things an operator sets rarely: the **value space** the steps are taken in, and the **≥ / ≤ edit limits** that bound what may be typed into the four fields. The open/closed state is remembered per rig; the rule settings themselves are not remembered between sessions, since a remembered training regime would change how a subject is trained without anyone choosing it that session.
+
+| Value space | A step is | Use it when |
+|---|---|---|
+| Linear (default) | `v ± Step` | The parameter is already perceptually linear |
+| Logarithmic | a fixed *proportion* of the value | Equal ratios matter — a delay, a frequency, an interval |
+| Power | a step on a compressive or expansive scale | A Stevens-law perceptual scale |
+| Piecewise | linear, with magnitudes from a breakpoint table | Coarse steps far from threshold, fine steps near it |
+
+`Step up` and `Step down` keep one meaning in every space: **this many parameter units at the reference value** (shown and editable in the Advanced row). Each space is calibrated to take a linear step of the same size there, so switching space does not rescale a ladder that already works — it only changes how the ladder spreads out away from the reference. A logarithmic step from a value at or below zero is refused rather than fudged; keep `Minimum` above zero when using it.
+
+References: [AdaptiveTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/AdaptiveTraining.md), and the class card [[gui.AdaptiveTraining|gui.AdaptiveTraining-Class-Reference]].
 
 ## The training-mode toggle
 
-Task GUIs typically expose staircase training as a state (toggle) button per trainable parameter, backed by `gui.eval_staircase_training_mode`. Switching the toggle **on**:
+Task GUIs expose adaptive training as a toggle per trainable parameter, backed by `gui.eval_adaptive_training_mode`. Prefer a checkbox bound to a Boolean `hw.Parameter` over a bare state button: the checkbox's state is recorded, so a saved phase can switch training on or off (`cl_AppetitiveDetection_BehaviorGUI` does this with `StimDelayTrainingEnabled`). Switching the toggle **on**:
 
-1. Suspends the parameter's randomization (`isRandom` is saved and forced off — the staircase, not the trial schedule, now drives the value).
-2. Opens (or focuses) a `gui.StaircaseTraining` window for that parameter.
+1. Suspends the parameter's randomization (`isRandom` is saved and forced off — the training rule, not the trial schedule, now drives the value).
+2. Opens (or focuses) a `gui.AdaptiveTraining` window for that parameter.
 3. Registers a `NewData` listener that applies one step after each trial, based on the decoded outcome.
 
-The outcome-to-step mapping is configurable: a `StepUpResponse` and a `StepDownResponse`, each one of `"Hit"`, `"Miss"`, `"CorrectReject"`, `"FalseAlarm"`, or `"Abort"`. For example, step down (harder) on Hit, step up (easier) on Miss. For hardware-backed parameters, each applied step is also written into the pending trial table so the trial record matches what was actually presented.
+The outcome-to-step mapping is configurable: a `StepUpResponse` and a `StepDownResponse`, each one of `"Hit"`, `"Miss"`, `"CorrectReject"`, `"FalseAlarm"`, or `"Abort"`. For example, step down (harder) on Hit, step up (easier) on Miss. For hardware-backed parameters, each applied step is also written into the pending trial table so the trial record matches what was actually presented; a step the rule declines is not written.
 
 Switching the toggle **off** restores the saved randomization state, closes the training window, and removes the listener.
 
-> ⚠️ **Training mode suspends the parameter's randomization.** While the toggle is on, the staircase drives the value, not the trial schedule — `isRandom` is saved and forced off, and restored when you switch the toggle back off. Editing the step table alone never moves the parameter; only an applied step does.
+> ⚠️ **Training mode suspends the parameter's randomization.** While the toggle is on, the training rule drives the value, not the trial schedule — `isRandom` is saved and forced off, and restored when you switch the toggle back off. Editing a step field alone never moves the parameter; only an applied step does.
 
-Reference: [eval_staircase_training_mode.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/eval_staircase_training_mode.md). Threshold-seeking alternatives to fixed steps (`psychophysics.BestPEST`, `psychophysics.MLP`) are covered in [[Psychophysics-Framework]].
+Phases saved before the rename still work — no phase file needs re-saving. Loading a phase *while training is on* is still worth avoiding, though: a phase load restores `isRandom` itself, so it can un-suspend randomization on its own.
+
+Reference: [eval_adaptive_training_mode.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/eval_adaptive_training_mode.md). Threshold-seeking alternatives to fixed steps (`psychophysics.BestPEST`, `psychophysics.MLP`) are covered in [[Psychophysics-Framework]].
 
 ## Trial history: gui.components.History
 
@@ -86,7 +97,7 @@ These live in `obj/+gui/` and attach to a psychophysics object the same way:
 - **`gui.components.PsychPlot`** — an online psychometric summary plot; `PlotType` selects `'DPrime'`, `'APrime'`, `'Hit_Rate'`, `'FA_Rate'`, or `'Bias'` against the tracked parameter, with optional log X axis. `'APrime'` is the nonparametric sensitivity index, drawn against a chance line at 0.5 rather than 0.
 - **`gui.components.OnlinePlot`** — real-time multi-trace plotting of hardware activity for one box: each watched parameter (or each bit of an RPvds bitmask bank) becomes a scrolling trace, with pause, time-window, and trial-locked plotting controls. This is the "what is the hardware doing right now" view rather than a trial-outcome view. Which traces, in what order, and how they look are settable both from code (`setWatched`, `setTraceOrder`, `setTraceColor`) and from its right-click menu, and the arrangement is remembered per `PreferenceTag`. Add it with `obj.add('gui.components.OnlinePlot', panel, Source={...})`; reads are batched one call per interface per tick, so a dense display costs a fraction of what polling each parameter would.
 - **`psychophysics.NAFC`** — not a `gui.` component but a display all the same: an N-alternative forced choice analysis that draws its own plot into an axes you give it, and redraws on every trial. Three pictures from the same trials, switched from the plot's right-click menu — the per-alternative **choice functions** against the tracked parameter, **proportion correct** against a 1/N chance line, or the **confusion matrix**. This is what a discrimination task watches instead of hit and false-alarm rates; the [[Two-AFC Task|Two-AFC-Task]] tutorial shows one live.
-- **`gui.components.ParameterScatter`** — a generic scatter plot comparing any two per-trial parameters, with an optional third mapped to marker color. X/Y/color dropdowns can be changed at any time; `Trial Number` (chronological) is always offered; categorical (text) parameters get labeled integer positions and discrete colors. Right-click the axes for marker style, size, opacity, colormap, log axes, and grid — all selections persist across sessions per GUI.
+- **`gui.components.ParameterScatter`** — a generic scatter plot comparing any two per-trial parameters, with an optional third mapped to marker color. X/Y/color dropdowns can be changed at any time; `Trial Number` (chronological) is always offered; categorical (text) parameters get labeled integer positions and discrete colors. Right-click the axes for marker style, size, opacity, colormap, log axes, and grid — all selections persist across sessions per GUI. **Trend Line** on the same menu overlays a quick fit — linear, quadratic, or cubic; a moving average over the last 5–100 trials; or the mean or median per x value, which is the one to use when x is a stimulus level with several trials at each step — and **Show Trend Statistics** reports it in the axes title (slope, intercept, R² and n for a line). A categorical axis holds codes rather than quantities, so no trend is drawn against a categorical y, and over a categorical x only the per-value mean and median are offered.
 
 ```matlab
 % In a behavior GUI's build method:
@@ -98,7 +109,7 @@ obj.register(gui.components.ParameterScatter(obj.RUNTIME, panelScatter, ...
 
 ![gui.components.ParameterScatter](images/ParameterScatter.png)
 
-*Tone level against trial index for the same session, colored by the synthetic `Response` parameter — the response code decoded to its outcome name, which is usually more readable than the raw `RespCode`. The three dropdowns can be changed at any time; the plot is a general "what happened across the session" view, not a fixed chart.*
+*Tone level against trial index for the same session, colored by the synthetic `Response` parameter — the response code decoded to its outcome name, which is usually more readable than the raw `RespCode` — with a 20-trial moving-average trend line, reported in the axes title. The average runs over every trial, catch trials at 0 dB included. The three dropdowns can be changed at any time; the plot is a general "what happened across the session" view, not a fixed chart.*
 
 `gui.components.ParameterScatter` also works offline: pass a saved `DATA` struct array instead of a runtime or psych object to explore a finished session. References: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md), and the class files under [obj/+gui/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui).
 
@@ -118,7 +129,7 @@ In a `gui.BehaviorGUI` subclass you create this object once in the `createPsych`
 ## A typical training progression
 
 1. **Shaping**: load the shaping phase (see [[Parameter-Files-and-Phases]]), watch `gui.components.OnlinePlot` and the monitor lamps to confirm the subject is interacting with the hardware.
-2. **Progressive training**: enable the staircase toggle on the difficulty parameter; watch the value-history plot walk toward threshold and the `gui.components.History` table for outcome streaks.
+2. **Progressive training**: enable the training toggle on the difficulty parameter; watch the value-history plot walk toward threshold and the `gui.components.History` table for outcome streaks.
 3. **Psychometric testing**: disable training mode (randomization resumes), load the testing phase, and watch `gui.components.Performance` / `gui.components.PsychPlot` build the psychometric picture across levels.
 
 ## See also

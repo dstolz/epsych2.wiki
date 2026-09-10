@@ -4,7 +4,7 @@ A catalogue of the reusable components in [`obj/+gui/`](https://github.com/dstol
 
 This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction; [[GUI-Framework-Internals]] is how the frame around them works.
 
-> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against **real saved sessions**, reopened through [[epsych.ReviewSession|epsych.ReviewSession-Class-Reference]] — real parameters with real names, units and limits, and real trial outcomes. What you see is the current build against real data, not a mock-up.
+> Every screenshot below was captured by [tmp/generate_component_screenshots.m](https://github.com/dstolz/epsych2/blob/master/tmp/generate_component_screenshots.m) against **real saved sessions**, reopened through [[epsych.ReviewSession|epsych.ReviewSession-Class-Reference]] — real parameters with real names, units and limits, and real trial outcomes. What you see is the current build against real data, not a mock-up. Where a shot needs something a saved session cannot supply — hardware on the bench, a history of outcomes to step through — its caption says what stands in.
 >
 
 ## Table of contents
@@ -12,38 +12,39 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
 - [Two ways to add a component](#two-ways-to-add-a-component)
   - [Conventions the components share](#conventions-the-components-share)
 - [Parameter widgets](#parameter-widgets)
-  - [gui.components.Parameter_Control](#guiparameter_control)
-  - [gui.components.Parameter_Update](#guiparameter_update)
-  - [gui.components.Parameter_Monitor](#guiparameter_monitor)
+  - [gui.components.Parameter_Control](#guicomponentsparameter_control)
+  - [gui.components.Parameter_Update](#guicomponentsparameter_update)
+  - [gui.components.Parameter_Monitor](#guicomponentsparameter_monitor)
 - [Trial and session state](#trial-and-session-state)
-  - [gui.components.NextTrial](#guinexttrial)
-  - [gui.components.SessionClock](#guisessionclock)
-  - [gui.components.ElapsedTrialTimer](#guielapsedtrialtimer)
-  - [gui.components.ModeIndicator](#guimodeindicator)
-  - [gui.components.StatusBar](#guistatusbar)
-  - [gui.components.FilenameValidator](#guifilenamevalidator)
+  - [gui.components.NextTrial](#guicomponentsnexttrial)
+  - [gui.components.SessionClock](#guicomponentssessionclock)
+  - [gui.components.ElapsedTrialTimer](#guicomponentselapsedtrialtimer)
+  - [gui.components.ModeIndicator](#guicomponentsmodeindicator)
+  - [gui.components.StatusBar](#guicomponentsstatusbar)
+  - [gui.components.FilenameValidator](#guicomponentsfilenamevalidator)
 - [Hardware activity](#hardware-activity)
-  - [gui.components.OnlinePlot](#guionlineplot)
-  - [gui.components.BufferPlot](#guibufferplot)
+  - [gui.components.OnlinePlot](#guicomponentsonlineplot)
+  - [gui.components.BufferPlot](#guicomponentsbufferplot)
 - [Online analysis](#online-analysis)
-  - [gui.components.History](#guihistory)
-  - [gui.components.SessionPerformance](#guisessionperformance)
-  - [gui.components.ParameterScatter](#guiparameterscatter)
-  - [gui.components.PsychPlot](#guipsychplot)
-  - [gui.components.Performance](#guiperformance)
-  - [gui.components.SlidingWindowPerformancePlot](#guislidingwindowperformanceplot)
+  - [gui.components.History](#guicomponentshistory)
+  - [gui.components.SessionPerformance](#guicomponentssessionperformance)
+  - [gui.components.ParameterScatter](#guicomponentsparameterscatter)
+  - [gui.components.PsychPlot](#guicomponentspsychplot)
+  - [gui.components.Performance](#guicomponentsperformance)
+  - [gui.components.SlidingWindowPerformancePlot](#guicomponentsslidingwindowperformanceplot)
   - [psychophysics.Staircase (plot)](#psychophysicsstaircase-plot)
 - [Session control](#session-control)
-  - [gui.components.SessionGate](#guisessiongate)
-  - [gui.components.RegenerateTrial](#guiregeneratetrial)
-  - [gui.components.PhaseSelector](#guiphaseselector)
-  - [gui.StaircaseTraining](#guistaircasetraining)
-  - [gui.components.SyringePump](#guisyringepump)
-  - [gui.components.Notes](#guinotes)
+  - [gui.components.SessionGate](#guicomponentssessiongate)
+  - [gui.components.RegenerateTrial](#guicomponentsregeneratetrial)
+  - [gui.components.PhaseSelector](#guicomponentsphaseselector)
+  - [gui.AdaptiveTraining](#guiadaptivetraining)
+  - [gui.components.SyringePump](#guicomponentssyringepump)
+  - [gui.components.NanoMotor](#guicomponentsnanomotor)
+  - [gui.components.Notes](#guicomponentsnotes)
 - [Window tools](#window-tools)
   - [gui.KeyBindings](#guikeybindings)
-  - [gui.components.ComponentToolbar](#guicomponenttoolbar)
-  - [gui.components.ScreenCapture](#guiscreencapture)
+  - [gui.components.ComponentToolbar](#guicomponentscomponenttoolbar)
+  - [gui.components.ScreenCapture](#guicomponentsscreencapture)
 - [The gui.BehaviorGUI helpers themselves](#the-guibehaviorgui-helpers-themselves)
 - [Also in the package](#also-in-the-package)
 - [See also](#see-also)
@@ -204,6 +205,8 @@ Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/docu
 **Purpose.** Four different "how long" questions an experimenter asks during a run: since the last trial started, since the first trial, since the session started, and what time it is now.
 
 **Implementation.** A timer refreshes the lines every `UpdatePeriod` seconds; a `NewTrial` listener resets the per-trial clock; `attachRuntime` captures `RUNTIME.StartTime` for the session line. Line visibility is toggled from a right-click menu (or the `Show*` properties) and persists per `PreferenceTag`. Hidden lines collapse to zero height rather than leaving blank space.
+
+The elapsed readouts **stop with the session**. `attachRuntime` also wires a `ModeChange` listener, and the first terminal mode — RunExpt broadcasts Stop the moment the operator presses it, `ep_TimerFcn_Stop` Idle just after — holds all three durations at that instant, so after a run the clock says how long the session ran rather than how long ago it ended (`IsStopped` is true while it holds). A Pause is not a stop: wall time passes, and the readouts keep counting. Record or Preview releases the hold. The computer-time line is never held, since a frozen wall clock would simply be wrong. A paradigm that ends a run some other way can call `sessionStopped` itself.
 
 One layout gotcha: it lays itself out in a grid inside a panel, so give it a layout cell or a panel — dropping it straight into a bare `uifigure` leaves the panel at its default position and the lines can fall outside a small window.
 
@@ -375,7 +378,7 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 
 **Purpose.** The numbers an experimenter reads out loud: how many trials, hit rate, false alarm rate, aborts, d′.
 
-**Implementation.** The arithmetic lives in `psychophysics.SessionMetrics`, not in the GUI, so the same numbers are available headlessly and offline. Which trials are included is a first-class, *visible* setting — the header always states the active window ("Last 20 trials (28-47)"), and it is settable programmatically (`TrialWindow = "all" | 50 | [20 100]`) or by the operator from a right-click **Trials Included** menu. The metric selection is chosen the same two ways. Both persist.
+**Implementation.** The arithmetic lives in `psychophysics.SessionMetrics`, not in the GUI, so the same numbers are available headlessly and offline. Which trials are included is a first-class, *visible* setting — the header always states the active window ("Last 20 trials (28-47)"), and it is settable programmatically (`TrialWindow = "all" | 50 | [20 100]`) or by the operator from a right-click **Trials Included** menu. The metric selection is chosen the same two ways, and so is the **row order**: **Reorder Metrics...** on the same menu (or `setMetricOrder` from code) moves the metric being watched to the top. Until an order is chosen the rows stay in catalogue order; after that a newly shown metric is appended rather than re-sorted, so switching one on does not throw away the arrangement. Window, selection, order and font size all persist.
 
 Being poppable matters here: the pop-out gets its own trial window, so you can watch the last 20 trials in a separate window while the embedded panel still shows the whole session.
 
@@ -393,15 +396,20 @@ Reference: [psychophysics_SessionMetrics.md](https://github.com/dstolz/epsych2/b
 
 ![gui.components.ParameterScatter](images/components/ParameterScatter.png)
 
-*Response latency against stimulus delay, colored by decoded response. All three axes are dropdowns — this aiming separates the three outcomes cleanly: hits around 300–500 ms whatever the delay, correct rejects pinned at the 1300 ms end of the response window, aborts at zero.*
+*Response latency against stimulus delay, colored by decoded response, with a **Linear** trend line and its statistics in the title. All three axes are dropdowns — this aiming separates the three outcomes cleanly: hits around 300–500 ms whatever the delay, correct rejects pinned at the 1300 ms end of the response window, aborts at zero. The fit takes every plotted point, all three outcomes together, which is why its slope is flat and R² is near zero.*
 
 **Purpose.** The general "what happened across the session" view. Not a fixed chart — the operator re-aims it mid-session when they want to see something else.
 
 **Implementation.** Three dropdowns select the X, Y, and color parameter from whatever fields the trial data actually contains, plus two synthetic entries: `Trial Number` (the chronological `DATA` index) and `Response` (the response code decoded to its outcome name). The source can be a psychophysics object, a runtime, or an offline `DATA` array; with a runtime, `BoxID` restricts which boxes it follows. Selections persist per `PreferenceTag` and are applied once the named parameters appear in the data, so passing `XParameter=` before the first trial still works.
 
+A **trend line** (`TrendType`: `'linear'`, `'quadratic'`, `'cubic'`, `'movmean'` over `TrendWindow` trials, or `'mean'`/`'median'` per x value) is recomputed on every completed trial rather than cached — each option is one pass over the session or a small least-squares solve, 0.1–2 ms on 5000 trials. `ShowTrendStats` puts the fit in the axes title. Two rules follow from a categorical axis holding codes rather than quantities: nothing is drawn against a categorical y, and over a categorical x only the per-value mean and median are offered — a polynomial fitted to category codes would be a fit to their arbitrary order. In both cases the line is hidden rather than an error raised.
+
 ```matlab
-obj.register(gui.components.ParameterScatter(obj.RUNTIME, panel, ...
+sc = obj.register(gui.components.ParameterScatter(obj.RUNTIME, panel, ...
     XParameter='TrialIndex', YParameter='ToneLevel', ColorParameter='Response'));
+sc.TrendType = 'movmean';   % running mean; call update to redraw
+sc.TrendWindow = 20;
+sc.update;
 ```
 
 Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)
@@ -553,11 +561,11 @@ Reference: [[gui.components.RegenerateTrial Class Reference|gui.components.Regen
 
 ![gui.components.PhaseSelector](images/components/PhaseSelector.png)
 
-*A phase is selected but not yet applied, so **Load** has turned amber and grown a `*`.*
+*A phase is selected but not yet applied, so **Load** has turned amber and grown a `*`. The dropdown names each phase with the version of the protocol it was captured from — `(v104.260908)` here.*
 
 **Purpose.** Move an animal between training stages without editing the protocol. A phase is a protocol file (`.eprot`) holding a set of parameter values; loading one applies those values to the live session.
 
-**Implementation.** Scans `PhasePath` for phase files and lists them. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. **Save** serializes the live session, current values included, back out as a phase; **Dir...** repoints the component at another folder and remembers it. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
+**Implementation.** Scans `PhasePath` for phase files and lists them, each followed by the protocol version stored in the file. That is the version of the *protocol the phase was captured from* — saving a phase never mints one — so a folder reading `v103, v103, v101, v103` says at a glance which stage was last captured from an older protocol; a phase with no version is listed undecorated. The label and the value are deliberately different: `Items` carries the decorated names, `ItemsData` the bare ones, so `h_PhaseSelect.Value` is always the phase name and nothing that selects by name is affected. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. **Save** serializes the live session, current values included, back out as a phase; **Dir...** repoints the component at another folder and remembers it. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
 
 ```matlab
 ps = obj.register(gui.components.PhaseSelector(obj.RUNTIME, 'D:\epsych_files\phases'));
@@ -570,17 +578,25 @@ Reference: [[Parameter-Files-and-Phases]], [PhaseSelector.md](https://github.com
 
 ---
 
-### gui.StaircaseTraining
+### gui.AdaptiveTraining
 
-![gui.StaircaseTraining](images/components/StaircaseTraining.png)
+![gui.AdaptiveTraining](images/components/AdaptiveTraining.png)
 
-*Step rules for one parameter, with the value history below (empty here — no trials have run).*
+*Over a copy of the session's `Depth`, with the paradigm's own step sizes — 6 dB up on a miss, 2 dB down on a hit — and the parameter's own −40 to 0 dB limits, after twenty simulated outcomes (a reviewed session's parameters are read-only, and this window writes). The **Next** line previews both possible steps from the current value; the maximum appears as a dashed line because the track came near it.*
 
-**Purpose.** Operator-facing control of an adaptive staircase: how far to step up on a hit, how far down on a miss or abort, and the floor and ceiling the value is clamped to.
+**Purpose.** Operator-facing control of progressive training: how far to step up and down, on which outcomes, and the floor and ceiling the value is clamped to — with the history of where the rule has taken the parameter. Called `gui.StaircaseTraining` before it grew value spaces.
 
-**Implementation.** Wraps one `hw.Parameter`. Each rule row carries editable `≥` / `≤` limits that its **Value** is validated against, so an operator cannot type a step size that would walk the parameter out of range. Embed it with `Parent=`, or omit that and it creates and owns its own always-on-top window (remembering the position). The runtime side of the contingency is [`gui.eval_staircase_training_mode`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/eval_staircase_training_mode.m).
+**Implementation.** Wraps one `hw.Parameter`. The step rule itself is a pure static, `gui.AdaptiveTraining.stepValue`, so it can be tested — or reused — with no figure. The rule can be taken in four **value spaces** (`ScaleType`: linear, logarithmic, power, piecewise), all calibrated so that `StepUp`/`StepDown` mean parameter units *at the reference value*; switching space therefore changes how a ladder spreads out, not how big it is where it already works. The space and the `≥`/`≤` edit limits live under a collapsed **Advanced** section whose open state is remembered per rig; the rule settings deliberately are not, since a remembered regime would change how a subject is trained without anyone choosing it. The preview line is refreshed after every step and never by reading the device.
 
-Reference: [StaircaseTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/StaircaseTraining.md)
+Embed it with `Parent=`, or omit that and it creates and owns its own always-on-top window (remembering the position). It opens over a parameter with an empty `Value` and waits for the first one rather than failing. The runtime side of the contingency is [`gui.eval_adaptive_training_mode`](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/eval_adaptive_training_mode.m), which suspends `isRandom` for the duration.
+
+```matlab
+G = gui.AdaptiveTraining(p, MinValue=400, MaxValue=4000, StepUp=100, StepDown=50, ...
+    ScaleType="logarithmic", ScaleReference=400);
+G.updateParameter("down");   % what the training listener calls after a hit
+```
+
+Reference: [AdaptiveTraining.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/AdaptiveTraining.md), [[Training-and-Online-Analysis]]
 
 <br>
 
@@ -610,6 +626,33 @@ obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers
 ```
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
+
+<br>
+
+---
+
+### gui.components.NanoMotor
+
+🚧 *Under development, like the driver it wraps.*
+
+![gui.components.NanoMotor](images/components/NanoMotor.png)
+
+*Disconnected, which is how the panel always opens: the port row with **Detect** and **Connect**, the status lamp, the output-shaft position, speed with the two jog buttons and **STOP**, and a move in degrees. Every motion control is greyed until a link is open.*
+
+**Purpose.** The motorized commutator — the Arduino Nano DM320T stepper controller driven by [`peripherals.NanoMotorControl`](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_NanoMotorControl.md) — as a panel a behavior GUI can hold: jog either way, set a speed, move by degrees or rotations, stop, and watch the position.
+
+**Implementation.** It exists beside the standalone `peripherals.NanoMotorControlGUI` window for one reason: **it opens no serial port until the operator presses Connect** (or a paradigm calls `connect`). That window connected from its constructor and rethrew, so a commutator that was switched off, unplugged, renumbered, or held by another MATLAB took the window with it — and as a component would take the whole behavior GUI. A failed connect is reported on the panel's status line instead, and every motion command is inert without a link.
+
+The layout drops the label column — units live in the fields (`60 RPM`) — for about 150 px against the old window's 320, and every row can be hidden through `Sections`/`show`/`hide` or the right-click menu, with each action still reachable from that menu once its row is off. The position poll (`POSD?`, 0.5 s) runs only while the link is open and a readout is shown, and gives up after three consecutive failures rather than stalling the GUI on a 2 s serial timeout every period. Every command goes out behind a busy flag, because two readers on one link consume each other's replies. `ButtonOnly=true` makes it just the button that opens the panel in its own window; it is a `gui.PopOut` adopter, and a pop-out borrows the one controller rather than opening a second link.
+
+A jog commands the **motor**, while the position and a move are output-shaft quantities the firmware has already corrected for the gearbox — so on a reversing drive the jog buttons are the half that reads backwards. **Swap CW / CCW Labels** exchanges what they *say* (never what they command), remembered machine-wide and shared with the standalone window, since a gearbox is a fact about the bench. With a session behind it, every operator action is written to the session notes; in a review it stands down entirely.
+
+```matlab
+obj.add('gui.components.NanoMotor', panelRig);                   % a panel, not yet connected
+obj.add('gui.components.NanoMotor', toolRow, ButtonOnly=true);   % just the button
+```
+
+Reference: [gui_NanoMotor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NanoMotor.md), [[Video-and-Peripherals]]
 
 <br>
 

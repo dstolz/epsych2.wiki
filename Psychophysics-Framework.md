@@ -221,7 +221,7 @@ Offline mode accepts a string field name for `Parameter`, and tolerates fields s
 - `gui.BehaviorGUI` subclasses return an analyzer from the `createPsych(RUNTIME)` hook; the base then listens for `NewData` on `Psych.Helper`, so by the time `onNewData` runs the analyzer has already processed the trial ([[GUI-Framework-Internals]], [[Building-a-Behavior-GUI]]).
 - `gui.components.History` and `gui.components.ParameterScatter` take a psychophysics object and subscribe to its `Helper.NewData`.
 - `gui.components.PsychPlot`, `gui.components.Performance`, and `gui.components.SlidingWindowPerformancePlot` consume `psychophysics.Detection`.
-- `gui.StaircaseTraining` builds on `psychophysics.Staircase` for the operator-facing training workflow ([[Training-and-Online-Analysis]]).
+- `gui.AdaptiveTraining` is the operator-facing training window ([[Training-and-Online-Analysis]]). It does not use `psychophysics.Staircase`: it applies its own step rule (`gui.AdaptiveTraining.stepValue`) to one parameter after each trial, where `Staircase` analyses a finished track for reversals and thresholds.
 - The base class's `Parameter`, `StimulusTrialType`, `CatchTrialType`, `Bits`, and `BitColors` are `SetObservable`, so widgets can react to their `PostSet` events. `Results` is *not* among them — it is declared `SetAccess = protected` and emits no `PostSet`, so listen for the data-update notification instead.
 
 > ⚠️ **`Results` emits no `PostSet`.** It is `SetAccess = protected` and deliberately not `SetObservable` — a widget that wants to know when results changed must listen to `Helper.NewData`, not to the property.

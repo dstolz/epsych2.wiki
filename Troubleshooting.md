@@ -128,21 +128,22 @@ The Self-Test's Environment group also verifies the submodule is checked out and
 
 ### `epsych_startup` stops: the granary logging package was not found
 
-The logging package lives in its own repository, [dstolz/granary](https://github.com/dstolz/granary), and is **not** a submodule — so a fresh clone of EPsych does not bring it. `vprintf` is a thin facade over `granary.printf`, so nothing in the toolbox can log without it and startup stops rather than continuing. Fix by cloning it beside your EPsych checkout:
+The logging package lives in its own repository, [dstolz/granary](https://github.com/dstolz/granary), attached as a submodule at `obj/granary/` — so, like stimgen, it arrives only with `--recurse-submodules`. `vprintf` is a thin facade over `granary.printf`, so nothing in the toolbox can log without it and startup stops rather than continuing. Fix by fetching the submodules:
 
 ```bash
-git clone https://github.com/dstolz/granary.git
+cd epsych2
+git submodule update --init --recursive
 ```
 
-That gives you `C:\src\epsych2` and `C:\src\granary` side by side. Keeping it elsewhere is fine — say so once:
+To run against a copy kept elsewhere — one shared by several checkouts — say so once:
 
 ```matlab
 setpref('EPsych','GranaryPath','D:\shared\granary')   % the folder holding +granary
 ```
 
-`epsych_startup` looks in this order: already on the MATLAB path, that preference, `obj/granary`, a sibling of the checkout, then a sibling one level up (which is where a `git worktree` finds it).
+`epsych_startup` looks in this order: already on the MATLAB path (a checked-out submodule is, since the path takes `obj/granary` with the rest of the tree), that preference, `obj/granary`, a sibling of the checkout, then a sibling one level up. The sibling fallbacks exist for a `git worktree`, which `git worktree add` leaves with its submodules unpopulated.
 
-> 🔑 **This failure is loud, unlike the stimgen one above.** A missing submodule degrades silently and gives you wrong stimulus values; a missing granary stops startup with clone instructions. The two are deliberately opposite: silence is dangerous when the numbers are still plausible, and pointless when nothing can log at all.
+> 🔑 **This failure is loud, unlike the stimgen one above.** A missing stimgen degrades silently and gives you wrong stimulus values; a missing granary stops startup naming the command that fixes it. The two are deliberately opposite: silence is dangerous when the numbers are still plausible, and pointless when nothing can log at all.
 
 ### The GUI opens, but TDT hardware control does not work
 
