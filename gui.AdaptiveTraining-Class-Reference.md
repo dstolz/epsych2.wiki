@@ -130,7 +130,7 @@ All settable properties are `SetObservable`.
 | `ValueHistory` | Every committed value, starting from `Parameter.Value` at construction when that is a numeric scalar; empty otherwise |
 | `StepDirections` | One entry per history point: `+1` up, `-1` down, `0` the starting value |
 
-Assigning `ScaleType`, `ScaleExponent`, `ScaleReference`, `Breakpoints`, or `ShowAdvanced` refreshes the window through its set method. `StepUp`, `StepDown`, `MinValue`, `MaxValue` and the four limit properties have no set methods: a scripted assignment takes effect at the next step, and the fields and preview show it at the window's next refresh.
+Assigning any rule property from a script — `StepUp`, `StepDown`, `MinValue`, `MaxValue`, the four `*Limits`, `ScaleType`, `ScaleExponent`, `ScaleReference`, `Breakpoints`, or `ShowAdvanced` — refreshes the window through its set method. A scripted assignment is **not** re-validated against the edit limits or `MinValue ≤ MaxValue`: those reject-on-violation rules belong to the operator's edits, and a script is trusted the way the constructor's options are. While a field or limits-table edit is being committed, the per-property redraw stands down (a protected `Committing` flag) and the edit refreshes once at its end, because every refresh reads `Parameter.Value` — a device round trip on a hardware backend.
 
 ## Methods
 

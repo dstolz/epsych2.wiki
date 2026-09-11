@@ -118,7 +118,7 @@ A directory chosen with **Dir...** (or adopted by a save) outranks the one the c
 | `loadPhaseParameters()` | Apply the selected phase to the live session. A modal progress dialog announces the load and then lists the parameters being applied; it is dismissed on return or error |
 | `writePhaseParameters(src)` | Prompt for a file and save the session's current parameters as a phase |
 | `changePhaseDirectory()` | The **Dir...** picker: choose a directory, re-scan, reset the dropdown |
-| `getComponentSpec()` | Static. How `gui.BehaviorGUI.add` builds it: label *Phase Selector*, category *Add-ons*, constructed from the runtime and a `PhasePath` argument |
+| `getComponentSpec()` | Static. How `gui.BehaviorGUI.add` builds it: label *Phase Selector*, category *Add-ons*, constructed from the runtime and a `PhasePath` argument. It declares no `PreferenceTag` option: the remembered folder is machine-wide, and the constructor takes no name-value options |
 | `buildIntoContainer(h, guiObj, ctx)` | Static. The spec's post-construction step: calls `h.createGUI(ctx.parent)`, since this component is created first and draws into a container second |
 
 `loadPhaseParameters` delegates to `RUNTIME.readParameters`, which resolves each named parameter against the live interfaces, assigns its value, and schedules a protocol recompile at the next safe trial boundary; `RUNTIME.updateTrialsFromParameters` then pushes the changed values into the trial table for trials dispatched before that boundary. The file is parsed once (`epsych.Runtime.phaseParameterData`) and `readParameters` gets the same parse back from the phase cache.
