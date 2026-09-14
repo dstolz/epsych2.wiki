@@ -190,6 +190,12 @@ operator most needs them.
   the worktree name. This is what to quote in a bug report; the same metadata is
   saved into every session's data file, so it also identifies the code that
   produced an old dataset.
+- **View → Psychophysics Metrics...** (`Ctrl+M`) — d′, criterion, ln β, A′, B″
+  and the balanced proportion correct, each mapped over every pair of hit and
+  false-alarm rates, with every metric read out at the point you click. Use it
+  to judge whether a session's numbers are plausible, or to see what the
+  correction for rates of 0 and 1 does to them. It reads no hardware, so it is
+  safe to open mid-run. See [[Metrics Explorer|Metrics-Explorer]].
 
 ## Tools you run from the command line
 

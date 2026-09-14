@@ -133,6 +133,7 @@ For the packages themselves and where to look when changing things, see
 | [[gui.GenericTimer\|gui.GenericTimer-Class-Reference]] | Small wrapper around MATLAB timers for GUI refresh loops. |
 | [[gui.Helper\|gui.Helper-Class-Reference]] | Small static GUI utilities (highlighting, timed color changes, metrics). |
 | [[gui.KeyBindings\|gui.KeyBindings-Class-Reference]] | Central keyboard-command processor for one figure. |
+| [[gui.MetricsExplorer\|gui.MetricsExplorer-Class-Reference]] | Map one signal-detection metric over the whole hit-rate/false-alarm plane. |
 | [[gui.ParameterDebugger\|gui.ParameterDebugger-Class-Reference]] | Read and write every parameter a protocol defines, from one window. |
 | [[gui.ParameterTracker\|gui.ParameterTracker-Class-Reference]] | Plot the value of one or more hw.Parameter objects against time, live. |
 | [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |

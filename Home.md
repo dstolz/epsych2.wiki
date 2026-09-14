@@ -67,6 +67,7 @@ You use the GUIs: design protocols, run sessions, calibrate speakers, train anim
 | [[Stimuli and Calibration\|Stimuli-and-Calibration]] | Preview stimuli and calibrate speaker output (dB SPL → volts) |
 | [[Parameter Files and Phases\|Parameter-Files-and-Phases]] | Switch training phases without editing the protocol |
 | [[Training and Online Analysis\|Training-and-Online-Analysis]] | Adaptive training, history tables, performance plots |
+| [[Metrics Explorer\|Metrics-Explorer]] | Map d′, criterion, A′ and the rest over every hit and false-alarm rate, to judge a session's numbers |
 | [[Behavior GUI\|Behavior-GUI]] | The window your operator watches: what it is, and the three ways to build one for your box |
 | [[Teensy Trial Designer\|Teensy-Trial-Designer]] 🚧 | Design operant paradigms as state machines for a Teensy board |
 | [[Video and Peripherals\|Video-and-Peripherals]] | Webcam recording, syringe-pump reward delivery, motorized commutators |

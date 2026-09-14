@@ -23,6 +23,7 @@
 - [[Stimuli and Calibration|Stimuli-and-Calibration]]
 - [[Parameter Files and Phases|Parameter-Files-and-Phases]]
 - [[Training and Online Analysis|Training-and-Online-Analysis]]
+- [[Metrics Explorer|Metrics-Explorer]]
 - [[Behavior GUI|Behavior-GUI]]
 - [[Teensy Trial Designer|Teensy-Trial-Designer]] 🚧
 - [[Video and Peripherals|Video-and-Peripherals]]

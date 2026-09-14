@@ -138,4 +138,5 @@ In a `gui.BehaviorGUI` subclass you create this object once in the `createPsych`
 - [[Parameter-Files-and-Phases]] — phases and manual parameter adjustment
 - [[Building-a-Behavior-GUI]] — embedding these components in your task GUI
 - [[Psychophysics-Framework]] — the analysis classes in depth
+- [[Metrics Explorer|Metrics-Explorer]] — what d′, criterion and the other reported metrics do across every hit and false-alarm rate
 - [[Data-and-Save-Functions]] — what ends up in the saved DATA array

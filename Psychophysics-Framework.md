@@ -50,6 +50,8 @@ Three things worth knowing:
 
 > ⚠️ **Aborts are excluded from rate denominators by default, everywhere.** An abort is a lapse of engagement, not a wrong answer, so the hit rate is `nHit/(nHit+nMiss)`. Pass `IncludeAborts=true` to `fromCounts`, `SessionMetrics`, or `Detection` to score them as failures to respond instead. **This changed on 2026-08-19**: `SessionMetrics` already excluded aborts, but `Detection.Hit_Rate`, `gui.components.SlidingWindowPerformancePlot`, and the offline examples divided by *every* trial at a stimulus value, so one session gave two different d′. Those three now report **higher** hit rates than before on any session containing aborts.
 
+To see what each formula does across the whole plane of rates, not just at one point, open [[Metrics Explorer|Metrics-Explorer]]: it draws every metric here as a map, calling these methods rather than reimplementing them.
+
 Reference: [documentation/psychophysics/psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md).
 
 ### A′: sensitivity without the Gaussian assumption
