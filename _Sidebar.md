@@ -55,6 +55,7 @@
 - [[Trial Selectors|Trial-Selectors]]
 - [[Psychophysics Framework|Psychophysics-Framework]]
 - [[GUI Framework Internals|GUI-Framework-Internals]]
+- [[HTML Components in Behavior GUIs|HTML-Components-in-Behavior-GUIs]]
 - [[Teensy Program Model|Teensy-Program-Model]] 🚧
 - [[Contributing and Conventions|Contributing-and-Conventions]]
 

@@ -95,6 +95,7 @@ You write MATLAB code against the framework: new hardware backends, trial select
 | [[Trial Selectors\|Trial-Selectors]] | Pluggable trial selection, including closed-loop paradigms |
 | [[Psychophysics Framework\|Psychophysics-Framework]] | Online/offline analysis classes: Detection, Staircase, BestPEST, MLP |
 | [[GUI Framework Internals\|GUI-Framework-Internals]] | `gui.BehaviorGUI` internals and the reusable component library |
+| [[HTML Components in Behavior GUIs\|HTML-Components-in-Behavior-GUIs]] | When a `uihtml` view suits a behavior GUI, and when native components are the better choice |
 | [[Teensy Program Model\|Teensy-Program-Model]] 🚧 | State-table model, compiler, simulator, and wire protocol |
 | [[Contributing and Conventions\|Contributing-and-Conventions]] | Coding standards, logging, testing, and git practices |
 
