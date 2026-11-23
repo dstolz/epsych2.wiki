@@ -143,6 +143,8 @@ Assigning any rule property from a script — `StepUp`, `StepDown`, `MinValue`, 
 
 `updateParameter` declines in two cases, and neither throws. A parameter with no numeric scalar `Value` yet — the ordinary state before the first trial dispatch, since `add_parameter` fills `Values` and not `Value` — gets `Waiting for the first value of <name>` in the status line and is left alone. A rule the current value cannot be stepped in (a proportional ladder at or below zero) is refused with the reason in the status line, and **logged once** rather than once per trial; the latch clears on the next successful step.
 
+`updateParameter` refreshes the readout, preview and plot but **does not call `drawnow`**. During a session it runs from a `NewData` listener, inside the trial boundary between one trial ending and the next being dispatched, and a `drawnow` there renders every pending update in every window while the subject waits. MATLAB draws when the callback that got there returns — the timer tick, or the operator's button press — which is soon enough for a plot.
+
 **Static**
 
 | Method | Role |

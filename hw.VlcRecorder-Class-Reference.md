@@ -29,6 +29,7 @@ classDiagram
         +CAPTION_POSITIONS
         +CAPTION_COLORS
         +TRANSFORMS
+        +LEGACY_DEFAULT_DEVICE
         -isRecording_
         -rcPort_
         -vlcProc_
@@ -45,15 +46,15 @@ classDiagram
         +expandCaption(template, tokens)$
         +sampleCaption(template)$
         +findVlcExe()$
+        +chooseDevice(configured, devices)$
         +listDevices()$
+        +listAudioDevices()$
         #setup_interface()
         #close_interface()
         -launchVlc_()
+        -resolveDeviceName_()
         -buildVlcArgs_()
         -videoFilterSpec_()
-        -captionOpts_()
-        -displayCaptionOpts_()
-        -displayBannerOpts_()
         -marqOpts_(txt, position, color, fontSize)
         -resolvedCaption_()
         -stopVlc_()
@@ -87,7 +88,7 @@ That indirection is what makes the backend safe on a shared machine: **only the 
 Configuration is applied by *launching* VLC, not by talking to it. The command line is assembled by `buildVlcArgs_`:
 
 - **No `RecordingFile`** → display-only mode.
-- **`RecordingFile` set** → the stream is transcoded to H.264 and duplicated to both the display window and the file (`--sout`).
+- **`RecordingFile` set** → the stream is transcoded to H.264 (plus an MPEG audio track when `RecordAudio` is on) and duplicated to both the display window and the file (`--sout`).
 
 The sout chain cannot be changed on a running instance, which is why `StartRecord` and `StopRecord` briefly restart the VLC window — and why every parameter on this page takes effect at the next launch, never on a window already open.
 
@@ -97,7 +98,7 @@ Exposed on a single module, all `Access = 'Any'`:
 
 | Parameter | Type | Default | Note |
 |---|---|---|---|
-| `DeviceName` | String | `'Integrated Camera'` | DirectShow video device name |
+| `DeviceName` | String | `''` | DirectShow video device name; must match a camera on this machine. Empty = the first camera Windows reports, chosen at launch (see [Choosing the camera](#choosing-the-camera)) |
 | `VlcExePath` | String | auto-detected | Path to `vlc.exe`, found by `findVlcExe` in the standard install locations |
 | `RecordingFile` | File | `''` | Output path. Empty = display only |
 | `MediaFile` | String | `'dshow://'` | The media URI passed to VLC |
@@ -114,6 +115,8 @@ Exposed on a single module, all `Access = 'Any'`:
 | `CropTop`/`CropBottom`/`CropLeft`/`CropRight` | Integer | `0` | Pixels cropped from each edge |
 | `MinimalView` | Boolean | `true` | Open VLC in minimal view (`--qt-minimal-view`): video and playback controls, no menu bar, playlist, or status bar. `PersistWithPhase` |
 | `AlwaysOnTop` | Boolean | `false` | Keep the VLC window above other windows (`--video-on-top`). `PersistWithPhase` |
+| `RecordAudio` | Boolean | `true` | Record an audio track with the video — **recording only**; the preview never opens the microphone or plays it. `PersistWithPhase` |
+| `AudioDevice` | String | `''` | DirectShow audio device name, e.g. `'Microphone (Logi C270 HD WebCam)'`. Empty = VLC's default audio device |
 
 An unknown `CaptionPosition`, `CaptionColor`, or `Transform` is refused with a log message and the previous value kept, rather than forwarded to VLC as a malformed option — a caption in the wrong corner is a far better outcome than a run with no video. `CaptionSize` clamps instead, being a number with a range.
 
@@ -124,6 +127,17 @@ An unknown `CaptionPosition`, `CaptionColor`, or `Transform` is refused with a l
 | `CAPTION_POSITIONS` | Struct mapping `center`, `west`, `east`, `north`, `northwest`, `northeast`, `south`, `southwest`, `southeast` to VLC's `--marq-position` bitfield (centre 0, left 1, right 2, top 4, bottom 8). Cardinal names because the operator picks a corner, not a number |
 | `CAPTION_COLORS` | Struct mapping `white`, `yellow`, `green`, `cyan`, `magenta`, `red`, `black` to VLC's packed RGB integer (`--marq-color`) |
 | `TRANSFORMS` | `{'none','90','180','270','hflip','vflip','transpose','antitranspose'}`, passed straight to VLC's `transform{type=...}`. One filter takes one type, so rotating *and* flipping is not offered — the eight values are every orientation VLC can produce |
+| `LEGACY_DEFAULT_DEVICE` | `"Integrated Camera"` — the `DeviceName` default before it became `''`. It names one laptop's built-in camera, so a protocol or preference still carrying it is treated as unset unless a camera by that name is actually present |
+
+## Choosing the camera
+
+VLC fails with "The device you selected cannot be used" for a name that matches no camera, so a default that names nobody's device is no default at all. At launch, `resolveDeviceName_` replaces an **unset** `DeviceName` — empty, or `LEGACY_DEFAULT_DEVICE` with no such camera — with the first device `listDevices` reports, through the static `chooseDevice(configured, devices)`, and logs the choice. Enumeration is a PowerShell call (~1 s), so it runs only when the name is unset and the choice is kept for later relaunches (`StartRecord` among them); with no cameras found it is retried at the next launch, in case one was plugged in. **A name the operator chose is never replaced**: silently recording a different camera is worse than a launch that fails and says why. Setting `DeviceName` clears the resolved flag.
+
+## Audio
+
+`RecordAudio` (default on) adds an audio track to the **recording** only. A preview has no use for the microphone, and playing it through the rig's speakers would feed back into the recording and be audible to the animal — so the display branch of the `--sout` chain is `display{noaudio}`, and display-only launches keep `--no-audio` and `--dshow-adev=none`. When recording with audio, `--dshow-adev="<AudioDevice>"` is stated even when empty (VLC's default device), so a device saved in the user's own `vlcrc` cannot leak in, and the track is encoded `acodec=mpga,ab=128,samplerate=48000` — MPEG audio because both supported containers carry it (AAC in AVI is not reliable), and the rate pinned because the mp2 encoder refuses some rates a webcam microphone reports. `--no-audio` is omitted only then, since it would deselect the track from the `--sout` chain too.
+
+`listAudioDevices()` enumerates capture endpoints through PowerShell (`Get-PnpDevice -Class AudioEndpoint`, instance IDs `{0.0.1.*}`), passing the names back base64-encoded UTF-8 — console output goes through the OEM code page, which turns `Intel(R)`'s registered sign into a plain `r`, and a name that no longer matches is a recording with no audio.
 
 ## Captions and orientation
 
@@ -168,6 +182,8 @@ Almost every default here is a workaround for something that goes wrong quietly,
 - **Prefer `.ts` when crash robustness matters.** An MPEG-TS file stays playable even if VLC dies mid-recording; `.avi` needs the clean shutdown `trigger('Stop')` performs to write its index. Both open in VLC and in MATLAB's `VideoReader`.
 - **`FrameRate` defaults to `30`, not to the camera's own default.** The Logi C270 test camera defaults to **5 fps** — a rate that looks like a broken recording rather than a configuration choice.
 - **`DisplayBanner` is applied in display-only mode only**, so it can never be burned into a recording.
+- **`DeviceName` defaults to `''`, meaning "the first camera found"**, not to a device name. The old default, `'Integrated Camera'`, named one laptop's camera and made VLC fail on every other rig; it is still recognized (`LEGACY_DEFAULT_DEVICE`) so old protocols resolve too.
+- **`RecordAudio` defaults to `true`, but audio never reaches the speakers.** The recording gets a track; the preview stays silent, because a monitored microphone on a rig feeds back and is audible to the animal.
 - **Crop values are rounded up to an even number**, because x264 requires it.
 - **`Resolution = [0 0]` and `FrameRate = 0` both mean "camera default"** — a sentinel rather than a separate flag, so a protocol that never set them behaves as an unconfigured camera does.
 - **The two window options are stated on *every* launch, in the positive or `--no-` form** — never only when enabled. VLC persists them in the user's own `vlcrc`, so an operator who once pressed `Ctrl+H` (minimal view) or set always-on-top in their personal VLC would otherwise carry that setting silently into every session on the rig.
@@ -183,12 +199,14 @@ Almost every default here is a workaround for something that goes wrong quietly,
 | `trigger(name)` | The five triggers above |
 | `set_parameter` / `get_parameter` | Write and read the private configuration fields |
 | `selectDevice()` | Prompt for a DirectShow device and return the selection |
-| `selfTest(Invasive)` | **VLC executable** — `fail` when `vlc.exe` cannot be found or the configured path is not a file. **Capture device** — `warn` when `DeviceName` is blank. **Device enumeration** (invasive only) — `fail` when no DirectShow device exists, or when the configured one is not among those found |
-| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, the four `Crop*` parameters, an Orientation dropdown for `Transform`, the caption section, and the two VLC-window checkboxes |
+| `selfTest(Invasive)` | **VLC executable** — `fail` when `vlc.exe` cannot be found or the configured path is not a file. **Capture device** — `warn` when `DeviceName` is blank (the first camera found will be used at launch). **Device enumeration** (invasive only) — `fail` when no DirectShow device exists or the configured one is not among those found; `warn`, naming the camera, when no device is selected and `chooseDevice` would pick the first one |
+| `setupGUI(varargin)` | Opens `gui.VlcRecorderSetup` — a live preview with an interactive crop ROI, for configuring `DeviceName`, `FrameRate`, `Resolution`, the four `Crop*` parameters, an Orientation dropdown for `Transform`, the caption section, the audio controls (`RecordAudio`, `AudioDevice`), and the two VLC-window checkboxes |
 | `expandCaption(template, tokens)` | Static. Fills `{subject}` `{subjects}` `{box}` `{file}` from the `tokens` struct (`Subject`, `Subjects`, `Box`, `File`) and `{date}` `{time}` `{datetime}` from `tokens.When`, else the clock. Anything else in braces is removed, and the result is whitespace-trimmed |
 | `sampleCaption(template)` | Static. `expandCaption` with visible stand-ins (`SUBJECT`, box `1`, file `preview`), so a caption can be judged in "Preview in VLC" with no session open — a preview that expanded to a bare date would misrepresent both its length and its position |
 | `findVlcExe()` | Static. Locates `vlc.exe` from the registry, the standard install folders, then `where vlc.exe` |
+| `chooseDevice(configured, devices)` | Static. The camera to use: a configured name is kept as-is, present or not; an empty one, or `LEGACY_DEFAULT_DEVICE` when no camera by that name exists, becomes the first device. With no devices the configured name is returned unchanged |
 | `listDevices()` | Static. Enumerates video capture devices through PowerShell `Get-PnpDevice -Class Camera` |
+| `listAudioDevices()` | Static. Enumerates microphones (audio capture endpoints) for `AudioDevice`; empty when none are found |
 
 ## Usage
 

@@ -48,8 +48,9 @@ then the daily loop.
    `examples/first_experiment/`.
 2. Launch the session GUI: `epsych.RunExpt`.
 3. Open the subject manager: **Subjects** on the toolbar (Ctrl+B). If this
-   rig has never used the roster, it asks you to name a roster file the first
-   time you create something — pick any location you like.
+   rig has never used the roster, it asks for a roster file the first time
+   you create something — choose **Create New...** and pick any location you
+   like (or **Open Existing...** if the lab already keeps one).
 4. **New Project...** — name it (say, `FirstExperiment`). On the **Session
    Defaults** tab set:
    - **Default Protocol** → the `FirstExperiment.eprot` you just created;

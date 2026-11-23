@@ -25,6 +25,8 @@ classDiagram
         +modifiers_changed(mods)
         +key_press(src, event)
         +key_release(src, event)
+        +getComponentSpec()$
+        -remarkPending_(h, pending)
         -RUNTIME
         -updateImmediately
         -resetPending
@@ -35,6 +37,13 @@ classDiagram
     class Parameter_Control {
         +ValueUpdated
         +autoCommit
+        +reset_label()
+        +reset_value()
+    }
+
+    class Runtime {
+        +TRIALS
+        +holdCommittedValues(P)
     }
 
     class KeyBindings {
@@ -53,12 +62,13 @@ classDiagram
     Parameter_Update --> Parameter_Control : watchedHandles, listens to ValueUpdated
     Parameter_Update --> KeyBindings : listens to ModifiersChanged
     Parameter_Update ..> SessionNotes : records each commit
+    Parameter_Update --> Runtime : writes TRIALS.trials
     BehaviorGUI ..> Parameter_Update : addUpdateButton
 
     note for Parameter_Update "Handle class owning one uibutton. Its label, colour and enabled state are all derived from whether any watched control has an uncommitted edit. It installs no figure key callback of its own."
 ```
 
-`Parameter_Update`, `Parameter_Control`, `KeyBindings` and `BehaviorGUI` are in the `gui` package; `SessionNotes` is `epsych.SessionNotes`. The diagram drops the prefixes.
+`Parameter_Update`, `Parameter_Control`, `KeyBindings` and `BehaviorGUI` are in the `gui` package (the first two in `gui.components`); `SessionNotes` and `Runtime` are `epsych.SessionNotes` and `epsych.Runtime`. The diagram drops the prefixes. `$` marks the static.
 
 ## Properties
 
@@ -89,15 +99,19 @@ u = gui.components.Parameter_Update(RUNTIME, parent, KeySource = obj.Keys)
 | `commitPending()` | What a **keyboard shortcut** calls. Returns immediately when nothing is pending, matching the button's own disabled state, then defers to `commit_changes` |
 | `commit_changes(src, event)` | Push every staged edit to the trial table, and — in immediate mode or for a software parameter — to `hw.Parameter.Value`. Records each change as a session note |
 | `reset_changes(src, event)` | **Discard** pending edits — hold `Ctrl` and click. Calls each control's `reset_value`; nothing reaches hardware or the trial table |
-| `value_changed(src, event)` | The `ValueUpdated` listener: repaints label, colour and `Enable` |
+| `value_changed(src, event)` | The `ValueUpdated` listener: repaints label, colour and `Enable`. It calls no `drawnow`, because it also runs inside a trial-boundary dispatch when a boundary write satisfies or supersedes a staged edit — a `drawnow` there would render every pending graphics update before the trial could start |
 | `modifiers_changed(mods)` | Repaint the button to advertise what a click will do given the modifiers held. Guarded with `isempty(obj.watchedHandles)` because the modifier listener is live from construction, before any handles are watched |
 | `key_press` / `key_release` | Legacy adapters onto `modifiers_changed`, kept for a caller wiring key events by hand |
 | `button_pushed(src, event)` | Routes the click to `reset_changes` or `commit_changes` |
 | `set.watchedHandles(h)` | Registering the controls **is** what wires the `ValueUpdated` listeners |
+| `getComponentSpec()` | **Static.** The `gui.ComponentSpec` that puts the button on [[gui.BehaviorBuilder|gui.BehaviorBuilder-Class-Reference]]'s palette: `KeySource` is injected from the GUI's `Keys`, and `Ctrl+Enter` is bound to `commitPending` |
+| `remarkPending_(h, pending)` | **Private.** Puts an edit back to pending after its commit write threw, through the control's `value_changed` — assigning `h.Value` would be skipped, since `Value` is `AbortSet` and the widget already shows the pending value |
 
 ## What a commit writes
 
-`commit_changes` walks the watched controls with a pending edit and splits three ways:
+`commit_changes` walks the watched controls with a pending edit. For each it takes the edit and **clears the control's pending mark before writing** (`reset_label`): a control ignores outside writes while it holds a pending edit — that is what keeps a trial boundary from replacing it — so clearing first is what lets this commit's own write show the value the parameter actually took, clamped or rewritten by an `Expression`. That shown value is what the trial table gets. If the write throws, `remarkPending_` puts the edit back, so a failed commit keeps the operator's value and its green highlight.
+
+The write itself splits three ways:
 
 | Case | What happens |
 |---|---|
@@ -106,6 +120,8 @@ u = gui.components.Parameter_Update(RUNTIME, parent, KeySource = obj.Keys)
 | Otherwise (deferred, the default) | Only the trials-table column, so the value reaches the animal at the next trial boundary |
 
 A deferred edit to a parameter with **no** trials-table column reaches nothing: that is reported to the operator at level 0 rather than silently staged.
+
+After the table is written, the parameters whose column was written go to `epsych.Runtime.holdCommittedValues`. A phase load schedules a recompile that rebuilds every column from the parameters' design `Values` at the next boundary, so a commit made between the load and that boundary would otherwise last one trial; while the recompile is pending, `holdCommittedValues` brings each committed single-level parameter's `Values` up to the committed value. With nothing pending it does nothing, which keeps one session's edits out of the next Run's compile.
 
 `RUNTIME.TRIALS.writeParamIdx` maps `P.validName` to the column, and is built at start-up by [`ep_TimerFcn_Start`](https://github.com/dstolz/epsych2/blob/master/runtime/timerfcns/ep_TimerFcn_Start.m). The implementation still notes *CURRENTLY ONLY WORKS FOR SINGLE SUBJECT* — a multi-box rig needs one updater per subject.
 

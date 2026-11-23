@@ -1,18 +1,20 @@
 # <img src="images/icons/analysis.svg" width="26" height="26" alt=""> `psychophysics.Detection` Class Reference
 
-Hit rate, false-alarm rate, d', A' and bias for a detection task, grouped by unique stimulus value: [obj/+psychophysics/@Detection/Detection.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m).
+Yes/no (Go/No-Go) detection analysis by stimulus value — hit rate and, against one pooled false-alarm rate, d', A', criterion c and B'' for each value: [obj/+psychophysics/@Detection/Detection.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/%40Detection/Detection.m).
 
-This page is the class card. For how the package fits together, read [[Psychophysics-Framework]]; for the plots built on it, [[gui.components.PsychPlot|gui.components.PsychPlot-Class-Reference]] and [[gui.components.SlidingWindowPerformancePlot|gui.components.SlidingWindowPerformancePlot-Class-Reference]].
+This page is the class card. For how the package fits together, read [[Psychophysics-Framework]]; for the plots built on it, [[gui.components.PsychPlot|gui.components.PsychPlot-Class-Reference]] and [[gui.components.SlidingWindowPerformancePlot|gui.components.SlidingWindowPerformancePlot-Class-Reference]]; for the long-form rationale, the repo doc linked at the bottom.
 
 ## Table of contents
 
 - [Class diagram](#class-diagram)
-- [Inheritance: not a Psych subclass](#inheritance-not-a-psych-subclass)
+- [Inheritance](#inheritance)
 - [Properties](#properties)
-- [Counts, rates, and the two hit rates](#counts-rates-and-the-two-hit-rates)
+- [Results](#results)
 - [Methods](#methods)
-- [Static forwarders](#static-forwarders)
+- [Settings recompute and broadcast](#settings-recompute-and-broadcast)
+- [Online: one box, seeded](#online-one-box-seeded)
 - [Defaults that are decisions](#defaults-that-are-decisions)
+- [Changes from the pre-Psych class](#changes-from-the-pre-psych-class)
 - [Usage](#usage)
 - [See also](#see-also)
 
@@ -22,225 +24,234 @@ This page is the class card. For how the package fits together, read [[Psychophy
 classDiagram
     direction TB
 
-    class Detection {
-        +TRIALS
+    class Psych {
+        <<abstract>>
         +Parameter
-        +infCorrection
-        +IncludeAborts
-        +targetTrialType
-        +ttStimulus
-        +ttCatch
-        +BitsInUse
-        +BitColors
-        +Events
-        +M
-        +N
-        +RUNTIME
+        +StimulusTrialType
+        +CatchTrialType
+        +ExcludedTrials
         +DATA
-        +trialValues
-        +uniqueValues
-        +countUniqueValues
-        +Count
-        +Rate
-        +Hit_Rate
-        +FA_Rate
-        +DPrime
-        +APrime
-        +Bias
-        +ValidParameters
-        +ParameterName
+        +Events
+        +refresh()
+        +setData(DATA)
+    }
+
+    class Detection {
+        +TrialWindow
+        +IncludeAborts
+        +CorrectionMode
+        +infCorrection
+        +BoxID
+        +Subject
+        +Results
+        +SourceSubject
+        +SourceBoxID
+        +ParameterField
+        +ROW_COLORS
+        +metric(name)
+        +summary()
+        +windowed(windowSize)
+        +candidateParameters()
+        +sourceLabel()
         +update_data(src, event)
-        +d_prime(H, F, bounds)$
-        +a_prime(H, F)$
-        +bias(H, F, bounds)$
-        +norminv(r, bounds)$
-        -parameterField()
+        +metricNames()$
+        #recomputeResults_()
+        #normalizeParameter_(P)
     }
 
     class Metrics {
+        +fromCounts()$
         +rate()$
         +rateDenominator()$
-        +dprime()$
-        +aprime()$
-        +criterion()$
-        +z()$
     }
-
-    class EventHub {
-        +NewData
-    }
-    class BitMask {
-        <<enumeration>>
-    }
+    class TrialWindow
 
     class PsychPlot
-    class Performance
     class SlidingWindowPerformancePlot
+    class Performance
+    class History
 
-    Detection "1" o-- "1" EventHub : Events, re-broadcasts NewData
-    Detection ..> Metrics : every formula forwards here
-    Detection ..> BitMask : decodes RespCode into M and N
-    PsychPlot --> Detection : displays
-    Performance --> Detection : displays
-    SlidingWindowPerformancePlot --> Detection : displays, and follows IncludeAborts
+    Psych <|-- Detection
+    Detection --> TrialWindow : TrialWindow
+    Detection ..> Metrics : every formula, via fromCounts
+    PsychPlot --> Detection : Values and metric(PlotType)
+    SlidingWindowPerformancePlot --> Detection : windowed(w)
+    Performance --> Detection : Results
+    History --> Detection : DATA, BitColors
 
-    note for Detection "handle and matlab.mixin.SetGet -- NOT a psychophysics.Psych subclass. It predates the base class and carries its own listener, DATA unwrapping and Events hub."
+    note for Detection "Every setting recomputes Results and broadcasts Events.NewData once. Reading a result never changes anything."
 ```
 
-`Detection` and `Metrics` are in the `psychophysics` package, `EventHub` and `BitMask` in `epsych`, and the three displays in `gui`; the diagram drops the prefixes. `$` marks a static member.
+`Psych`, `Detection`, `Metrics` and `TrialWindow` are in the `psychophysics` package; the four displays are in `gui.components`. The diagram drops the prefixes. `$` marks a static member; `Psych`'s members are abridged to the ones this class leans on.
 
-## Inheritance: not a Psych subclass
+## Inheritance
 
 ```matlab
-classdef Detection < handle & matlab.mixin.SetGet
+classdef Detection < psychophysics.Psych
 ```
 
-This is the one analysis in the package that does **not** inherit [[psychophysics.Psych|psychophysics.Psych-Class-Reference]]. It predates the base class and reimplements the parts it needs: its own `NewData` listener, its own `DATA` unwrapping, and its own `epsych.EventHub`.
+A [[psychophysics.Psych|psychophysics.Psych-Class-Reference]] subclass since 2026-11-17. It used to stand alone (`handle & matlab.mixin.SetGet`) with its own listener, `DATA` unwrapping and `Events` hub, which is where most of its defects came from (see [Changes from the pre-Psych class](#changes-from-the-pre-psych-class)). From the base it now inherits:
 
-Two consequences a reader would otherwise re-derive:
+- **online or offline.** Constructed with an `epsych.Runtime` it follows `NewData`; constructed with a saved `DATA` struct array it computes once and changes only through `setData`.
+- `ExcludedTrials`, `responseCodes` (one per trial, never dropped), the trial-type masks (from `DATA.TrialType`, else the `TrialType_*` bits), and its own `Events` hub.
 
-- **There is no struct-source construction path.** The constructor is `Detection(RUNTIME, Parameter, targetTrialType)` and unconditionally attaches `addlistener(RUNTIME.EVENTS,'NewData',...)`, so it needs a runtime with an event hub. That is why [[epsych.ReviewSession|epsych.ReviewSession-Class-Reference]] replays a finished session through a **real** `epsych.Runtime` with a real `EventHub` rather than a fake — required, not tidy.
-- **`TRIALS` is one subject's trial struct, not the array.** `update_data` assigns `obj.TRIALS = event.Data`, and `DATA` reads `TRIALS.DATA`.
+It overrides two members:
+
+| Override | Why |
+|---|---|
+| `normalizeParameter_` | Accepts a `DATA` field **name** as `Parameter` online as well as offline. The analysis reads only the field; the base refuses a name online because a `Staircase` needs the `hw.Parameter` itself. This is how a plot switches its independent variable mid-session |
+| `update_data` | Drops another box's `NewData` when `BoxID` is set, records `SourceSubject`/`SourceBoxID`, then defers to the base |
 
 ## Properties
 
-### Configuration
+### Settings
 
-| Property | Attributes | Default | Role |
+All `SetObservable`. Each one recomputes and broadcasts when it changes — see [below](#settings-recompute-and-broadcast).
+
+| Property | Type | Default | Role |
 |---|---|---|---|
-| `TRIALS` | `SetObservable` | — | The trial structure, normally one element of `RUNTIME.TRIALS`. Replaced on every `NewData` |
-| `Parameter` | `SetObservable`, `(1,1)` | — | The `hw.Parameter` whose value groups the analysis |
-| `infCorrection` | `SetObservable`, `(1,2) double`, exclusive of 0 and 1 | `[0.05 0.95]` | Clamp applied before the z-transform in `DPrime` and `Bias`. **`APrime` ignores it** |
-| `IncludeAborts` | `SetObservable`, `logical` | `false` | Count aborts against `Hit_Rate` and `FA_Rate` as failures to respond |
-| `targetTrialType` | `SetObservable`, `epsych.BitMask` | `TrialType_0` (constructor default `Undefined`) | Which trial type `Count`, `Rate`, `trialValues` and `uniqueValues` describe |
-| `ttStimulus` / `ttCatch` | `SetObservable`, `epsych.BitMask` | `TrialType_0` / `TrialType_1` | Which trial type is the stimulus and which the catch |
-| `BitsInUse` | `SetObservable` | `epsych.BitMask.getResponses` | Response codes a display should visualize |
-| `BitColors` | `SetObservable`, `(5,1) string` | five pastel hexes | One color per entry in `BitsInUse` |
+| `Parameter` | inherited | `[]` | `hw.Parameter` or `DATA` field name; stimulus trials are grouped by its value |
+| `StimulusTrialType` | inherited, `epsych.BitMask` | `TrialType_0` | Trials grouped by value |
+| `CatchTrialType` | inherited, `epsych.BitMask` | `TrialType_1` | Trials pooled for the false-alarm rate |
+| `ExcludedTrials` | inherited | none | Logical mask or 1-based indices to drop |
+| `TrialWindow` | `psychophysics.TrialWindow` | all | Trials included; the setter takes anything `TrialWindow.parse` takes (`"last 20"`, `50`, `[20 100]`) |
+| `IncludeAborts` | `(1,1) logical` | `false` | Count aborts against both rates as failures to respond |
+| `CorrectionMode` | `"none"`, `"clamp"`, `"halfcell"`, `"loglinear"` | `"clamp"` | Handling of rates of 0 and 1 before the z-transform behind d' and c. A' and B'' take the observed rates under every mode |
+| `infCorrection` | `(1,2) double`, exclusive of 0 and 1 | `[0.05 0.95]` | Rate bounds for `"clamp"` |
+| `BoxID` | scalar or empty | `[]` | Follow only this box's `NewData`. Empty follows every box |
+| `Subject` | `string` | `""` | Title label; empty uses the subject the session names |
 
-`targetTrialType` defaults to `epsych.BitMask.Undefined` **in the constructor**, which the getters read as "every trial type", not as a missing value.
-
-### Computed state
+### State
 
 | Property | Attributes | Role |
 |---|---|---|
-| `Events` | `SetAccess = private` | This analysis's own `epsych.EventHub`; `NewData` is re-broadcast on it after each update |
-| `M` | `SetAccess = private` | Logical array per decoded bitmask flag, refreshed by `update_data` |
-| `N` | `SetAccess = private` | Counts per decoded flag, from the same `epsych.BitMask.decode` call |
-| `RUNTIME` | `SetAccess = private` | The runtime the listener is attached to |
-| `Helper` | `Dependent, Hidden` | Deprecated alias for `Events` |
+| `Results` | `SetAccess = protected` | The computed analysis — see [Results](#results) |
+| `SourceSubject` | `SetAccess = private` | Subject named by the last accepted `NewData` (or the seeded `TRIALS` entry) |
+| `SourceBoxID` | `SetAccess = private` | Box of the same |
+| `ParameterField` | `Dependent` | The `DATA` field the analysis reads, as a string; `""` with no `Parameter` |
+| `ROW_COLORS` | `Constant, Hidden` | Five pastel hexes assigned to `BitColors`, in `epsych.BitMask.getResponses` order (Hit, Miss, CR, FA, Abort), so `gui.components.History` rows keep readable text |
+| `BOOKKEEPING_FIELDS` | `Constant, Hidden` | `RespCode`, `ResponseCode`, `TrialType`, `TrialIndex`, `TrialID`, `computerTimestamp`, `isTest` — never offered as an independent variable |
 
-### Dependent
+## Results
 
-| Property | Returns |
-|---|---|
-| `DATA` | `TRIALS.DATA`, with any field still holding an `hw.Parameter` handle unwrapped to its `Value` — legacy records only; the runtime writes plain values |
-| `responseCodes` | `uint32` row from `DATA.RespCode`, else `DATA.ResponseCode`, else empty |
-| `ResponsesEnum` / `ResponsesChar` | The response codes as `epsych.BitMask` values / cellstr names |
-| `trialIndex`, `Trial_Index` | `TRIALS.TrialIndex`; `Trial_Index` returns `1` rather than `[]` before any trial |
-| `trialCount` | Trials matching `targetTrialType`, or all of them when it is `Undefined` |
-| `NumTrials` | `numel(DATA)` — every trial, regardless of type |
-| `trialTypes`, `TrialType` | Per-trial types as `epsych.BitMask` values / as numbers |
-| `trialValues` | The tracked parameter's value on each `targetTrialType` trial |
-| `uniqueValues`, `ParameterValues` | `unique(trialValues)`. `ParameterValues` is the alias `gui.components.PsychPlot` reads |
-| `countUniqueValues` | Trials at each unique value |
-| `Count`, `Rate` | Struct arrays, one element per unique value — see below |
-| `Hit_Rate`, `Miss_Rate`, `FA_Rate`, `CR_Rate` | Scored rates — see below |
-| `Hit_Ind`, `Miss_Ind`, `FA_Ind`, `CR_Ind` | Logical masks straight off the response codes, over every trial |
-| `DPrime`, `APrime`, `Bias` | One per unique stimulus value, against the session's catch-trial false alarm rate |
-| `ValidParameters` | `DATA` field names that are also in `TRIALS.writeparams` |
-| `ParameterName` | The analyzed parameter's name. **Settable** to any member of `ValidParameters`, which changes the independent variable |
-| `SUBJECT` | `TRIALS.Subject` |
+Recomputed on every trial and every setting change. Every field is present from construction, so a display can read `Results.X` before the first trial.
 
-## Counts, rates, and the two hit rates
+| Field | Shape | Meaning |
+|---|---|---|
+| `Parameter` | string | The `DATA` field grouped by |
+| `Values` | 1×K | Stimulus values, ascending |
+| `N.Trials`, `N.Hit`, `N.Miss`, `N.Abort` | 1×K | Per value |
+| `N.Scored` | 1×K | The hit rate's denominator: `Hit+Miss`, plus `Abort` under `IncludeAborts` |
+| `Catch.Trials`, `.FalseAlarm`, `.CorrectReject`, `.Abort`, `.Scored` | scalars | The pooled catch trials |
+| `Rate.Hit`, `Rate.Miss` | 1×K | Over `N.Scored` |
+| `Rate.FalseAlarm`, `Rate.CorrectReject` | scalars | Over `Catch.Scored` |
+| `DPrime`, `APrime`, `Criterion`, `BPrimePrime` | 1×K | Each value's hit rate against the pooled false-alarm rate |
+| `NumNoValue` | scalar | Stimulus trials left out because they recorded no numeric value for `Parameter` |
+| `TrialIndex` | 1×n | Trials included (`TrialWindow` minus `ExcludedTrials`) |
+| `Window` | `TrialWindow` | The window applied |
+| `Message` | string | Why `Values` is empty — no trials, no `Parameter`, no such field, no stimulus trial with a value yet — or `""` |
 
-This is the part that surprises people.
-
-- **`Count`** is a struct array, one element per unique parameter value, with a field per defined `epsych.BitMask` name holding the number of trials at that value carrying the bit. Only `targetTrialType` trials are counted.
-- **`Rate`** divides those counts by `countUniqueValues` — the number of trials at that value. So `Rate(i).Hit` is *the proportion of every trial at that value that was a hit*.
-- **`Hit_Rate`** is not that. It is `Hit / (Hit + Miss)` at each value, so an aborted trial does not depress the rate, and `IncludeAborts` moves the denominator through `psychophysics.Metrics.rateDenominator`.
-- **`FA_Rate`** is `FA / (FA + CR)` over **every catch trial in the session**, replicated across the unique stimulus values so it plots against them. `CR_Rate` and `Miss_Rate` are its and `Hit_Rate`'s complements — with `IncludeAborts` on, `Miss_Rate` is therefore "the proportion that were not hits" rather than the miss rate proper.
-
-> ⚠️ **`DPrime`, `APrime` and `Bias` read `Rate`, not `Hit_Rate`.** Each takes `Rate(i).Hit` at a stimulus value against `Rate(1).FalseAlarm` over the catch trials. On a session containing aborts those denominators differ from `Hit_Rate`'s, so d' and the hit rate on the same plot are not computed over the same trials. The source marks the catch/stimulus toggling in `get.DPrime` as "kludgy and should be reworked".
+With no catch trials the false-alarm rate is `NaN`, and so are d' and c; the hit rates are still defined. With no stimulus trials `Values` is empty and `Message` says so; the false-alarm rate is still computed.
 
 ## Methods
 
-| Method | Role |
+| Method | Returns |
 |---|---|
-| `Detection(RUNTIME, Parameter, targetTrialType)` | Constructor. `targetTrialType` defaults to `epsych.BitMask.Undefined`, meaning every trial type. Attaches the `NewData` listener |
-| `update_data(~, event)` | The listener callback: replaces `TRIALS`, re-decodes `M` and `N`, and re-broadcasts `NewData` on `obj.Events` wrapped in `epsych.TrialsData` |
-| `delete()` | Deletes the listener, logging any failure through `vprintf(0,1,ME)` |
-| `parameterField()` | **Private.** The `DATA` field name — the `ParameterName` override when set, else `Parameter.validName` |
+| `Detection(source, Parameter, Name=Value)` | Constructor. Options: every setting in the table above |
+| `metric(name)` | One metric as a row over `Results.Values`, for plotting. `name` is one of `HitRate`, `MissRate`, `FARate`, `CRRate`, `DPrime`, `APrime`, `Criterion`, `BPrimePrime`; the pooled `FARate` and `CRRate` are repeated once per value so every metric lines up with `Values` |
+| `summary()` | A table, one row per value: `Value`, `Trials`, `Hits`, `Misses`, `Aborts`, `HitRate`, `DPrime`, `APrime`, `Criterion`. The pooled catch side is in `Results.Catch` |
+| `windowed(windowSize)` | Every metric as a curve over trials: row t is computed from the window ending at trial t — all trials so far when `windowSize` is 0 (default), else the last `windowSize`. Fields: `TrialIndex` (n×1), `Values` (1×K), `WindowSize`, `HitRate`, `DPrime`, `APrime`, `Criterion`, `BPrimePrime`, `NScored` (n×K), `FARate`, `CatchScored` (n×1). Honours `ExcludedTrials` but **not** `TrialWindow` — the window is its own |
+| `candidateParameters()` | `DATA` fields that could be the independent variable: every field holding a numeric value on at least one trial, `BOOKKEEPING_FIELDS` left out. What `gui.components.PsychPlot`'s abscissa picker offers |
+| `sourceLabel()` | `"Subject [box]"` for a title — `Subject`, else `SourceSubject`; `BoxID`, else `SourceBoxID`. `""` when neither is known |
+| `metricNames()` | **Static.** Every name `metric` accepts, for a plot's type picker |
+| `update_data(src, event)` | The `NewData` listener — box filter, then the base class |
+| `delete()` | Releases the settings listener; the base releases the runtime one |
 
-## Static forwarders
+## Settings recompute and broadcast
 
-All four delegate to [[psychophysics.Metrics|psychophysics.Metrics-Class-Reference]] and are kept because they are public API that lab code and an inherited mixin call.
+`Parameter`, `StimulusTrialType`, `CatchTrialType`, `TrialWindow`, `ExcludedTrials`, `IncludeAborts`, `CorrectionMode` and `infCorrection` each recompute `Results` and broadcast `Events.NewData` **once** when set. The three declared by `Psych` have no setter this class can define, so they are caught with a `PostSet` listener; the rest have setters. During construction nothing recomputes until the end, so the constructor's options cost one computation, not eight.
 
-```matlab
-d = psychophysics.Detection.d_prime(hitRate, faRate, bounds);   % Metrics.dprime, Correction="clamp"
-a = psychophysics.Detection.a_prime(hitRate, faRate);           % Metrics.aprime
-c = psychophysics.Detection.bias(hitRate, faRate, bounds);      % Metrics.criterion
-n = psychophysics.Detection.norminv(r, bounds);                 % Metrics.correctRates then Metrics.z
-```
+That is how `gui.components.PsychPlot`'s abscissa picker works: it sets `Parameter`, and the plot, the sliding-window curve and the history table over the same object all move together.
 
-Their `bounds` argument defaults to `[0.01 0.99]` — **not** the `[0.05 0.95]` of the `infCorrection` property, which is the historic default of each entry point preserved. `a_prime` takes no bounds at all.
+## Online: one box, seeded
 
-`norminv` carries one behavior change from the code it replaced: an undefined rate now yields `NaN`. The `max`/`min` clamp it replaced dropped `NaN` — `min(NaN,0.99)` is `0.99` — so a missing rate silently became a bound.
+- **One box.** On a multi-box rig `NewData` arrives for every box. `BoxID` restricts the analysis to one; empty follows every box, which is right for a single-box rig and mixes subjects on a multi-box one (the `gui.components.ParameterScatter` convention). Changing `BoxID` on an online analysis takes that box's trials from the runtime at once.
+- **Seeding.** An online analysis constructed mid-session — a pop-out, a review, a second analysis built after the first trials — takes its box's trials from `RUNTIME.TRIALS` at construction rather than reading empty until the next trial. With no `BoxID` only a single-subject runtime is unambiguous; a multi-box one waits for its `NewData`.
 
 ## Defaults that are decisions
 
-- **A response code is read from `RespCode` first, `ResponseCode` second.** `ResponseCode` is the older name for the same field and is still what many saved sessions carry. Reading only `RespCode` made such a session analyze as **zero trials — silently**, because every count, rate and d′ then comes back empty rather than erroring, so the failure looked like a subject who never responded. `Detection` is not a `Psych` subclass, so it needs its own resolver; `RespCode` wins where a file carries both, matching every other resolver in the package. Standing check: [tmp/smoke_test_detection_respcode.m](https://github.com/dstolz/epsych2/blob/master/tmp/smoke_test_detection_respcode.m).
-- **Reading `DPrime`, `APrime`, `Bias`, `Hit_Rate` or `FA_Rate` writes `targetTrialType`.** Each getter flips the property to `ttCatch`, reads the catch-trial rate, then flips it to `ttStimulus` and leaves it there. A getter with a side effect on an observable property: anything listening to `targetTrialType`, and any subsequent read of `Count`, `Rate` or `trialValues`, sees the stimulus type whatever it was set to before.
-- **`Rate` is the proportion of all trials at a value, and stays that way.** `Hit_Rate` used to be `[obj.Rate.Hit]` and no longer is; `Rate` was left alone because it is what displays showing a per-outcome breakdown read.
-- **`FA_Rate` is one session-wide number, replicated.** A catch trial carries no stimulus value, so there is nothing to group it by; replication is what lets it be drawn on the same x-axis as the hit rates.
-- **`infCorrection` moves d' and bias but never A'.** A' is defined at rates of 0 and 1, so clamping would only bias it toward chance — the correction is passed to `d_prime` and `bias` and withheld from `a_prime` at every call site.
-- **Aborts are excluded from `Hit_Rate` and `FA_Rate` by default**, matching the rest of the toolbox. `gui.components.SlidingWindowPerformancePlot` follows `IncludeAborts` from its analysis object rather than carrying its own copy. Before 2026-08-19 this class divided by every trial at a stimulus value while `SessionMetrics` did not, so one session gave two different d'.
-- **`M` and `N` are refreshed only by `update_data`.** They are decoded once per `NewData` event rather than per property read, and `Count` slices them; assigning `TRIALS` by hand does not refresh them.
-- **`ParameterName` validates against `ValidParameters`.** Setting it to a field that is not a written parameter raises `psychophysics:Detection:invalidParameter`, so switching the independent variable cannot silently group by a field the protocol never wrote. With no `TRIALS` yet, `ValidParameters` is empty and the assertion passes.
-- **`Trial_Index` returns 1 before the first trial where `trialIndex` returns `[]`.** The two exist separately because a plot indexing with the value needs a number.
+- **Reading never writes.** The pre-Psych getters set `targetTrialType` as a side effect, so a `PsychPlot` sharing the object with a sliding-window plot read its values over one set of trials and its rates over another. Every result is now computed once into `Results`; `metric` and `windowed` only read.
+- **Every catch trial goes into one pool**, whatever value it recorded. A catch trial carries no stimulus, so there is nothing meaningful to group it by; each stimulus value is scored against the same false-alarm rate.
+- **`psychophysics.Metrics` owns every formula.** A row of per-value counts is handed to `Metrics.fromCounts` against the pooled catch counts and broadcasts to one value per stimulus level, so for a single stimulus value the result agrees exactly with [[psychophysics.SessionMetrics|psychophysics.SessionMetrics-Class-Reference]].
+- **Aborts are excluded from both rates by default** (`IncludeAborts = false`), so the rates describe the trials the subject answered — `Metrics.rateDenominator`'s rule, followed by `gui.components.SlidingWindowPerformancePlot` from its analysis object.
+- **A' is never corrected.** It is the nonparametric index (Grier 1971): chance is 0.5, and it is defined at rates of 0 and 1, so it takes the observed rates under every `CorrectionMode` — correcting them would only bias it toward chance. B'' likewise.
+- **`infCorrection` defaults to `[0.05 0.95]`**, not the `[0.01 0.99]` `Metrics` uses for `"clamp"` — this class's historic bounds, kept.
+- **An unlabeled paradigm is all stimulus trials.** When neither `DATA.TrialType` nor the `TrialType_*` bits mark a single stimulus or catch trial, every trial is both, with false alarms counted wherever they were scored — the rule `SessionMetrics` applies.
+- **Stimulus values are read per trial.** A trial with an empty value reads `NaN` and is counted in `NumNoValue`, rather than being dropped and sliding every later value onto the wrong trial.
+- **The displays declare `psychTypes = "psychophysics.Detection"`**, so a behavior GUI whose analysis is a `Staircase` skips `PsychPlot`, `Performance` and `SlidingWindowPerformancePlot` at debug level instead of failing.
+
+## Changes from the pre-Psych class
+
+Nothing was kept for compatibility. What replaced what:
+
+| Before | Now |
+|---|---|
+| `Detection(RUNTIME, P, epsych.BitMask.TrialType_0)` | `Detection(RUNTIME, P)` — the stimulus trial type is the `StimulusTrialType` option |
+| `uniqueValues`, `Count`, `countUniqueValues` | `Results.Values`, `Results.N` |
+| `Hit_Rate`, `FA_Rate`, `Miss_Rate`, `CR_Rate` | `Results.Rate`, or `metric("HitRate")` … |
+| `DPrime`, `APrime`, `Bias` | `Results.DPrime`, `.APrime`, `.Criterion` |
+| `Rate` (proportion of all trials at a value) | gone: every rate uses the aborts policy |
+| `Hit_Ind`, `FA_Ind`, … | `epsych.BitMask.decode(D.responseCodes)` |
+| `NumTrials`, `Trial_Index`, `trialIndex` | `trialCount` |
+| `targetTrialType`, `ttStimulus`, `ttCatch` | `StimulusTrialType`, `CatchTrialType` |
+| `ParameterName = …`, `ValidParameters` | `Parameter = "Field"`, `candidateParameters()` |
+| `TRIALS`, `SUBJECT`, `M`, `N` | `DATA`, `sourceLabel()` |
+| statics `d_prime`, `a_prime`, `bias`, `norminv` | `psychophysics.Metrics.dprime`, `.aprime`, `.criterion`, `.z` |
+| `PsychPlot.PlotType` `'Hit_Rate'`, `'FA_Rate'`, `'Bias'` | `'HitRate'`, `'FARate'`, `'Criterion'` (and `'BPrimePrime'`) |
+| `SlidingWindowPerformancePlot.plotType` `"dPrime"`, `"aPrime"`, `"Bias"` | `"DPrime"`, `"APrime"`, `"Criterion"` |
+| `Performance.TargetTrialType` | the analysis's `StimulusTrialType` |
+
+The defects this fixed are listed in the repo doc; each is checked by [tmp/smoke_test_detection.m](https://github.com/dstolz/epsych2/blob/master/tmp/smoke_test_detection.m). The two that changed numbers: d', A' and bias used the false-alarm rate at the **lowest catch-trial value only**, and ignored the aborts policy that `Hit_Rate` applied — one session, two hit rates.
 
 ## Usage
 
 ```matlab
-P = psychophysics.Detection(RUNTIME, RUNTIME.find_parameter('ToneLevel'));
+D = psychophysics.Detection(RUNTIME, RUNTIME.find_parameter('ToneLevel'));   % online
+D = psychophysics.Detection(RUNTIME, "ToneLevel", BoxID=2);                  % online, by field name, one box
+D = psychophysics.Detection(S.Data, "ToneLevel", TrialWindow="last 100");    % offline
 
-P.uniqueValues        % the stimulus levels presented
-P.Hit_Rate            % Hit/(Hit+Miss) at each level
-P.FA_Rate             % the session's catch-trial false alarm rate, replicated
-P.DPrime              % d' per level, clamped by infCorrection
-P.APrime              % A' per level, uncorrected
+D.Results.Values        % the stimulus levels presented
+D.Results.Rate.Hit      % Hit/(Hit+Miss) at each level
+D.Results.Rate.FalseAlarm  % the pooled catch-trial false-alarm rate
+D.metric("DPrime")      % d' per level, a row over Values
+D.summary()             % one row per level
 ```
 
-Switching the independent variable and the aborts policy:
+Switching the independent variable and the aborts policy — each line recomputes and broadcasts:
 
 ```matlab
-P.ValidParameters              % the fields the protocol actually wrote
-P.ParameterName = 'ToneFreq';
-P.IncludeAborts = true;        % score aborts as failures to respond
-P.infCorrection = [0.01 0.99]; % moves DPrime and Bias, never APrime
+D.candidateParameters()        % fields that could be the x axis
+D.Parameter = "ToneFreq";
+D.IncludeAborts = true;        % score aborts as failures to respond
+D.CorrectionMode = "loglinear";
 ```
 
-Driving a plot, and listening to the analysis rather than the runtime:
+A sliding-window curve, and listening to the analysis rather than the runtime:
 
 ```matlab
-plt = gui.components.PsychPlot(P, ax);
-plt.PlotType = 'APrime';
-addlistener(P.Events, 'NewData', @(src,evt) disp(P.DPrime));
-```
-
-The statics work on any pair of rates, with no object at all:
-
-```matlab
-psychophysics.Detection.a_prime(0.8, 0.2)              % 0.875
-psychophysics.Detection.a_prime([0.3 0.6 0.9], 0.2)    % rates broadcast
+W = D.windowed(50);            % last-50-trial window ending at every trial
+plot(W.TrialIndex, W.DPrime)
+addlistener(D.Events, 'NewData', @(src,evt) disp(D.Results.DPrime));
 ```
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[psychophysics.Metrics Class Reference|psychophysics.Metrics-Class-Reference]] — the arithmetic every static here forwards to
-- [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the session-level summary, over a trial window
-- [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — the base class this one does *not* inherit
-- [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]] · [[gui.components.Performance Class Reference|gui.components.Performance-Class-Reference]] · [[gui.components.SlidingWindowPerformancePlot Class Reference|gui.components.SlidingWindowPerformancePlot-Class-Reference]] — the displays
+- [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — the base class
+- [[psychophysics.Metrics Class Reference|psychophysics.Metrics-Class-Reference]] — the arithmetic every result comes from
+- [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the same arithmetic collapsed over every stimulus value, over a trial window
+- [[psychophysics.TrialWindow Class Reference|psychophysics.TrialWindow-Class-Reference]] — `TrialWindow`
+- [[gui.components.PsychPlot Class Reference|gui.components.PsychPlot-Class-Reference]] · [[gui.components.Performance Class Reference|gui.components.Performance-Class-Reference]] · [[gui.components.SlidingWindowPerformancePlot Class Reference|gui.components.SlidingWindowPerformancePlot-Class-Reference]] · [[gui.components.History Class Reference|gui.components.History-Class-Reference]] — the displays
 - [[epsych.BitMask Class Reference|epsych.BitMask-Class-Reference]] · [[epsych.EventHub Class Reference|epsych.EventHub-Class-Reference]] · [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]
-- Repo docs: [psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md), [psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md)
+- Repo docs: [psychophysics_Detection.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Detection.md), [psychophysics_Metrics.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_Metrics.md), [psychophysics_APrime.md](https://github.com/dstolz/epsych2/blob/master/documentation/psychophysics/psychophysics_APrime.md)

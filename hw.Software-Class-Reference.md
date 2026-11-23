@@ -32,6 +32,8 @@ classDiagram
         +trigger(name)
         +set_parameter(name, value)
         +get_parameter(name)
+        +resetSession(runtime)
+        +isSimulated()
         +selfTest(Invasive)
         +mode_handler(src, event)
         +getCreationSpec()$
@@ -47,7 +49,7 @@ classDiagram
     Interface <|-- Software
     Software "1" o-- "1" Module : one module, 'Software'/'Params'
 
-    note for Software "IsConnected is a plain property fixed at true. hw.Parameter.get.Value tests isa(Parent,'hw.Software') explicitly, so reads never reach get_parameter."
+    note for Software "IsConnected is a plain property fixed at true. hw.Parameter.get.Value recognises an hw.Software parent (resolved once per parameter), so reads never reach get_parameter."
 ```
 
 ## What it is for
@@ -62,7 +64,7 @@ Three jobs, all of which need a parameter that behaves like a hardware parameter
 
 `hw.Parameter.get.Value` normally calls `Parent.get_parameter(obj)`. On a software backend there is nothing behind the parameter *but* the parameter, so an honest implementation would read `P.Value` — which re-enters `get.Value` and never terminates.
 
-The resolution is in `hw.Parameter`, not here: `get.Value` short-circuits on `isa(obj.Parent, 'hw.Software')` and returns the locally stored value. `hw.Software.get_parameter` is therefore unreachable from the normal read path, and returns `NaN` for anyone who calls it directly. The would-be implementation is left commented in the source with the reason.
+The resolution is in `hw.Parameter`, not here: `get.Value` short-circuits on an `hw.Software` parent (the kind of parent is resolved once per parameter and cached, since `Parent` is immutable) and returns the locally stored value. [[hw.ReadPlan|hw.ReadPlan-Class-Reference]] likewise never batches a software parameter — it leaves it on `P.Value`. `hw.Software.get_parameter` is therefore unreachable from the normal read path, and returns `NaN` for anyone who calls it directly. The would-be implementation is left commented in the source with the reason.
 
 `set_parameter` has the mirror-image shape: `hw.Parameter.set.Value` has **already stored** the value by the time the backend is called, so this one resolves the parameter and returns success without assigning anything. Assigning would recurse the same way.
 
@@ -87,6 +89,8 @@ The resolution is in `hw.Parameter`, not here: `get.Value` short-circuits on `is
 | `trigger(~, ~)` | No hardware to fire. Returns `now` so `hw.Parameter.Trigger` can stamp `lastUpdated` exactly as on a real backend |
 | `set_parameter(name, value)` | Resolves the parameter and returns `1`. Deliberately does not assign — see above |
 | `get_parameter(name, options)` | Returns `NaN`. Unreachable from `hw.Parameter.get.Value` |
+| `resetSession(runtime)` | Software values live only in memory, so whatever the previous run left behind is still there at the next Run. Calls `hw.Interface.resetParametersToDesign_`, which puts every parameter the trial dispatcher will not overwrite on trial 1 back to `Values{1}` |
+| `isSimulated()` | `true` — there is no device to be disconnected from. `hw.benchmarkIO` accepts it whether or not it reports a connection, and its timings measure EPsych's own overhead (the benchmark's floor) |
 | `selfTest(Invasive=false)` | Reports the parameter inventory. `warn` when the store holds modules but **no parameters**, which almost always means the protocol was never compiled |
 | `mode_handler(src, event)` | Displays the event. A listener stub |
 | `set_module(M)` | `Hidden`. Replaces the module wholesale — how `epsych.Protocol` installs a deserialized parameter tree |

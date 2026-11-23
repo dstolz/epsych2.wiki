@@ -51,16 +51,21 @@ For the packages themselves and where to look when changing things, see
 | [[epsych.DefaultTrialSelector\|epsych.DefaultTrialSelector-Class-Reference]] | Default balancing trial selector. |
 | [[epsych.EventHub\|epsych.EventHub-Class-Reference]] | Event broadcaster shared by the components of one session. |
 | [[epsych.eventModeChange\|epsych.eventModeChange-Class-Reference]] | Event data for runtime mode transitions. |
+| [[epsych.ParameterDefaults\|epsych.ParameterDefaults-Class-Reference]] | Per-subject parameter values, applied to the subject's protocol on Run. |
 | [[epsych.Protocol\|epsych.Protocol-Class-Reference]] | Create and manage a protocol for hardware parameter definitions, parameter values, |
 | [[epsych.ProtocolDesigner\|epsych.ProtocolDesigner-Class-Reference]] | Edit epsych.Protocol objects from a dedicated UI for interfaces, |
 | [[epsych.ReviewSession\|epsych.ReviewSession-Class-Reference]] | Reopen a finished session in the paradigm's own behavior GUI. |
 | [[epsych.RunExpt\|epsych.RunExpt-Class-Reference]] | Run and manage experiment sessions from the main RunExpt GUI. |
 | [[epsych.Runtime\|epsych.Runtime-Class-Reference]] | Runtime state container for EPsych experiment execution. |
 | [[epsych.SelfTest\|epsych.SelfTest-Class-Reference]] | Pre-flight diagnostics for an epsych.RunExpt session. |
+| [[epsych.SessionFiles\|epsych.SessionFiles-Class-Reference]] | Find a subject's saved sessions on disk and describe each in one row. |
 | [[epsych.SessionNotes\|epsych.SessionNotes-Class-Reference]] | The operator's typed notes for one session, and the one place they live. |
+| [[epsych.SessionRecord\|epsych.SessionRecord-Class-Reference]] | What one subject's finished session was, as plain data, for whoever |
 | [[epsych.SessionSnapshot\|epsych.SessionSnapshot-Class-Reference]] | The description of a session that a saved data file has to carry for the |
 | [[epsych.Subject\|epsych.Subject-Class-Reference]] | Abstract base class for experiment subject definitions. |
+| [[epsych.SubjectRegistry\|epsych.SubjectRegistry-Class-Reference]] | The seam between EPsych and a lab's subject registry -- the database |
 | [[epsych.SubjectRoster\|epsych.SubjectRoster-Class-Reference]] | Persistent, shareable roster of subjects organized by project. |
+| [[epsych.TickStats\|epsych.TickStats-Class-Reference]] | Timing of the trial loop, recorded only when a session asks for it. |
 | [[epsych.TrialJournal\|epsych.TrialJournal-Class-Reference]] | Append-only, crash-safe on-disk journal for per-trial runtime data. |
 | [[epsych.TrialsData\|epsych.TrialsData-Class-Reference]] | Event data wrapper for per-trial runtime updates. |
 | [[epsych.TrialSelector\|epsych.TrialSelector-Class-Reference]] | Abstract base class for pluggable trial selection. |
@@ -78,10 +83,11 @@ For the packages themselves and where to look when changing things, see
 | [[hw.Module\|hw.Module-Class-Reference]] | Hardware module container for parameters and metadata. |
 | [[hw.NE1000\|hw.NE1000-Class-Reference]] | Hardware interface for a New Era NE-1000 syringe pump over RS-232. |
 | [[hw.Parameter\|hw.Parameter-Class-Reference]] | Represent a hardware or software parameter exposed to EPsych. |
+| [[hw.ReadPlan\|hw.ReadPlan-Class-Reference]] | Read a fixed set of hw.Parameter values with one backend call per |
 | [[hw.Replay\|hw.Replay-Class-Reference]] | Backend that answers parameter reads from a saved session record. |
 | [[hw.Software\|hw.Software-Class-Reference]] | Software-backed hw.Interface implementation for local parameter storage. |
 | [[hw.TDT_RPcox\|hw.TDT_RPcox-Class-Reference]] | Hardware interface for TDT RPvds devices via the TDTRP wrapper. |
-| [[hw.TDT_Synapse\|hw.TDT_Synapse-Class-Reference]] | Hardware interface for TDT Synapse via the Synapse API wrapper. |
+| [[hw.TDT_Synapse\|hw.TDT_Synapse-Class-Reference]] | Hardware interface for TDT Synapse through the SynapseAPI HTTP client. |
 | [[hw.Teensy\|hw.Teensy-Class-Reference]] | Hardware interface for a Teensy 4.x microcontroller running EPsychTeensy firmware. |
 | [[hw.VlcRecorder\|hw.VlcRecorder-Class-Reference]] | hw.Interface implementation for webcam preview and recording using VLC. |
 
@@ -108,7 +114,6 @@ For the packages themselves and where to look when changing things, see
 | [[gui.components.History\|gui.components.History-Class-Reference]] | Trial-by-trial history table for behavioral sessions. |
 | [[gui.components.MicrophonePlot\|gui.components.MicrophonePlot-Class-Reference]] | Simple live plot of a microphone/level parameter. |
 | [[gui.components.ModeIndicator\|gui.components.ModeIndicator-Class-Reference]] | Lamp-and-label component that reflects the current hw.DeviceState. |
-| [[gui.components.NanoMotor\|gui.components.NanoMotor-Class-Reference]] | Operator panel for the Arduino Nano DM320T stepper controller |
 | [[gui.components.NextTrial\|gui.components.NextTrial-Class-Reference]] | Generic "upcoming trial" display for custom behavior GUIs. |
 | [[gui.components.Notes\|gui.components.Notes-Class-Reference]] | A line of notes, stamped with the trial it was typed on, saved with the data. |
 | [[gui.components.OnlinePlot\|gui.components.OnlinePlot-Class-Reference]] | Real-time multi-trace plotting for behavioral hardware. |
@@ -118,13 +123,13 @@ For the packages themselves and where to look when changing things, see
 | [[gui.components.Parameter_Update\|gui.components.Parameter_Update-Class-Reference]] | Update button controller for committing pending parameter edits. |
 | [[gui.components.Performance\|gui.components.Performance-Class-Reference]] | Performance displays and updates a table summarizing behavioral performance metrics. |
 | [[gui.components.PhaseSelector\|gui.components.PhaseSelector-Class-Reference]] | GUI component for selecting and saving experimental phases. |
-| [[gui.components.PsychPlot\|gui.components.PsychPlot-Class-Reference]] | Online psychometric summary plot (d', A', hit rate, FA rate, bias). |
+| [[gui.components.PsychPlot\|gui.components.PsychPlot-Class-Reference]] | Psychometric summary of a psychophysics.Detection: one metric (d', |
 | [[gui.components.RegenerateTrial\|gui.components.RegenerateTrial-Class-Reference]] | A button that re-arms the trial the rig is holding. |
 | [[gui.components.ScreenCapture\|gui.components.ScreenCapture-Class-Reference]] | Camera button that puts a picture of the whole window on the clipboard. |
 | [[gui.components.SessionClock\|gui.components.SessionClock-Class-Reference]] | Compact status widget showing up to four live-updating readouts: |
 | [[gui.components.SessionGate\|gui.components.SessionGate-Class-Reference]] | Hold a session at a "Begin Experiment" button. |
 | [[gui.components.SessionPerformance\|gui.components.SessionPerformance-Class-Reference]] | Generic session performance summary for custom behavior GUIs. |
-| [[gui.components.SlidingWindowPerformancePlot\|gui.components.SlidingWindowPerformancePlot-Class-Reference]] | Live-updating performance plot for psychophysics data |
+| [[gui.components.SlidingWindowPerformancePlot\|gui.components.SlidingWindowPerformancePlot-Class-Reference]] | A detection metric over trials, one line |
 | [[gui.components.StatusBar\|gui.components.StatusBar-Class-Reference]] | Footer status-label component for uifigure-based GUIs. |
 | [[gui.components.SyringePump\|gui.components.SyringePump-Class-Reference]] | Operator panel for a New Era NE-1000 syringe pump (hw.NE1000). |
 | [[gui.components.Triggers\|gui.components.Triggers-Class-Reference]] | Simple GUI helper that displays available TDT trigger tags and allows |
@@ -135,10 +140,12 @@ For the packages themselves and where to look when changing things, see
 | [[gui.KeyBindings\|gui.KeyBindings-Class-Reference]] | Central keyboard-command processor for one figure. |
 | [[gui.MetricsExplorer\|gui.MetricsExplorer-Class-Reference]] | Map one signal-detection metric over the whole hit-rate/false-alarm plane. |
 | [[gui.ParameterDebugger\|gui.ParameterDebugger-Class-Reference]] | Read and write every parameter a protocol defines, from one window. |
+| [[gui.ParameterDefaultsEditor\|gui.ParameterDefaultsEditor-Class-Reference]] | Edit the parameter values one subject runs with in one project. |
 | [[gui.ParameterTracker\|gui.ParameterTracker-Class-Reference]] | Plot the value of one or more hw.Parameter objects against time, live. |
 | [[gui.PopOut\|gui.PopOut-Class-Reference]] | Mixin giving a display component an independent pop-out window. |
 | [[gui.ReviewTransport\|gui.ReviewTransport-Class-Reference]] | Trial scrubber for an epsych.ReviewSession. |
 | [[gui.SelfTest\|gui.SelfTest-Class-Reference]] | Window for running epsych.SelfTest against a live RunExpt session. |
+| [[gui.SessionBrowser\|gui.SessionBrowser-Class-Reference]] | One subject's saved sessions in a sortable table, and a button that |
 | [[gui.SubjectManager\|gui.SubjectManager-Class-Reference]] | Browse subjects by project and put several of them into a session at once. |
 | [[gui.VideoConverterSetup\|gui.VideoConverterSetup-Class-Reference]] | Simple GUI for util.VideoConverter: pick a root folder and a filename |
 | [[gui.VlcRecorderSetup\|gui.VlcRecorderSetup-Class-Reference]] | Configure hw.VlcRecorder capture parameters (device, frame rate, |
@@ -148,7 +155,7 @@ For the packages themselves and where to look when changing things, see
 | Class | What it is |
 |---|---|
 | [[psychophysics.BestPEST\|psychophysics.BestPEST-Class-Reference]] | Maximum likelihood threshold estimation using the Best PEST procedure. |
-| [[psychophysics.Detection\|psychophysics.Detection-Class-Reference]] | Class for analyzing psychophysical detection task data |
+| [[psychophysics.Detection\|psychophysics.Detection-Class-Reference]] | Yes/no (Go/No-Go) detection analysis, by stimulus value. |
 | [[psychophysics.Metrics\|psychophysics.Metrics-Class-Reference]] | Stateless signal-detection arithmetic, shared by every analysis class. |
 | [[psychophysics.MLP\|psychophysics.MLP-Class-Reference]] | Three-parameter Bayesian maximum-likelihood procedure for estimating |
 | [[psychophysics.NAFC\|psychophysics.NAFC-Class-Reference]] | N-alternative forced choice analysis with customizable plotting. |
@@ -178,8 +185,6 @@ For the packages themselves and where to look when changing things, see
 
 | Class | What it is |
 |---|---|
-| [[peripherals.NanoMotorControl\|peripherals.NanoMotorControl-Class-Reference]] | Serial interface for the Arduino Nano DM320T stepper controller sketch. |
-| [[peripherals.NanoMotorControlGUI\|peripherals.NanoMotorControlGUI-Class-Reference]] | Operator window for the Arduino Nano DM320T stepper controller. |
 | [[peripherals.PumpCom\|peripherals.PumpCom-Class-Reference]] | Serial interface for a syringe pump used during reward delivery. |
 | [[util.ProgressEventData\|util.ProgressEventData-Class-Reference]] | Event data for util.VideoConverter's Progress event (and the |
 | [[util.VideoConverter\|util.VideoConverter-Class-Reference]] | Batch video format conversion using ffmpeg as tracked child processes. |
@@ -197,6 +202,8 @@ For the packages themselves and where to look when changing things, see
 | Class | What it is |
 |---|---|
 | [[EPsychInfo\|EPsychInfo-Class-Reference]] | EPsych repository and release metadata helper. |
+| [[labdb.Registry\|labdb.Registry-Class-Reference]] | The Caras lab's CarasLabDB as EPsych's subject registry |
+| [[labdb.SessionBundle\|labdb.SessionBundle-Class-Reference]] | The lab database's records of what EPsych did, built from EPsych's own |
 | [[PRGMSTATE\|PRGMSTATE-Class-Reference]] | Program state enumeration for epsych.RunExpt |
 <!-- END CLASS INDEX -->
 

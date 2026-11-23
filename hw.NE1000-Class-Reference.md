@@ -10,6 +10,7 @@ This page is the class card. For the operator's side, read [[Video-and-Periphera
 - [The protocol, and what it forces](#the-protocol-and-what-it-forces)
 - [Construction](#construction)
 - [Properties](#properties)
+- [Read caches and skipped writes](#read-caches-and-skipped-writes)
 - [The parameter table](#the-parameter-table)
 - [The TTL trigger](#the-ttl-trigger)
 - [Connect-recovery and running offline](#connect-recovery-and-running-offline)
@@ -49,6 +50,7 @@ classDiagram
         +TTLTrigger
         +TriggerMode
         +DispenseCacheInterval
+        +SettingsCacheInterval
         +IsConnected
         +Module
         +mode
@@ -64,6 +66,7 @@ classDiagram
         +disconnect()
         +get_parameter(name, options)
         +set_parameter(name, value)
+        +holdsValue(p, deviceValue, value)
         +trigger(name)
         +selfTest(Invasive)
         +setModules(modules)
@@ -78,6 +81,7 @@ classDiagram
         -readOne_(wire, P)
         -readDispensed_()
         -pushTrigger_()
+        -dropSetting_(wire)
     }
 
     class Module {
@@ -135,6 +139,7 @@ An empty `port` with `AutoDetect=true` probes the available ports with a `VER` q
 | `TTLTrigger` | `false` | Whether pin 2 may start and stop the pump |
 | `TriggerMode` | `'LE'` | The mode written when `TTLTrigger` is on |
 | `DispenseCacheInterval` | `0.05` | TTL on the cached `DIS` read |
+| `SettingsCacheInterval` | `0` | How long a **setting** the pump reported (`SETTING_WIRES`: `Rate`, `Volume`, `Diameter`, `Direction`, `TTLTrigger`) may answer the next read of it. `0` asks the pump every time. Code only — not saved with a protocol |
 
 ### Reported state
 
@@ -147,6 +152,13 @@ An empty `port` with `AutoDetect=true` probes the available ports with a `VER` q
 
 `DispenseCacheInterval` exists because **one `DIS` answers both `VolumeInfused` and `VolumeWithdrawn`**. The runtime's trial-end sweep over readable parameters therefore costs one round trip rather than two.
 
+## Read caches and skipped writes
+
+Every read is a blocking RS-232 transaction, and two things take them off the trial boundary:
+
+- **`SettingsCacheInterval`** (off by default). A setting moves only when something writes it, yet the trial-end sweep reads `Rate` and `Volume` every trial and a `gui.components.SyringePump` panel reads all of them. With an interval set, `readOne_` serves a setting from what the pump last *actually reported* — never from a stand-in. A write of a setting drops its own entry; an alarm, a refused write, a reconnect and a `Diameter` write (which the pump answers by rescaling its rates and volume units) drop them all, through `dropSetting_`. Changing `RateUnits` does not: what is cached stays what the pump holds, in the units it reported. The one thing it cannot see is the pump's **keypad** — a setting changed there is reported, and recorded in the trial data, up to that many seconds late, which is why it is opt-in. `Status` and the dispensed volumes are never cached this way.
+- **`holdsValue(p, deviceValue, value)`** is this backend's answer to `hw.Interface.SkipUnchangedWrites`. It answers only for `Rate` and `Volume`, the two a trial table rewrites every trial: they agree when they format to the same four digits the pump is sent (`formatFloat_`), and a `Rate` only when the pump reported it in the units this interface writes — the `RAT` reply's units are kept (`rateUnitsSeen_`), because the same number in other units is another rate. Everything else is always written. Each real reply is recorded as evidence with `P.noteDeviceRead(v, DeviceEpoch)`; a direct `set_parameter` clears that parameter's evidence, and dropping every setting bumps `DeviceEpoch`.
+
 ## The parameter table
 
 Fixed, built by `populateModule_`, and laid out against the two filters described in [[hw.Parameter Class Reference|hw.Parameter-Class-Reference]] — `trial table = Visible && Access ~= 'Read'`, `DATA sweep = Visible && ~isTrigger && Access ~= 'Write'`:
@@ -155,7 +167,8 @@ Fixed, built by `populateModule_`, and laid out against the two filters describe
 |---|---|---|---|
 | `Rate`, `Volume` | ✔ | `Any` | Trial config **and** a `DATA` field |
 | `VolumeInfused`, `VolumeWithdrawn` | ✔ | `Read` | `DATA` field only |
-| `Direction`, `Diameter`, `Status` | ✘ | — | Operator-facing through `set_parameter`/`get_parameter` only |
+| `Direction`, `Diameter`, `TTLTrigger` | ✘ | `Any` | Operator-facing through `set_parameter`/`get_parameter` only |
+| `Status` | ✘ | `Read` | Live pump state from the reply's status character; `'Unknown'` when the pump did not answer |
 | `Start`, `Stop`, `ClearVolume` | ✘ | trigger | For `gui.components.Triggers` and custom behavior GUIs |
 
 `Rate` and `Volume` carry unit labels derived from `RateUnits` (`mL/hr` and `mL` by default), which is why changing units **converts** the value rather than reinterpreting it.
@@ -203,6 +216,7 @@ A pump that is off or on a renumbered COM port therefore gets the operator a por
 - **`TTLTrigger` defaults to `false` and is asserted at every connect.** The unsafe state is the one that happens by accident.
 - **`Timeout = 1` s and one retry for queries only.** Resending a *command* to a pump could dispense twice.
 - **`DispenseCacheInterval = 0.05` s** sits well under the runtime's tick, so a fresh trial-end sweep always re-reads.
+- **`SettingsCacheInterval = 0`** — every read asks the pump. Caching settings would hide a keypad change from the trial data for the length of the interval, so it is something a paradigm asks for in code.
 
 ## Usage
 

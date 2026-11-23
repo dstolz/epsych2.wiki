@@ -24,7 +24,7 @@ MATLAB runs on a general-purpose operating system, in one interpreter thread, al
 
 - Its default period is **10 ms** (configurable 1 ms – 1 s), and that period is a *request*, not a guarantee.
 - It is created with `BusyMode='drop'` and `ExecutionMode='fixedSpacing'`: if one tick's work runs long, the next tick is **dropped** and the spacing restarts after the callback returns. The loop is deliberately built to fall behind rather than to pile up.
-- A figure redraw, a garbage collection, or another application grabbing the CPU delays the next tick by however long it takes. Starting a session raises the MATLAB process priority on Windows to reduce this, but it cannot eliminate it.
+- A figure redraw, a garbage collection, or another application grabbing the CPU delays the next tick by however long it takes. Starting a session raises the MATLAB process to High priority on Windows to reduce this, but it cannot eliminate it.
 - Every parameter read or write is a round trip to the device over USB, serial, or TCP.
 
 Hardware has none of those problems, because it is doing nothing else:
@@ -90,7 +90,7 @@ The split is the same shape on every backend; only the device changes ([[Hardwar
 
 | Rig | The real-time half is | You author it in |
 |---|---|---|
-| **TDT** (`hw.TDT_RPcox`) | An RPvds circuit running on an RZ/RP device | TDT's RPvds; EPsych discovers the circuit's parameter tags on connect |
+| **TDT** (`hw.TDT_RPcox`, or `hw.TDT_Synapse` 🚧 with the processor in legacy mode) | An RPvds circuit running on an RZ/RP device | TDT's RPvds; EPsych discovers the circuit's parameter tags on connect. The same circuit runs under either backend, and a phase library saved under one loads into the other |
 | **Teensy** 🚧 (`hw.Teensy`) | A state table executed by the board's firmware | [[Teensy-Trial-Designer]] — draw the states, upload the table |
 | **Bpod** 🚧 (`hw.Bpod`) | A state matrix executed on the Bpod board | A per-trial state-matrix function |
 | **Syringe pump** (`hw.NE1000`) | The pump's TTL trigger input, gated by a digital line from the rig | Wiring, plus the `TTLTrigger` parameter — reward with no host round trip |
@@ -113,7 +113,7 @@ Most paradigm-design mistakes are one mistake: putting a deadline in MATLAB. The
 Two consequences worth internalizing:
 
 - **A slow MATLAB tick costs you latency, not correctness.** If the machine stalls for 200 ms, the trial still ran correctly — stimulus, window, and reward were all on the device's clock. MATLAB simply notices the completed trial late and starts the next one late. That is a far better failure mode than a shifted response window, and it is the reason the split is drawn where it is.
-- **Between trials is where MATLAB's time budget is.** Trial selection, recompiles, and phase changes all happen at the trial boundary precisely because nothing there is timing-critical. A trial selector that takes 250 ms logs a warning ([[Trial-Lifecycle]]), but it cannot corrupt a contingency.
+- **Between trials is where MATLAB's time budget is — and the subject is waiting through it.** Trial selection, recompiles, and phase changes all happen at the trial boundary precisely because nothing there can shift a response window. A trial selector that takes 250 ms logs a warning ([[Trial-Lifecycle]]), but it cannot corrupt a contingency. What it does do is lengthen the dead time between one trial ending and the next starting: reading the trial record, the analysis, any display redrawn there, and every parameter write all land in it. On the lab's RZ6 rig that boundary was 390 ms before the 2026-11 performance work and is about 64 ms now; a stimulus re-uploaded every trial or a buffer read into every record costs hundreds of milliseconds on its own. [[Runtime Performance|Runtime-Performance]] lists what costs what and how to measure your rig.
 
 Displays follow the same logic. `gui.components.Parameter_Monitor` and `gui.components.OnlinePlot` poll hardware to *show* you something, at display rates; the Parameter Debugger deliberately never polls at all, which is what makes it safe to leave open beside a running session ([[Running-a-Session]]). Polling for a picture is fine. Polling for control is not.
 
@@ -132,6 +132,7 @@ The caveat is the same in all three: those sessions inherit MATLAB's timing. Rea
 - [[Designing-Protocols]] — expressing an experiment as parameters and conditions, which is what the hardware ultimately receives
 - [[Hardware-Abstraction-Layer]] — the `hw.Interface` / `hw.Module` / `hw.Parameter` model, and the per-backend status table
 - [[Trial-Lifecycle]] — the full handshake, tick by tick, for programmers
+- [[Runtime Performance|Runtime-Performance]] — what MATLAB's side of the trial boundary costs, and the settings that shorten it
 - [[Teensy-Trial-Designer]] 🚧 — building the hardware half without writing firmware
 - [[Stimuli-and-Calibration]] — where a waveform is computed, and where it is played
 - [[RunExpt-SelfTest]] — measuring what your machine's timer actually delivers

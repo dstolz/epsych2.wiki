@@ -29,7 +29,7 @@ Use it for a view that is **read-mostly, shows many items, and needs styling tha
   - trial-table write-back;
   - `RUNTIME.NOTES` logging.
 
-  All of this relies on reading and writing widget state synchronously and on figure key events. Keep `Parameter_Control`, `Parameter_Update`, `RegenerateTrial`, `SessionGate`, `Triggers`, and the pump and commutator panels native.
+  All of this relies on reading and writing widget state synchronously and on figure key events. Keep `Parameter_Control`, `Parameter_Update`, `RegenerateTrial`, `SessionGate`, `Triggers`, and the pump panel native.
 - **Plots.** MATLAB axes provide `exportgraphics`/`copygraphics`, duration rulers, and the same figures you get in offline analysis. A JavaScript plot would send every sample through JSON and add a second plotting stack for the lab to maintain.
 - **Small single widgets.** Each `uihtml` is its own iframe. One for a whole panel is reasonable. Forty, one per parameter, is not.
 - **Anything that needs its right-click menu or a screenshot** until those are checked (see below). "Open in Separate Window", "Keep Window on Top", and most component settings live on MATLAB context menus, and `gui.components.ScreenCapture` relies on `exportapp`.

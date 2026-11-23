@@ -58,11 +58,14 @@ classDiagram
         -rebuildStimDelaySequence_()
         -stimDelayBlockActive_()
         -restore_stimdelay_randomization_(pStimDelay)
+        -warnStimDelayBounds_(v, j)
+        -trialsTableLive_()
     }
 
     class BlockSequence {
         +Values
         +Jitter
+        +MaxConsecutive
         +Seed
         +IsValid
         +valueAt(index)
@@ -200,6 +203,8 @@ Declaring `StimDelayList` replaces `StimDelay.isRandom`'s `randi([Min Max])` wit
 
 Three parameters describe the list: `StimDelayList.Min`/`.Max` are the ends, `StimDelayStep.Value` the spacing, `StimDelayJitter.Value` the ±ms. So `1000` / `4000` with a step of `250` is `1000:250:4000` — thirteen delays. Colon semantics throughout: a span that is not a whole number of steps stops short of `Max` rather than adding an unevenly spaced final value, and `Min == Max` or a step of zero is a single fixed delay rather than an error.
 
+**No two consecutive delays come from the same list value**, across a block boundary and across a mid-session edit included. A block holds each value once, so the constraint only binds at a block boundary, where one boundary in `numel(v)` would otherwise repeat the last value of one block as the first of the next. The sequence is built with `MaxConsecutive = 1` for that, and `Inf` for a one-value list, which has nothing to alternate with (and whose run cap `epsych.BlockSequence` would refuse as unsatisfiable). A repeat-on-abort is the one deliberate exception — see below.
+
 A protocol **without** `StimDelayList` gets none of this. `StimDelay` is left entirely to `isRandom` and the `UserData.CORRECTVAL` machinery, exactly as before.
 
 ## Methods
@@ -234,7 +239,9 @@ Each of these is static and runtime-free so it can be exercised headlessly — a
 | `setupStimDelay_` / `applyStimDelay_` / `rebuildStimDelaySequence_` | Lazy setup, per-trial write, and reconciliation with an operator edit |
 | `stimDelayBlockActive_` | Whether the sequence owns `StimDelay` right now |
 | `restore_stimdelay_randomization_` | Restore a suspended `isRandom` — **a no-op under the block sequence** |
-| `warnStimDelayBounds_` | Announce a list that `StimDelay`'s own `Min`/`Max` would clip |
+| `warnStimDelayBounds_` | Announce a list that `StimDelay`'s own `Min`/`Max` would clip — clipping is otherwise silent and biases the ends of the list |
+| `trialsTableLive_` | Whether `RUNTIME.TRIALS` holds a table the selector can write into; false during the session-start `selectNext` |
+| `stimDelayColumn_` | `StimDelay`'s column in the compiled trials table, or 0 |
 
 ## Internal state worth knowing about
 
@@ -246,6 +253,7 @@ These are private, and three of them explain behavior that is otherwise inexplic
 | `lastHazardOutcome_` | The count of completed **non-reminder** trials the hazard has already advanced on. Keyed on that count rather than on `TrialIndex`, so a reminder — which adds a `TrialIndex` but no outcome — cannot advance it |
 | `reminderIndex_` | The `TrialIndex` a reminder was committed to, so a repeated `selectNext` for the same trial still returns the reminder row after the toggle is spent |
 | `stimDelayIdx_` | The selector's own index into the block sequence. **The caller owns the index** — which is the whole mechanism behind repeat-on-abort |
+| `repeatStimDelay_` | Set on an abort under the block sequence: hold `stimDelayIdx_` for the next trial |
 | `stimDelaySpec_` | `[values NaN jitter NaN limits]`, cached to detect an operator edit |
 
 ## Defaults that are decisions
@@ -253,10 +261,11 @@ These are private, and three of them explain behavior that is otherwise inexplic
 - **The staircase direction is the sign of the step, not a parameter.** One number per outcome is the whole configuration; a separate direction parameter would let a protocol state a direction that contradicts its own step value, and the helper that once resolved one was deleted rather than kept as an unread option.
 - **The step lives on its own parameter, and it has to.** `hw.Parameter` clamps `Value` into `[Min Max]` on every assignment, and `gui.components.Parameter_Control` limits the edit field to the same range — so a 250 ms step stored on a `StimDelayList` whose `Min` is 1000 silently becomes 1000, both when written and when typed. `StimDelayStep` is a parameter whose `Min`/`Max` really are bounds on its value, created by the selector and seeded from `StimDelayList`'s own value so a protocol that only defines the list still works.
 - **`StimDelay.isRandom` is held false for the whole session** while block randomization is on, and re-asserted on every selection pass rather than once at setup — a phase load can turn it back on halfway through a session. `randomize_value` runs inside `set.Value`, so an `isRandom` left true overwrites the balanced value at dispatch. The two mechanisms are alternatives, not layers, which is why the GUI's **Randomize Stimulus Delay** checkbox binds to `StimDelayBlockEnabled` here rather than to `isRandom`.
-- **Repeat-on-abort is a held index, not a stashed value.** Because the caller owns the index, repeating a delay means simply not advancing it: the next trial reads the same position and gets the identical value, jitter included. Nothing is stashed and no randomization is suspended. The third consecutive abort releases the hold, as it always did.
+- **Repeat-on-abort is a held index, not a stashed value.** Because the caller owns the index, repeating a delay means simply not advancing it: the next trial reads the same position and gets the identical value, jitter included. Nothing is stashed and no randomization is suspended. It is also the one place two consecutive trials share a delay, which `MaxConsecutive = 1` does not see because the index never advanced.
+- **The hold is released on every third consecutive abort, not on every abort after the third.** The run length is counted from the last non-abort trial and released when it is a multiple of 3, so the count restarts at each release and the new delay is itself held for two more aborts. The earlier test — "were the last three trials all aborts?" — stayed true for the rest of the run, so once a subject passed three aborts the delay moved on every trial.
 - **Anything else driving `StimDelay` has to make the sequence stand down.** Suspending `isRandom` does not stop a selector. While `StimDelayTrainingEnabled` is on, [[gui.AdaptiveTraining|gui.AdaptiveTraining-Class-Reference]] steps `StimDelay` itself and writes it into the trials table, so `stimDelayBlockActive_` returns false for the duration — without clearing the operator's checkbox, so switching training off resumes where the sequence stood.
 - **`restore_stimdelay_randomization_` is a no-op under the block sequence.** Restoring a saved `isRandom` there would switch `randi` back on underneath the sequence.
-- **The sequence is rebuilt only when the spec changes.** Assigning `Values` or `Jitter` freezes the delivered prefix and abandons the partial block in progress, so an unconditional assignment would throw the balance away once per trial. A mid-session edit therefore does not rewrite the subject's history.
+- **The sequence is rebuilt only when the spec changes.** Assigning `Values` or `Jitter` freezes the delivered prefix and abandons the partial block in progress, so an unconditional assignment would throw the balance away once per trial. A mid-session edit therefore does not rewrite the subject's history, and the no-repeat constraint is re-asserted with it (`MaxConsecutive` is assigned beside `Values`), so the first delay after an edit still differs from the last one before it.
 - **Trial 1 keeps its compiled delay.** `ep_TimerFcn_Start` does not install the trials table on the runtime until after the session-start `selectNext` returns, so there is nowhere to write on the first trial; the sequence starts at trial 2, consuming no index for trial 1. This is exactly what the depth staircase already does — step 1 returns the first stimulus row without touching `Depth` either.
 - **Reminder trials are dropped from the decoded history before anything reads it.** A reminder is an operator interruption, not a measurement: scoring it as a hit must not walk the staircase down. Combined with applying the override *last*, subsequent trials continue exactly as they would have had no reminder been presented — proved directly by `tmp/smoke_test_reminder_trial.m`, which runs one outcome sequence twice, with and without a reminder spliced in, and requires the same final depth.
 - **The reminder request is consumed at selection, not at trial completion.** `ep_TimerFcn_RunTime` broadcasts `NewData` for the completed trial *before* it calls `selectNext` for the next one, so a listener clearing the toggle there withdrew the request during the very pass about to honor it — and the button did nothing but force the trial in progress to end early.

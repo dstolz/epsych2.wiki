@@ -57,8 +57,10 @@ classDiagram
         -seqIdx_
         -jit_
         -frozenVal_
+        -frozenBase_
         -rng_
         -dirty_
+        -remapSeamOK_()
     }
 
     class TrialSelector {
@@ -121,12 +123,17 @@ A block is a shuffled permutation of `Values` with optional integer `Repeats`.
 | `MaxLength` | `1e6` | Hard cap on growth; guards against a bad caller index |
 | `Label` | `""` | Free-text tag used in log messages |
 
+All of the above are `SetObservable`.
+
 ### Read-only
 
 | Property | Role |
 |---|---|
 | `CommittedThrough` | Highest index handed out as a real trial value |
-| `Length`, `BlockSize`, `NumBlocks`, `IsValid` | `Dependent` — computed |
+| `Length` | `Dependent` — highest index the sequence can serve without extending |
+| `BlockSize` | `Dependent` — elements per block, `sum` of the resolved `Repeats` |
+| `NumBlocks` | `Dependent` — whole blocks currently generated |
+| `IsValid` | `Dependent` — true when `validate` would succeed |
 
 ## Methods
 
@@ -150,7 +157,9 @@ A block is a shuffled permutation of `Values` with optional integer `Repeats`.
 - **Extension only ever appends**, and **jitter is baked at generation** rather than drawn at read. Both follow from the previous point: a sequence that regenerated or re-jittered on access could not answer the same question twice.
 - **`Seed` resolves eagerly and never touches the global stream.** The object owns a private `RandStream`, so it can be recorded and replayed without a session's other randomness interfering — and without it interfering with theirs.
 - **A mid-session edit to `Values` freezes what was already delivered** and regenerates only from the next **whole block**. A partial block is abandoned rather than spliced, because half-old/half-new would break balance silently. The `frozen*_` fields are the materialized prefix, kept before a configuration change discards the sequence that produced it.
-- **Constraints repair rather than reject.** `MAX_ATTEMPTS` uniform permutations are tried before the generator falls back to repairing one, so a tight `MaxConsecutive` slows generation instead of failing it.
+- **A same-length `Values` replacement is a lookup-table swap**, not a rebuild: the sequence stores positions, so ordering and baked jitter survive an operator retuning `[500 1000 1500]` to `[600 1100 1600]`. A change of value *type* after trials were delivered throws `epsych:BlockSequence:ValueTypeChanged`, since the frozen prefix could not be kept.
+- **The run constraints hold across an edit.** The first block after a rebuild is checked against the values already delivered — matched by *value*, since a stored position means nothing once the list has changed — so an edit cannot open the new sequence on the value the subject was just given. A remap is checked the same way (`remapSeamOK_`) and rebuilds instead when it would move the delivered value into the next slot. If the delivered values leave a seam no block can satisfy (possible only when the constraints themselves just changed), that one seam goes unconstrained and is logged at level 1, rather than throwing on a running session.
+- **Rejection first, repair second.** `MAX_ATTEMPTS` (100) uniform permutations are tried before the generator falls back to repairing one — a uniform permutation preserves the distribution over valid arrangements, which a swap-based repair does not. A tight `MaxConsecutive` therefore slows generation rather than failing it; only a configuration no arrangement can satisfy throws `epsych:BlockSequence:UnsatisfiableConstraints`.
 - **`MaxLength` is a guard against a bad caller index**, not a design limit. A caller passing a runaway index would otherwise generate until memory ran out.
 
 ## Traps

@@ -152,7 +152,7 @@ classdef ToneDetectBehaviorGUI < gui.BehaviorGUI
             p = [];   % the self-test opens this GUI against a runtime with no parameters
             if isfield(obj.P, 'ToneLevel')
                 p = psychophysics.Detection(R, obj.P.ToneLevel, ...
-                    epsych.BitMask.TrialType_0);
+                    StimulusTrialType = epsych.BitMask.TrialType_0);
             end
         end
 
@@ -190,7 +190,9 @@ classdef ToneDetectBehaviorGUI < gui.BehaviorGUI
         function onNewData(obj, ~, ~)
             P = obj.Psych;
             if isempty(P) || isempty(P.DATA), return; end
-            obj.TallyLabel.Text = sprintf('%d trials | %d hits', P.NumTrials, sum(P.Hit_Ind));
+            R = P.Results;
+            obj.TallyLabel.Text = sprintf('%d trials | %d hits | %d false alarms', ...
+                P.trialCount, sum(R.N.Hit), R.Catch.FalseAlarm);
         end
     end
 end

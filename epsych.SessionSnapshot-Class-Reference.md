@@ -13,9 +13,9 @@ classDiagram
     class SessionSnapshot {
         +FORMAT_VERSION$
         +forSubject(RUNTIME, subjectIdx)$
-        +capture(RUNTIME, subjectIdx)$
+        +capture(RUNTIME, subjectIdx, trialsStruct)$
         +withNotes(S, RUNTIME, subjectIdx)$
-        +fromInfo(info)$
+        +fromInfo(info, Quiet)$
         +isSnapshot(info)$
         -SessionSnapshot()
     }
@@ -39,15 +39,20 @@ classDiagram
         +fromSnapshot(snapshot)$
     }
 
+    class SessionFiles {
+        +summarize(file)$
+    }
+
     Runtime <.. SessionSnapshot : capture reads
     SessionSnapshot ..> ReviewSession : fromInfo rebuilds a review from
     ReviewSession ..> Replay : one per serialized interface
     SessionSnapshot ..> SessionNotes : withNotes folds the log in
+    SessionFiles ..> SessionSnapshot : fromInfo Quiet per file
 
     note for SessionSnapshot "Not instantiable — the private constructor makes it a static namespace. Its product is a PLAIN STRUCT: no handles, no hardware, nothing needing a live session to load."
 ```
 
-`SessionSnapshot`, `Runtime`, `ReviewSession` and `SessionNotes` are in the `epsych` package and `Replay` is `hw.Replay`; the diagram drops the prefixes.
+`SessionSnapshot`, `Runtime`, `ReviewSession`, `SessionNotes` and `SessionFiles` are in the `epsych` package and `Replay` is `hw.Replay`; the diagram drops the prefixes.
 
 ## What problem it solves
 
@@ -62,10 +67,12 @@ It is not enough to **reopen the paradigm's own behavior GUI**, because a `build
 | `FormatVersion` | `FORMAT_VERSION`, the discriminator `fromInfo` reads |
 | `EPsychMeta` | `EPsychInfo().meta` — the toolbox version and commit that ran the session |
 | `Subject`, `BoxID`, `isTest`, `DataFilename` | Which animal, which box, whether it was a test run, where it was written |
+| `SessionUID` | The per-subject, per-Run identifier `epsych.RunExpt` mints beside the reserved filename (`RUNTIME.SessionUID(i)`); `''` for a scripted runtime that minted none, and for a file that predates it |
 | `StartTime` | Session start |
 | `SelectorClass` | The trial selector's class name |
 | `Protocol` | The serialized protocol (`epsych.Protocol.toStruct`), **with buffer contents blanked** |
 | `TrialTable`, `WriteParams`, `WriteParamIdx` | The compiled trial table and the column map that names its columns |
+| `RecordBuffers`, `RecordStimulusSettings` | Which of `epsych.Runtime`'s trial-record settings the session ran under — whether a buffer has a field in `Data` at all, and whether a stimulus is recorded as a settings struct or as the live object. A file that predates the fields reads `true`/`false`, which is what every session recorded before they existed |
 | `Notes`, `NotesText`, `NotesEdited` | The operator's [[session notes|epsych.SessionNotes-Class-Reference]] — folded in by `withNotes` |
 
 ## Methods
@@ -75,9 +82,9 @@ Every method is static; the private constructor makes the class a namespace rath
 | Method | Role |
 |---|---|
 | `forSubject(RUNTIME, subjectIdx)` | **The one a saving function should call.** Normally a field read — `ep_TimerFcn_Start` captured the snapshot at session start — falling back to `capture` for a scripted session that filled `TRIALS` itself. It also folds in the notes |
-| `capture(RUNTIME, subjectIdx)` | Build the snapshot for one subject of a live runtime |
-| `withNotes(S, RUNTIME, subjectIdx)` | Fold the notes into a snapshot |
-| `fromInfo(info)` | Normalize whatever a file carries as `Info` into a snapshot, reporting what it could not supply rather than guessing |
+| `capture(RUNTIME, subjectIdx, trialsStruct=[])` | Build the snapshot for one subject of a live runtime. `trialsStruct` describes a `TRIALS` element the caller holds but has not assigned yet — `ep_TimerFcn_Start` builds the whole array locally and assigns it last, because assigning it is what dispatches the first trial |
+| `withNotes(S, RUNTIME, subjectIdx)` | Fold the notes into a snapshot. A custom saving function that builds its own snapshot with `capture` should call it too |
+| `fromInfo(info, Quiet=false)` | Normalize whatever a file carries as `Info` into a snapshot, reporting what it could not supply rather than guessing. `Quiet=true` drops the debug line a legacy file otherwise logs — for a caller reading many files at once ([[epsych.SessionFiles|epsych.SessionFiles-Class-Reference]]), where one line per file would bury the log |
 | `isSnapshot(info)` | Whether a struct is a snapshot rather than legacy metadata |
 
 ## Defaults that are decisions
@@ -114,6 +121,7 @@ snap.SelectorClass
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]] — what reads it
 - [[epsych.TrialJournal Class Reference|epsych.TrialJournal-Class-Reference]] — the `info` record it is written into
+- [[epsych.SessionFiles Class Reference|epsych.SessionFiles-Class-Reference]] — reads it from every file it lists
 - [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] · [[hw.Replay Class Reference|hw.Replay-Class-Reference]]
 - [[Data-and-Save-Functions]] · [[Running-a-Session]]
 - Repo doc: [epsych_ReviewSession.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_ReviewSession.md)

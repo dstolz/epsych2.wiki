@@ -1,6 +1,8 @@
 # Video and Peripherals
 
-This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.components.SyringePump`, and the motorized commutator via `peripherals.NanoMotorControl` and its panel `gui.components.NanoMotor`. It is written for experimenters setting up a rig.
+This page covers webcam recording during sessions with `hw.VlcRecorder`, batch video conversion with `util.VideoConverter`, reward delivery from a syringe pump with `hw.NE1000` and its operator panel `gui.components.SyringePump`. It is written for experimenters setting up a rig.
+
+> 📝 The motorized commutator utility (`peripherals.NanoMotorControl`, its window, the `gui.components.NanoMotor` panel, and the **Utilities → Peripherals → Commutator GUI** menu item) has been removed from the toolbox.
 
 ## Table of contents
 
@@ -15,10 +17,6 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
   - [When the pump will not connect at Run](#when-the-pump-will-not-connect-at-run)
   - [The operator panel (gui.components.SyringePump)](#the-operator-panel-guicomponentssyringepump)
   - [The older controller (peripherals.PumpCom)](#the-older-controller-peripheralspumpcom)
-- [Motorized commutator (peripherals.NanoMotorControl)](#motorized-commutator-peripheralsnanomotorcontrol)
-  - [Which way is CW?](#which-way-is-cw)
-  - [Inside a behavior GUI: gui.components.NanoMotor](#inside-a-behavior-gui-guicomponentsnanomotor)
-  - [Firmware](#firmware)
 - [See also](#see-also)
 
 ## Webcam recording with hw.VlcRecorder
@@ -35,12 +33,14 @@ This page covers webcam recording during sessions with `hw.VlcRecorder`, batch v
 - **Utilities > Video > Live Webcam View (No Recording)**, or the toolbar's **Live View** toggle (the eye) — a display-only preview; the `DisplayBanner` overlay marks the stream as not being recorded, and the status bar shows a matching amber **LIVE VIEW - NOT RECORDING** banner. Both stay available while a session is RUNNING — but opening or closing the view restarts VLC, which stalls the trial loop for about a second (up to eight when closing), so prefer to toggle it between trials. Both refuse while a recording is in progress, since that recording's own VLC window already shows the stream.
 - **Record video** — a toolbar toggle (the red dot). While it is pressed, clicking **Run** also records webcam video via VLC for the duration of the session (never during Preview). Recording is started **last**, once the behavior GUI is on screen, because launching VLC stalls MATLAB for about a second and takes the foreground — so the first moment of a run is not filmed, and the window you need to watch comes up without waiting for it. The setting persists across sessions, and the save location is the **Video Recording Path** in the project's Session Defaults (see [[Running-a-Session]]); with none set, the recording goes under the data save path.
 
+**Filming chosen per animal.** Whether a subject is filmed can also be recorded on its roster membership, so the toggle sets itself when the animals are committed rather than being remembered by whoever is at the rig. In [[Subjects & Projects|Subjects-and-Projects#webcam-recording]] each row's **Video** column reads *Rig toggle* (the default, and what every existing membership shows — the toolbar toggle decides, exactly as before), *Record*, or *Off*; **Subject → Webcam Recording** sets it for the checked subjects and **Project → Webcam Recording for All Subjects** for every member. When subjects are added to the session, **any** subject set to *Record* turns recording on (one camera films the whole rig, so the others are filmed too); otherwise any set to *Off* turns it off; otherwise the rig's own toggle setting comes back. The toggle still has the last word for that session — pressing it afterwards overrides what the roster chose. A roster change reaches the open session only when the subject is added again.
+
 ### Programmatic use
 
 ```matlab
 rec = hw.VlcRecorder();
 rec.connect();
-rec.set_parameter('DeviceName', 'Integrated Camera');
+rec.set_parameter('DeviceName', 'Logi C270 HD WebCam');   % or leave '' for the first camera
 rec.set_parameter('RecordingFile', 'C:\data\session.ts');
 rec.trigger('Play');
 % ... run ...
@@ -52,7 +52,9 @@ Key parameters (all via `set_parameter` / `get_parameter`):
 
 | Parameter | Purpose |
 |---|---|
-| `DeviceName` | DirectShow camera device name |
+| `DeviceName` | DirectShow camera device name. **Must match a camera present on the machine exactly** — VLC otherwise fails with *"VLC is unable to open the MRL 'dshow://'"*. Default `''`: the first camera Windows reports is used, and the log says which |
+| `RecordAudio` | Record a microphone track with the video. Default `true`. Recording only — the microphone is never played back through the rig's speakers |
+| `AudioDevice` | The microphone, as Windows names it (`hw.VlcRecorder.listAudioDevices()`). Default `''` is VLC's default device, which on a laptop is usually the built-in microphone rather than the webcam's — name the webcam's own (e.g. `Microphone (Logi C270 HD WebCam)`) to record it |
 | `VlcExePath` | Full path to `vlc.exe` |
 | `RecordingFile` | Output path; empty means preview-only |
 | `FrameRate` | Capture fps (default 30; `0` = camera default, which can be as low as 5 fps) |
@@ -69,6 +71,8 @@ Key parameters (all via `set_parameter` / `get_parameter`):
 Triggers: `Play`, `Stop`, `Pause` (no-op), `StartRecord`, `StopRecord`.
 
 `rec.selectDevice()` enumerates cameras and lets you pick from a list dialog.
+
+> ⚠️ **On a rig with more than one camera, name the one aimed at the subject.** An empty `DeviceName` takes the *first* camera found, which may not be the right one. A name you chose is never replaced, even when that camera is unplugged — silently filming a different camera would be worse than a launch that fails and says why. Pick it in **Webcam Recorder Setup** and press **Apply**.
 
 ### Captioning and orienting the recording
 
@@ -103,6 +107,8 @@ The setup GUI shows a live MATLAB webcam preview with an interactive crop rectan
 
 - **Nothing is committed until you click Apply or OK.** Closing the window discards unapplied edits (a status message warns when edits are pending).
 - **Preview in VLC** applies your values, releases the MATLAB webcam, and launches VLC so you see exactly the cropped, resized, and rotated frame that would be recorded — with the caption drawn in its configured corner, colour, and size. With no session open there is no subject to name, so `{subject}` and `{box}` are filled with visible stand-ins (`SUBJECT`, `1`) rather than left blank, which would misrepresent both the caption's length and its position. **Back to Setup** returns to the MATLAB preview. No recording is ever started from this GUI.
+- An **Audio** section: **Record audio with video** (on by default) and the microphone to record. The dropdown lists the Windows capture devices; `(default audio device)` is VLC's default, usually a laptop's built-in microphone, so pick the webcam's own to record what is near the animal. The setup preview never opens the microphone.
+- The camera dropdown opens on the camera a recording would actually use — the first one found, when none has been chosen — and **Apply** commits it.
 - A **VLC window** section holds the two checkboxes that shape VLC's own window rather than the captured frame — see below.
 - Applied values are also mirrored to MATLAB preferences (group `ep_RunExpt_Video`) so a later RunExpt webcam session picks them up — orientation and caption settings included. The one exception is the resolved caption text itself, which is never remembered: a remembered one would caption the next recording with the previous session's subject.
 - The live preview needs the MATLAB USB Webcams support package and the Image Processing Toolbox; without them the GUI still opens in numeric-only mode.
@@ -254,60 +260,11 @@ Key properties: `PumpRate`, `PumpUnits` (e.g. `"MM"` for mL/min), `PumpOperation
 
 Full reference: [peripherals_PumpCom.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_PumpCom.md).
 
-## Motorized commutator (peripherals.NanoMotorControl)
-
-`peripherals.NanoMotorControl` drives an Arduino Nano DM320T stepper controller — typically a motorized commutator for tethered recordings — over serial. `peripherals.NanoMotorControlGUI` wraps it in a compact panel for jogging, speed control, and position moves. In the session GUI, **Utilities > Peripherals... > Commutator GUI** (`Ctrl+G`) launches `peripherals.NanoMotorControlGUI` directly.
-
-```matlab
-motor = peripherals.NanoMotorControl(Port="COM6", AutoDetect=true);
-motor.connect();
-motor.mode("USB");
-motor.enable(true);
-motor.moveDeg(90, 120);            % output-shaft degrees (uses gear ratio)
-positionDeg = motor.positionDeg();
-motor.stop();
-motor.disconnect();
-
-gui = peripherals.NanoMotorControlGUI(Port="COM6");
-```
-
-![peripherals.NanoMotorControlGUI](images/NanoMotorControlGUI.png)
-
-*The commutator window with no controller found on any serial port — the lamp reads "Disconnected" and the jog controls do nothing until one is. **CCW**/**CW** are click-to-toggle jogs; **Move** sends an absolute command in the units chosen beside it. (This capture predates the circular-arrow icons now drawn on the two jog buttons.)*
-
-Note that continuous commands operate in motor direction and motor RPM, while `moveDeg` / `positionDeg` work in output-shaft degrees derived from the configured gear ratio. `AutoDetect=true` scans available ports when the preferred port is unavailable.
-
-#### Which way is CW?
-
-Because a jog commands the **motor** while a move and the position readout are output-shaft quantities the firmware has already corrected for the gearbox, a drive that reverses makes the jog buttons the half that reads backwards: the button marked CW turns the commutator counter-clockwise, and nothing else in the window is wrong. **NanoMotor > Direction > Swap CW / CCW labels** fixes that end rather than the wiring — it exchanges the two labels, their rotation icons, their tooltips, and the "Jogging CCW @ ..." status line, while each button keeps commanding the motor direction it always did.
-
-The choice is remembered per machine, since a gearbox is a fact about the bench rather than about one session. Most specific first: `SwapDirectionLabels=true` at construction; else the choice last made from that menu; else the controller's own gear direction, read at connect, which is right whenever the firmware's gear configuration matches the hardware.
-
-#### Inside a behavior GUI: gui.components.NanoMotor
-
-The window above connects from its constructor and rethrows, so a commutator that is switched off, unplugged, renumbered, or already held by another MATLAB takes the window with it. That is tolerable for a utility window and not for a behavior GUI, so the same controls exist as a component that **opens no serial port until the operator presses Connect**:
-
-![gui.components.NanoMotor](images/components/NanoMotor.png)
-
-*The embeddable panel as it always opens — disconnected, with the motion controls greyed until a link is open.*
-
-```matlab
-obj.add('gui.components.NanoMotor', panelRig);                   % inside build(fig)
-obj.add('gui.components.NanoMotor', toolRow, ButtonOnly=true);   % just a button that opens it
-```
-
-It is about half the window's height (units live inside the fields), every row can be hidden, and it shares the label-swap preference with the window above, so flipping CW/CCW in either place settles it for the bench. With a session behind it, every jog, move, stop, and zero is written to the session notes, so a commutator turned mid-session is in the data file. See its entry in [Behavior GUI Components](Behavior-GUI-Components#guicomponentsnanomotor) and [gui_NanoMotor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NanoMotor.md).
-
-#### Firmware
-
-The Arduino sketch ships beside the driver, in [obj/+peripherals/@NanoMotorControl/sketch_NanoMotorControl/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bperipherals/%40NanoMotorControl/sketch_NanoMotorControl). There is exactly one: the Arduino IDE concatenates every `.ino` in a sketch folder, so a second variant beside it does not build. Two rules in it exist because of the MATLAB side — floats are formatted with `dtostrf`, since the AVR core's `printf` prints a bare `?` for `%f` and every position read would fail to parse; and serial-quiet mode, which makes the board answer `BUSY` to queries while the motor moves, defaults off and is switched off again at connect, because a polling host wants the telemetry.
-
-Full reference: [peripherals_NanoMotorControl.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_NanoMotorControl.md).
-
 ## See also
 
-- [[Running-a-Session]] — where the webcam and commutator controls live in the session GUI
+- [[Running-a-Session]] — where the webcam controls live in the session GUI
+- [[Subjects-and-Projects]] — per-subject automatic recording (the **Video** column)
 - [[Hardware-Abstraction-Layer]] — the `hw.Interface` API `hw.VlcRecorder` and `hw.NE1000` implement
-- [[Behavior GUI Components|Behavior-GUI-Components]] — `gui.components.SyringePump` and `gui.components.NanoMotor` beside the other components a behavior GUI is built from
+- [[Behavior GUI Components|Behavior-GUI-Components]] — `gui.components.SyringePump` beside the other components a behavior GUI is built from
 - [[Designing-Protocols]] — adding the pump to a protocol so its rate and volume become trial-table columns
 - [[Troubleshooting]] — the Self-Test includes VLC/camera checks for the recorder

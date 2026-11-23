@@ -11,6 +11,7 @@ This page is the class card. **The button interrupts the trial in progress and a
 - [It interrupts the trial in progress](#it-interrupts-the-trial-in-progress)
 - [Properties](#properties)
 - [Methods](#methods)
+- [Without the button: `redispatch`](#without-the-button-redispatch)
 - [Events](#events)
 - [When it will not run](#when-it-will-not-run)
 - [Defaults that are decisions](#defaults-that-are-decisions)
@@ -37,6 +38,14 @@ classDiagram
         +RegenerateTrial(RUNTIME, parent, options)
         +attachRuntime(RUNTIME)
         +regenerate()
+        +redispatch(RUNTIME, subjectIdx, options)$
+        +getComponentSpec()$
+        +TrialRegenerated
+        +ArmedStateChanged
+    }
+
+    class PhaseSelector {
+        +RegenerateOnLoad
     }
 
     class KeyBindings {
@@ -66,11 +75,12 @@ classDiagram
     RegenerateTrial --> Runtime : dispatchNextTrial, and a ModeChange listener
     RegenerateTrial ..> TrialSelector : only when Reselect is true
     RegenerateTrial ..> SessionNotes : one entry per press, tagged with the box
+    PhaseSelector ..> RegenerateTrial : redispatch after a phase load
 
     note for RegenerateTrial "Plain handle class — NOT a gui.PopOut adopter, and deliberately absent from the gui.BehaviorBuilder palette. It installs no figure key callbacks of its own."
 ```
 
-`RegenerateTrial` and `KeyBindings` are in the `gui` package, `Runtime`, `TrialSelector` and `SessionNotes` in `epsych`.
+`RegenerateTrial` and `PhaseSelector` are in `gui.components`, `KeyBindings` in `gui`; `Runtime`, `TrialSelector` and `SessionNotes` are in `epsych`. The diagram drops the prefixes. `$` marks the statics; `TrialRegenerated` and `ArmedStateChanged` are events.
 
 ## Arming: hold Ctrl+Alt+Shift
 
@@ -127,10 +137,29 @@ The session notes are what carry it. Every press is logged at level 1 — an ope
 | Method | Role |
 |---|---|
 | `attachRuntime(RUNTIME)` | Bind to a session and follow its run mode, replacing any previously attached listener. A runtime that is not a valid `epsych.Runtime` leaves the button inert and logs at debug level |
-| `regenerate()` | Dispatch the pending trial again; returns whether it went out. This is the button's own callback, and calling it by hand is how a script or a shortcut regenerates |
+| `regenerate()` | Dispatch the pending trial again; returns whether it went out. This is the button's own callback, and calling it by hand is how a script or a shortcut regenerates. It is the arming gate plus `Count` and `TrialRegenerated` around `redispatch` |
+| `redispatch(RUNTIME, subjectIdx, Reselect=, Note=, Reason=)` | **Static.** The dispatch itself, with no arming, no mode check and no button — see below |
+| `getComponentSpec()` | **Static.** The `gui.ComponentSpec`: `KeySource` injected from the GUI's `Keys`, no key chord, and `placeable = false` so it stays off the builder palette |
 | `delete()` | Release the mode listener and the modifier listener |
 
-`regenerate` records `NextTrialID` before and after, so the log line and the note read `trial 42 (row 7)` when the row did not change and `trial 42 (row 7 -> 12)` when `Reselect` moved it.
+The dispatch records `NextTrialID` before and after, so the log line and the note read `trial 42 (row 7)` when the row did not change and `trial 42 (row 7 -> 12)` when `Reselect` moved it.
+
+## Without the button: `redispatch`
+
+Everything a press does once it is past the arming gate — the session refusals, `Reselect`, the dispatch, the level-1 log line and the session note — is the public static `redispatch`. It exists for code that has **already decided** a regeneration is wanted, so it has no arming, no mode check, and no button, and sharing it means the dispatch, the log line and the note cannot drift between the button and its other callers:
+
+```matlab
+tf = gui.components.RegenerateTrial.redispatch(RUNTIME, 1, ...
+    Reason = 'phase "Detection" loaded');   % note: "Regenerated trial 12 (row 3): phase ..."
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `Reselect` | `false` | Re-run the trial selector first |
+| `Note` | `true` | Write the regeneration into `RUNTIME.NOTES`, tagged with the box |
+| `Reason` | `""` | Why, for the log and the note. Empty reads `Operator regenerated ...`, as a button press always has |
+
+Its first caller is [[gui.components.PhaseSelector|gui.components.PhaseSelector-Class-Reference]], which regenerates the held trial after every load that changed something during a run, so a loaded phase reaches the subject at once rather than at the next boundary (`RegenerateOnLoad=false` turns that off). Everything under [It interrupts the trial in progress](#it-interrupts-the-trial-in-progress) applies there too. The refusals under [When it will not run](#when-it-will-not-run) apply to it as well, except arming, which is the button's alone; it checks `RUNTIME.ReviewMode` itself.
 
 ## Events
 
@@ -181,7 +210,7 @@ h = gui.components.RegenerateTrial(RUNTIME, panel, SubjectIndex=2);
 h.regenerate();     % returns whether it went out; refuses unless armed
 ```
 
-Used by `cl_AppetitiveDetection_BehaviorGUI`, last in the trigger row and set apart from it. `tmp/smoke_test_regenerate_trial.m` is the standing check — software-only, covering the mode gating, that a regeneration re-dispatches without advancing the trial counter, that randomized parameters actually redraw, the session-note record, `Reselect` on and off, the review refusal, and the arming groups driven through the figure's own installed callbacks so the shared dispatcher and its chain are exercised as built.
+Used by `cl_AppetitiveDetection_BehaviorGUI`, last in the trigger row and set apart from it. `tmp/smoke_test_phaseselector_regenerate.m` covers `redispatch` through `gui.components.PhaseSelector`. `tmp/smoke_test_regenerate_trial.m` is the standing check — software-only, covering the mode gating, that a regeneration re-dispatches without advancing the trial counter, that randomized parameters actually redraw, the session-note record, `Reselect` on and off, the review refusal, and the arming groups driven through the figure's own installed callbacks so the shared dispatcher and its chain are exercised as built.
 
 ## See also
 
@@ -189,6 +218,7 @@ Used by `cl_AppetitiveDetection_BehaviorGUI`, last in the trigger row and set ap
 - [[gui.KeyBindings Class Reference|gui.KeyBindings-Class-Reference]] — where the held modifiers come from
 - [[epsych.Runtime Class Reference|epsych.Runtime-Class-Reference]] — `dispatchNextTrial`, the call one press makes
 - [[epsych.SessionNotes Class Reference|epsych.SessionNotes-Class-Reference]] — where the record of each press goes
+- [[gui.components.PhaseSelector Class Reference|gui.components.PhaseSelector-Class-Reference]] — calls `redispatch` after a phase load
 - [[epsych.TrialSelector Class Reference|epsych.TrialSelector-Class-Reference]] · [[gui.BehaviorGUI Class Reference|gui.BehaviorGUI-Class-Reference]]
 - [[Behavior-GUI-Components]] · [[Trial-Lifecycle]]
 - [gui_RegenerateTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_RegenerateTrial.md) — the long-form reference

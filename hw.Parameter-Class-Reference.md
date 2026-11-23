@@ -23,7 +23,7 @@ This page is the class card. For the three-tier model it completes, read [[Hardw
 
 ## Class diagram
 
-Everything below is in the `hw` package; the diagram drops the prefix. `$` marks a static member.
+Everything below is in the `hw` package; the diagram drops the prefix. `$` marks a static member, `#` a protected one, `-` a private one. `Description`, `Unit`, `Format`, `BoundsInclusive`, the callback hooks, and `validName` are left out of the diagram for room — they are in the tables.
 
 ```mermaid
 classDiagram
@@ -33,12 +33,9 @@ classDiagram
         +Parent
         +HW
         +Name
-        +Description
-        +Unit
         +Module
         +Access
         +Type
-        +Format
         +Visible
         +UpdateEveryTrial
         +SetOnce
@@ -52,18 +49,19 @@ classDiagram
         +isRandom
         +Min
         +Max
-        +BoundsInclusive
         +ValueStr
-        +validName
         +FullName
+        +PHASE_OWNED_FIELDS
+        +PHASE_VALUE_DEFINING_FIELDS
+        -ExpressionPlan_
         +Trigger()
+        +hostValue()
+        +noteDeviceRead(v, epoch)
         +formatValue(v)
         +clampValue(v)
         +toStruct()
         +fromStruct(S, restoreValue)
-        +toJSON()
         #randomize_value(v)
-        #set_value(v)
         #clamp_value_(v)
         +normalizeValues(value)$
         +expressionSelectsIndex(type)$
@@ -75,25 +73,28 @@ classDiagram
     }
 
     class Module {
-        +Label
-        +Name
-        +Index
-        +Fs
         +Parameters
         +add_parameter(name, value)
     }
 
     class Interface {
         <<abstract>>
+        +DeviceEpoch
+        +ioReady()
+        +holdsValue(p, deviceValue, value)
         +get_parameter(name)
         +set_parameter(name, value)
-        +trigger(name)
+    }
+
+    class ReadPlan {
+        +read()
     }
 
     Module "1" o-- "0..*" Parameter : owns
     Parameter --> Module : back-reference
     Interface "1" o-- "1..*" Module : owns
     Parameter --> Interface : Parent / HW — reads and writes route here
+    ReadPlan ..> Parameter : batched equivalent of get.Value
 
     note for Parameter "Inherits matlab.mixin.SetGet. Value and lastUpdated are SetObservable, which is what lets gui.components.Parameter_Control seat itself on a PostSet instead of polling."
 ```
@@ -107,12 +108,24 @@ classDiagram
 | `Access == 'Write'` | Nothing. Logs a critical record through `vprintf` and returns `NaN` |
 | `Type == 'StimType'` | The locally stored object — always, on every backend |
 | `Parent` is an `hw.Software` | The locally stored value (asking the backend would recurse) |
-| `Parent.IsConnected` is false | The locally stored value — the design-time or last-written one |
-| otherwise | `Parent.get_parameter(obj, includeInvisible=true)` — a real device round trip |
+| `Parent.ioReady()` is false | The locally stored value — the design-time or last-written one |
+| otherwise | `Parent.get_parameter(obj, includeInvisible=true)` — a real device round trip. Numeric results are cast to `double` |
 
 `'StimType'` reads locally *on purpose*: the write sends a stimulus down and the device keeps whatever it took from it — samples in a buffer, at best — so a hardware read would return derived data, not the stimulus. The object is host-side state, and this parameter is where it lives.
 
+The connection question goes to the backend's **`ioReady`**, not `IsConnected`. `ioReady` may answer from a short-lived cache (`hw.TDT_RPcox` holds it 0.25 s); asked of `IsConnected` here and again inside `get_parameter`, it was two `GetStatus` COM calls before the read itself. What kind of parent this is — software, an `hw.Interface`, something else with `IsConnected` — is resolved once into a private field rather than asked with `isa`/`isprop` on every read; `Parent` is immutable, so the answer cannot change.
+
 The disconnected fallback is what makes [[protocol|Protocol-Internals]] editing and `gui.ParameterDebugger`'s `(offline)` state work: an interface that was never connected still answers every read with the value the protocol carries.
+
+To read many parameters repeatedly, use [[hw.ReadPlan|hw.ReadPlan-Class-Reference]]: it returns exactly what `P(k).Value` returns, with one `get_parameter(array)` per interface instead of one property get per parameter.
+
+### `hostValue` — what the host last gave it
+
+```matlab
+[v, known] = P.hostValue();   % no device I/O; known is false until set.Value has run once
+```
+
+On a connected backend `P.Value` *is* the device round trip. `hostValue` returns the host's own copy of what `set.Value` last stored — after randomization, the Expression, the evaluator and clamping. Use it to answer "did the host change this?" (a trace record, `gui.components.Parameter_Control` deciding whether a read-back is needed), **never** "what does the device hold?": a float32 tag, an integer tag, or a pump's four digits all hold something else, and a refused write holds nothing new.
 
 ## Writing a value: the pipeline
 
@@ -127,11 +140,20 @@ Access check ('Read' throws hw:Parameter:WriteAccessViolation)
   → validateStimTypeValue_        (only for an index-selecting Expression)
   → EvaluatorFcn                  (returns the value it wants stored)
   → clamp_value_                  (numeric types only, into [Min Max])
-  → store; isArray = numel(value) > 1
-  → Parent.set_parameter(obj, value)
+  → store; host copy for hostValue(); isArray = numel(value) > 1
+  → Parent.set_parameter(obj, value)   (or, rarely, left out — see below)
   → lastUpdated = now
   → PostUpdateFcn
 ```
+
+**The one write that is not sent.** With the backend's `SkipUnchangedWrites` on (default **off**), a write inside the trial loop's own dispatch is left out when the device was read back holding that value since the trial ended. `set.Value` asks three things: the dispatcher allowed a skip on this interface (`DispatchMaySkip`, set only by `dispatchNextTrial(i, AllowSkip=true)`), the read-back was taken under the interface's current `DeviceEpoch`, and the backend's `holdsValue` says the two agree in the device's own precision. A skipped write still runs every other stage — randomization, the Expression, clamping, the callbacks, the `PostSet` event — and counts in `Parent.WritesSkipped`. Any write that is sent clears the read-back. The evidence is recorded by the backend, never the host:
+
+| Member | Attributes | Role |
+|---|---|---|
+| `noteDeviceRead(v, epoch)` | `Hidden` | A backend's record that the **device** returned `v` under `DeviceEpoch` `epoch`. Called from `get_parameter` for a value the device itself gave — never for a host-side fallback — and only while `SkipUnchangedWrites` is on |
+| `forgetDeviceValue()` | `Hidden` | The device may no longer hold what was read. A backend calls it for a parameter written through `set_parameter` directly, which `set.Value` does not see |
+
+See [[hw.Interface|hw.Interface-Class-Reference#trial-loop-io-settings]] for the interface half of the contract.
 
 Two consequences worth stating outright:
 
@@ -222,6 +244,10 @@ Two rules change what the result *means*:
 
 `hw.Parameter.orderByDependencies` returns the permutation that places expression parameters *after* the dispatched parameters whose values they read, so a chain resolves in one pass.
 
+**An expression reads only the siblings its text names.** The context used to hold every parameter of the module, each a device read at runtime — an expression on a 60-tag RPvds module cost 60 round trips, buffers included, to evaluate `StimDelay + 250`. `resolveExpressionContext` now scans the text for plain identifiers and binds only those. The values themselves still come from the **device**: using the host copy would change what the expression sees wherever a backend coerces a value.
+
+**How the text resolved is kept** in the private `ExpressionPlan_`. Rewriting references to aliases gives the same answer every trial and was most of an Expression's cost, so `evaluateExpression_` rebuilds the context from the kept bindings and re-reads only the values. The plan is used only while it provably still describes the expression — the same text, the same sibling objects in the same order, the same number of parameters in scope when the text reaches outside the module, and every bound parameter still valid — and a plan the resolver could not finish is never kept. A failed value read falls back to the full resolver, which reduces the failure to its logged warning exactly as before. Standing proof `tmp/smoke_test_expression_plan.m`.
+
 ## Callbacks
 
 Three hooks, each with an enable flag and an optional extra-argument cell:
@@ -246,6 +272,13 @@ Three hooks, each with an enable flag and an optional extra-argument cell:
 
 `Runtime.phaseParameterData` reads these structs straight out of a phase MAT file without reconstructing the object graph, which is why the fast parse costs nothing.
 
+Two constants divide those struct fields between a phase file and the protocol, for `epsych.Protocol.updatePhase`:
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `PHASE_OWNED_FIELDS` | `{'Value','Values','Min','Max','isRandom'}` | The operator's settings for a stage of training. Kept from the phase when it is brought up to a newer protocol version; every other field is the protocol's structure and is taken from the protocol |
+| `PHASE_VALUE_DEFINING_FIELDS` | `{'Type','Unit','isArray'}` | Fields that say what a value **means**. When the protocol changed one since the phase was saved, the phase's values describe a different quantity (a linear depth carried into a dB parameter), so the protocol's values are taken instead and the parameter is reported as `Dropped` |
+
 ## Static helpers
 
 ```matlab
@@ -254,11 +287,12 @@ tf     = hw.Parameter.expressionSelectsIndex(type);        % 'String'/'StimType'
 tf     = hw.Parameter.isTransientControl(P);               % trigger or momentary operator toggle
 order  = hw.Parameter.orderByDependencies(dispatchP, allP);
 [item, idx] = hw.Parameter.selectValueByIndex(result, values, paramName);
-[text, ctx, info] = hw.Parameter.resolveExpressionContext(exprText, curVal, target, ...);
+[text, ctx, info, plan] = hw.Parameter.resolveExpressionContext(exprText, curVal, target, ...
+        siblingsFcn, allParamsFcn, valueFcn);
 result = hw.Parameter.evalExpressionInContext(text, ctx, targetName);
 ```
 
-`resolveExpressionContext` and `evalExpressionInContext` are the shared expression core: the runtime (`set.Value`) and the Protocol Designer's calculation checker use the same two calls, so what the designer previews is what the session evaluates.
+`resolveExpressionContext` and `evalExpressionInContext` are the shared expression core: the runtime (`set.Value`) and the Protocol Designer's calculation checker use the same two calls, so what the designer previews is what the session evaluates. Every value read goes through `valueFcn` — the runtime passes `@(p) p.Value`, the checker a lookup into simulated per-trial values. The fourth output, `plan` (`rewrittenText`, `bindings`, `usesAllParams`, `complete`), is what `ExpressionPlan_` keeps; a `;` in the text raises `hw:Parameter:ExpressionMultiStatement`.
 
 ## Defaults that are decisions
 
@@ -267,6 +301,7 @@ result = hw.Parameter.evalExpressionInContext(text, ctx, targetName);
 - **`Visible` defaults to `true`.** Hiding is the deliberate act; discovery should surface what it found.
 - **`isArray` is not something you set** — `set.Value` recomputes it as `numel(value) > 1` on every write. The constructor option exists only to seed it before the first write.
 - **A write-only read is a logged critical record, not an exception.** It returns `NaN` because the caller is usually a trial-end `DATA` sweep that must not abort a session over an unreadable tag.
+- **No write is ever skipped unless a backend says so.** `holdsValue` defaults to false on `hw.Interface` and `SkipUnchangedWrites` defaults off, so the skip path in `set.Value` costs one logical test on every backend that has not opted in.
 
 ## Usage
 
@@ -297,6 +332,7 @@ T.Trigger();
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.Module Class Reference|hw.Module-Class-Reference]] — the container that creates parameters
 - [[hw.Interface Class Reference|hw.Interface-Class-Reference]] — the backend that reads and writes them
+- [[hw.ReadPlan Class Reference|hw.ReadPlan-Class-Reference]] — batched reads of a fixed parameter list
 - [[Hardware-Abstraction-Layer]], [[Parameter-Files-and-Phases]], [[Designing-Protocols]]
 - [[Trial-Lifecycle]] — where `UpdateEveryTrial`, `SetOnce`, and `Expression` are acted on
-- Repo doc: [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md)
+- Repo docs: [hw_Parameter.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Parameter.md), [Runtime_Performance.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Runtime_Performance.md)

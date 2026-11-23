@@ -8,6 +8,7 @@ How EPsych talks to hardware: the `hw.Interface` / `hw.Module` / `hw.Parameter` 
 - [The `hw.Interface` contract](#the-hwinterface-contract)
   - [When a device will not connect](#when-a-device-will-not-connect)
   - [Discovery helpers (implemented once, inherited by all backends)](#discovery-helpers-implemented-once-inherited-by-all-backends)
+  - [The trial-boundary hooks](#the-trial-boundary-hooks)
 - [`hw.Module`](#hwmodule)
 - [`hw.Parameter`](#hwparameter)
   - [Value delegation](#value-delegation)
@@ -55,6 +56,10 @@ Source: [obj/+hw/@Interface/Interface.m](https://github.com/dstolz/epsych2/blob/
 
 The base class also carries a `Runtime` property, set when the interface is registered on `epsych.Runtime.Interfaces`, giving backend code access to the owning session. It inherits `matlab.mixin.Heterogeneous` (mixed-backend arrays) and `matlab.mixin.SetGet`.
 
+Interfaces are borrowed from the protocol and stay connected from one Run to the next, because RPcoX/zBus cannot survive a delete/recreate per run. So a fourth concrete no-op hook, **`resetSession(runtime)`**, is called on every interface at the start of every Run and Preview — before `prepareRecording` and the mode write — to clear what the device accumulated last run. `hw.TDT_RPcox` reloads its circuits there (Halt → ClearCOF → LoadCOF → Run, every return checked), because Halt/Run leave DSP memory intact and a counter tag would otherwise carry its count into the same subject's next run; `hw.Software` resets its in-memory values. Both call the protected `resetParametersToDesign_`, which returns to `Values{1}` only the writable parameters that trial 1's dispatch will *not* write, so a stimulus or coefficient buffer is not uploaded twice.
+
+> ⚠️ **Do not put once-per-run work in `set.mode`.** `mode` is `AbortSet` against the *live* getter, and a freshly loaded circuit already reports Record, so that write is skipped. `resetSession` is the hook for it.
+
 ### When a device will not connect
 
 A failed `connect()` at session start is **not automatically fatal**. Three hooks, each with a safe default, decide what `epsych.RunExpt` may offer the operator:
@@ -87,6 +92,39 @@ Two optional hooks decline by default and are overridden by capable backends:
 - `selfTest(Invasive=false)` — pre-flight diagnostics consumed by `epsych.SelfTest`. Overrides must never throw and must not disturb hardware state unless `Invasive=true`. Build results with the static `hw.Interface.selfTestResult(name, status, summary, ...)` (`status`: `pass|fail|warn|info|skip`).
 - `canReadHardwareParameters(module)` / `readHardwareParameters(module, Mode='merge'|'replace')` — enumerate parameters from the device, circuit file, or server; backs the Protocol Designer's **Read HW Params** button. `'merge'` (default) is idempotent and preserves user edits.
 
+### The trial-boundary hooks
+
+Everything at runtime shares one MATLAB thread, and on an RZ6 a raw RPcoX call is 20–40 µs while `p.Value` cost 362 µs — most of it connection probes. The device is fast; MATLAB is what a call costs. These members, all concrete with defaults that change nothing, are what a backend uses to keep the trial boundary short ([[Runtime Performance|Runtime-Performance]]):
+
+| Member | Default | Role |
+|---|---|---|
+| `ioReady()` | `IsConnected` | The hot-path connection check `hw.Parameter.get.Value` and the I/O methods ask. A backend whose `IsConnected` costs a round trip may answer from a short-lived cache — `hw.TDT_RPcox` holds it 0.25 s and drops it on everything that can change the answer. `IsConnected` itself stays live. |
+| `InDispatch` | — | True from the ResetTrig pulse to the end of the NewTrial pulse. A backend leaves its per-write success record out while it is set; the dispatcher logs one record for the whole trial. |
+| `hw.Interface.holdPulse(dt)` | — | Holds a trigger pulse with a busy wait. A `pause` or `drawnow` there renders every pending display update inside the pulse. |
+| `SkipUnchangedStimulus` | **on** | A `StimType` upload is left out when the tag was last sent the same samples in single precision (278 ms per second of stimulus on the RZ6). Backends use the protected `stimulusOnDevice_` / `noteStimulusSent_` / `forgetStimulusSent_`, and forget on connect, the `resetSession` reload, a mode write, a refused write, and any other write to the tag. |
+| `SkipUnchangedWrites` | off | In the trial loop's own dispatch only, a write of what the device was read back holding since the trial ended is left out. Opt-in, because it rests on nothing but the host being the only thing that changes a parameter between the trial-end read and the dispatch. |
+| `holdsValue(p, deviceValue, value)` | `false` | The backend's judgement that writing `value` is a no-op given what the device reported — single precision on the TDT backends, the four digits sent on the pump. Doubles as the capability query. A backend records its evidence with `p.noteDeviceRead(v, I.DeviceEpoch)`; `ep_TimerFcn_RunTime` retires every earlier read (`invalidateDeviceValues`) before its sweep, so nothing older can excuse a write. |
+
+Batched reads come from **`hw.ReadPlan`**: built once over a parameter list that is read repeatedly, its `read()` hands each interface's group to that backend's `get_parameter` in one call and returns exactly what `P(k).Value` would have — same value, same class. The trial-end sweep (`Runtime.trialRecord`) and `gui.components.Parameter_Monitor` use it. Write-only, `StimType`, and `hw.Software` parameters stay on `P(k).Value`, where they are correctly served; a backend that refuses an array (a signature error, never a read failure) is demoted to per-parameter reads for good. So: **accept an `hw.Parameter` array in `get_parameter`**.
+
+Three more concrete hooks exist so that [`hw.benchmarkIO`](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_benchmarkIO.md) — the backend-agnostic I/O timer behind RunExpt's **Utilities > Hardware > I/O Benchmark** — never branches on class:
+
+| Hook | Default | Says |
+|---|---|---|
+| `parameterCapacity(P)` | `NaN` | Elements the device storage behind `P` holds — an RPvds tag's size from the `PARTAG` map (no COM call), a Synapse array's count from its size cache. Must not add a round trip for a cached answer, and must never throw. |
+| `isSimulated()` | `false` | True only for `hw.Software` and `hw.Replay`. `benchmarkIO` refuses a disconnected interface unless this is true, since several backends report a write as successful while disconnected. |
+| `transferContext()` | empty | One record per device link (`Device`, `Link`, `SampleRate`, `CycleUsage`, the read/write calls and sample format, ...), built with `hw.Interface.transferContextRecord(Name=Value)`. At most one cheap device query per link, an answer while disconnected, never a throw. `hw.TDT_RPcox` reports `GetCycUse` live. |
+
+```matlab
+% iface: a connected backend, e.g. RUNTIME.Interfaces(1), or one taken from a
+% loaded protocol and connected by hand. Run it between sessions.
+R = hw.benchmarkIO(iface);                         % defaults
+R = hw.benchmarkIO(iface, Repeats=200, Warmup=10, SaveTo="D:\bench\");
+R = hw.benchmarkIO(iface, ScalarWrite="Freq", Trigger=[], Buffers=["StimA" "StimB"]);
+```
+
+Ready-made protocols — an RPvds circuit exposing the benchmark's contract tags and an `hw.Software` twin with the same names — are in [examples/hw_benchmark](https://github.com/dstolz/epsych2/tree/master/examples/hw_benchmark). The result also reports the `hw.Software` floor, a backend that writes, logs and probes nothing, so `AboveFloor_s` is what the real backend adds on top. A failed round trip is a `Problems` row in the results, a red heading on the figure, and the first thing on RunExpt's status line.
+
 ## `hw.Module`
 
 Source: [obj/+hw/@Module/Module.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bhw/%40Module/Module.m), reference doc [hw_Module.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Module.md), member reference [[hw.Module Class Reference|hw.Module-Class-Reference]].
@@ -108,7 +146,11 @@ Source: [obj/+hw/@Parameter/Parameter.m](https://github.com/dstolz/epsych2/blob/
 
 ### Value delegation
 
-Reading `p.Value` returns the locally stored value when the parent is `hw.Software`, when the parent is not connected, or when the `Type` is `'StimType'`; otherwise it calls `Parent.get_parameter(...)`. Writing `p.Value = x` runs a fixed pipeline:
+Reading `p.Value` returns the locally stored value when the parent is `hw.Software`, when the parent is not ready for I/O (`Parent.ioReady()`), or when the `Type` is `'StimType'`; otherwise it calls `Parent.get_parameter(...)` and rethrows what the backend throws.
+
+`p.hostValue()` is the other read: what `set.Value` last stored, with **no device I/O**. Use it to ask "did the host change this?" — a control deciding whether to refresh, a trace record — and never "what does the device hold?": a float32 tag, an integer tag and a pump's four digits all hold something else. `gui.components.Parameter_Control` uses it only to skip the read-back after a write that changed nothing.
+
+Writing `p.Value = x` runs a fixed pipeline:
 
 1. Throw `hw:Parameter:WriteAccessViolation` if `Access` is `'Read'` (write-only parameters read back as `NaN`)
 2. `PreUpdateFcn`
@@ -149,6 +191,8 @@ On `String` and `StimType` parameters the expression *selects* instead of comput
 
 > ⚠️ **One column, two meanings: an expression computes on numeric rows and *selects an index* on `String`/`StimType` rows.** `hw.Parameter.expressionSelectsIndex` is the single predicate that decides which applies; out-of-range or fractional index results raise `hw:Parameter:IndexExpressionNotInteger` / `…OutOfRange`.
 
+At runtime an Expression reads only the siblings its text names (a plain identifier scan), and it reads them from the **device**, not from `hostValue` — using the host's copy would change what the expression sees wherever a value is coerced. How the text resolved is **kept** between evaluations (`ExpressionPlan_`, the resolver's fourth output): resolving gives the same answer every trial and was most of what an Expression cost, so later evaluations rebuild the context from the kept bindings and re-read only the values. The plan is dropped the moment it stops describing the expression — different text, different sibling objects, a different number of parameters in scope, a bound parameter deleted — and a failed read falls back to the resolver. Invalidation is answered by checking identity at every use rather than by being told (`tmp/smoke_test_expression_plan.m`).
+
 A multi-level parameter's expression is treated as a level generator already expanded by `compile()` and is *not* re-evaluated at runtime. `String` and `StimType` are exempt: their `Values` is an item list rather than a set of trial levels, so their expression stays live no matter how many items it holds. Design-time checking lives in the Protocol Designer (**Check Calculations**, **Plot Parameter Dependencies**) and programmatically in `epsych.Protocol.analyzeExpressions()`, `dryRunExpressions()`, and `dependencyGraph()`; both share the runtime evaluator core (`hw.Parameter.resolveExpressionContext` / `evalExpressionInContext`), so previews cannot drift from runtime behavior.
 
 Serialization: `toStruct` / `fromStruct` / `toJSON` round-trip everything including `Expression`; `Inf`/`NaN` bounds use string sentinels.
@@ -182,7 +226,7 @@ Member references: [[hw.InterfaceSpec Class Reference|hw.InterfaceSpec-Class-Ref
 |---|---|---|
 | [[hw.Software|hw.Software-Class-Reference]] | In-memory storage; testing, design-time parameters, StimType hosting | Stable |
 | [[hw.TDT_RPcox|hw.TDT_RPcox-Class-Reference]] | RPvds-based TDT devices via the TDTRP / RPco.x layer | Stable |
-| [[hw.TDT_Synapse|hw.TDT_Synapse-Class-Reference]] | TDT Synapse via the Synapse API | Under development |
+| [[hw.TDT_Synapse|hw.TDT_Synapse-Class-Reference]] | TDT Synapse via the Synapse API. A module is one Synapse object that answers `getParameterNames`: a gizmo, or a processor in **legacy mode**, where Synapse loads an RPvdsEx circuit whole and lists the processor as its own gizmo (`RZ6(1)`, category `Legacy`) with the circuit's tags as parameters ([hw_TDT_Synapse.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_TDT_Synapse.md)) | Under development |
 | [[hw.Intan_RHX|hw.Intan_RHX-Class-Reference]] | Intan RHX software over its TCP command server ([hw_Intan_RHX.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Intan_RHX.md)) | Under development |
 | [[hw.Teensy|hw.Teensy-Class-Reference]] | Teensy 4.x over USB serial, ASCII line protocol; trial state machine runs on-device ([hw_Teensy.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Teensy.md), [[Teensy-Program-Model]]) | Under development |
 | [[hw.Bpod|hw.Bpod-Class-Reference]] | Bpod 0.5/0.6 state machine over USB serial, speaking the firmware byte protocol directly — the Bpod MATLAB layer is never loaded ([hw_Bpod.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Bpod.md)) | Under development |

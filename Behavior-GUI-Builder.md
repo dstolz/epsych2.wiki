@@ -48,7 +48,7 @@ gui.BehaviorBuilder('MyTask.eblt')      % re-open an existing one
 |---|---|
 | **Controls** | **Control Column** — parameter controls in a titled column, with the Update button added for you · **Button Row** — trigger and toggle buttons, optionally with a Screen Capture button |
 | **Displays** | **Parameter Monitor** · **Next Trial** · **Session Performance** · **Parameter Scatter** · **Trial History**\* · **Psych Plot**\* · **Staircase Plot**\* · **Sliding Window**\* · **Online Plot** — names the parameters or bitmask bank to trace · **Buffer Plot** — buffer contents, once per completed trial · **Session Clock** · **Trial Timer** · **Mode Indicator** |
-| **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Motor Control** — the commutator panel (`gui.components.NanoMotor`), discovered from its own spec; port, speed, move, sections, and **Button only** are optional, and anything left blank follows the operator's remembered configuration · **Screen Capture** · **Session Gate** — the button label · **Phase Selector** — the phase folder · **Status Bar** — its initial text · **Filename Field** — the default `.mat` name |
+| **Add-ons** | **Session Notes** — stamp format, whether the log starts hand-editable, and **Button only** with its label · **Syringe Pump** — only `Sections` is configurable; everything else follows the rig's saved pump preferences · **Screen Capture** · **Session Gate** — the button label · **Phase Selector** — the phase folder · **Status Bar** — its initial text · **Filename Field** — the default `.mat` name |
 
 \* needs a psych analysis. Every component that adopts [[gui.PopOut|Behavior-GUI-Components]] can be given a pop-out button from the inspector checkbox.
 
@@ -103,7 +103,7 @@ classdef ToneDetectionGUI < gui.BehaviorGUI
         function p = createPsych(obj, R)
             p = [];
             if isfield(obj.P, 'ToneLevel')
-                p = psychophysics.Detection(R, obj.P.ToneLevel, epsych.BitMask.TrialType_0);
+                p = psychophysics.Detection(R, obj.P.ToneLevel, StimulusTrialType = epsych.BitMask.TrialType_0);
             end
         end
 

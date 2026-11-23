@@ -15,6 +15,7 @@ How to use the `epsych.RunExpt` session GUI to configure subjects, attach protoc
 - [Running](#running)
   - [Run vs. Preview](#run-vs-preview)
   - [Program states](#program-states)
+  - [What a running session looks like](#what-a-running-session-looks-like)
   - [Pause and Stop](#pause-and-stop)
 - [Where the data goes](#where-the-data-goes)
 - [Reviewing a finished session](#reviewing-a-finished-session)
@@ -34,7 +35,7 @@ epsych.RunExpt("Aversive Detection", Subjects="M1", Run=true)  % assemble and st
 
 The positional argument names a **project in the subject roster**, not a file. Naming one assembles the whole session — its subjects, each animal's protocol and box, and the session settings each membership carries. There are no configuration options at launch: the project names the grouping, and everything else rides the membership. `Boxes` and `Protocols` override the per-subject defaults where a script needs to.
 
-Only one RunExpt window exists at a time — calling it again brings the existing window to the foreground. Closing the window while an experiment is running prompts first, then stops the session and releases the hardware.
+Only one RunExpt window exists at a time — calling it again brings the existing window to the foreground. Closing the window while an experiment is running prompts first, then stops the session exactly as **Stop** does — the saving function runs — before releasing the hardware. Deleting the session object from a script (`delete(rx)`) does the same without the prompt.
 
 ## The main window
 
@@ -164,7 +165,13 @@ Right-click the plot for **Assign Data to Command Window** to take the recording
 - **Run** starts the experiment in Record mode.
 - **Preview** is a dry run — the session executes identically but data are marked as a test. Preview never records video.
 
-Clicking either one: raises MATLAB process priority to reduce timing jitter, resets the runtime, validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` and journal per subject, starts the trial timer (default period 0.01 s, set per subject in the membership's Session Settings), sets the hardware mode, and launches the Behavior GUI if one is configured (see [[Building-a-Behavior-GUI]]).
+Clicking either one: raises MATLAB to High process priority to reduce timing jitter, resets the runtime, applies each subject's [parameter defaults](#per-subject-parameter-defaults), validates and compiles each protocol as needed, connects the protocol's hardware interfaces, creates a temporary `DATA` directory with one crash-recovery `.mat` and journal per subject, starts the trial timer (default period 0.01 s, set per subject in the membership's Session Settings), sets the hardware mode, and launches the Behavior GUI if one is configured (see [[Building-a-Behavior-GUI]]).
+
+**The first Run or Preview after MATLAB starts takes about two seconds longer.** MATLAB is slow the first time it runs any code, and the first few trial boundaries of a fresh MATLAB used to make the animal wait several times longer than later ones (384 ms at the first on the lab's rig, against about 75 ms once warm). So before the hardware starts, RunExpt rehearses a handful of trials of the real trial loop on a throwaway software-only protocol; nothing of your session is touched. The paradigm's own GUI and the hardware cannot be rehearsed, so the very first real trial is still the slowest. Set the preference `setpref('EPsych','WarmUp',false)` to skip it. See [Runtime_Performance.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Runtime_Performance.md#the-first-boundaries-after-matlab-starts).
+
+#### Per-subject parameter defaults
+
+A subject can carry its own values for some of its protocol's parameters — a start depth, a reward volume — set in [[Subjects & Projects|Subjects-and-Projects#parameter-defaults-for-one-animal]]. They are read from the roster **every time Run or Preview is pressed**, so an edit made after the animal was added still counts, and what was applied (and anything skipped because the protocol no longer fits it) is written into that subject's session notes and named on the status bar. **View Trials** previews with them.
 
 ### Program states
 
@@ -175,6 +182,18 @@ NOCONFIG → CONFIGLOADED → READY → RUNNING → POSTRUN → STOP
 ```
 
 `ERROR` is reachable from any state. The status bar announces each change (Ready, Session running, Preview running, Session stopped, Session ended with an error).
+
+### What a running session looks like
+
+![RunExpt during a Preview on the lab rig](images/RunExpt_Running.png)
+
+*The session window during a Preview on the lab's RZ6 rig: one subject in box 1 on the appetitive platform protocol, Run, Preview and the subject tools disabled, Pause and Stop live, the lamp reading **Preview**, and the status bar reminding the operator that nothing is being saved.*
+
+The session window stays small; what the operator watches is the paradigm's own [[Behavior GUI|Behavior-GUI]], opened by the same click:
+
+![The appetitive detection behavior GUI running on the RZ6](images/AppetitiveDetectionBehaviorGUI_Rig.png)
+
+*`cl_AppetitiveDetection_BehaviorGUI` 40 trials into that Preview, captured from the real circuit on the RZ6 with a simulated animal stepping on and off the platform. Along the top: the reward and trial-mode buttons, the Notes button, and the [Regenerate Trial](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_RegenerateTrial.md) button (dead until Ctrl+Alt+Shift are held), then the session clock, the next trial and the session's performance with trial counts. In the middle, the depth staircase with its reversals, threshold band and sliding threshold. Below that: the phase selector and the staircase, trial and sound controls on the left; a latency-by-depth scatter; the live Trial State monitor read from the circuit; and the response history. **Stimulus Delay** is amber because the trial selector has just written the next trial's delay to it, not the operator.*
 
 ### Pause and Stop
 
@@ -187,7 +206,9 @@ During the session, every completed trial is appended to a per-subject crash-rec
 
 > 🔑 **Trials are journalled as they complete — a crash costs at most the trial in progress.** The `.epj` journal is merged into the `.mat` at **Stop**; after a crash, run `epsych.TrialJournal.recover` to do the merge instead. **Save Data** is still the step that produces the final file, and it only enables after **Stop**.
 
-After **Stop** (or on error), click the **Save Data** toolbar button. The default saving function, `ep_SaveDataFcn(RUNTIME)`, prompts once per subject for an output `.mat` file. Both the saving function and the suggested data path come from the subject's membership — see [[Subjects-and-Projects]] and [[Data-and-Save-Functions]] for the data format and how to write a custom saver.
+After **Stop** (or on error), click the **Save Data** toolbar button. The default saving function, `ep_SaveDataFcn(RUNTIME)`, prompts once per subject for an output `.mat` file. Both the saving function and the suggested data path come from the subject's membership — see [[Subjects-and-Projects]] and [[Data-and-Save-Functions]] for the data format and how to write a custom saver. So do the two **Trial Record** settings that decide whether buffers are saved in every trial and how a stimulus is recorded ([[What a trial record holds|Subjects-and-Projects#what-a-trial-record-holds]]).
+
+Every subject of every Run is given a unique **session id** (`Info.SessionUID`), carried in the crash-recovery file and the saved `.mat` alike, so two copies of a file — or a file and the lab database's record of it — can be told to be the same session.
 
 **Notes go into the same file.** When the paradigm's behavior GUI carries a notes pad ([[gui.components.Notes|Behavior-GUI-Components]]) — as a panel, or as a single button that opens one — anything typed there is stamped with the trial it was typed on and saved into every subject's `.mat` alongside the data, with no saving function edited. Notes are journalled as they are committed too, so a crash keeps them. Add one from a script or a paradigm callback with `RUNTIME.NOTES.add('water bottle refilled')`.
 
@@ -199,7 +220,7 @@ Three things are deliberately absent from the log: automatic per-trial writes (a
 
 ## Reviewing a finished session
 
-**Utilities → Review Saved Session...** (`Ctrl+K`, also the toolbar tool beside **Save Data**) reopens a saved session **in the paradigm's own behavior GUI**, with every display showing what it showed when the session ended — then lets you wind back to any trial.
+**Utilities → Review Saved Session...** (`Ctrl+K`, also the toolbar tool beside **Save Data**) reopens a saved session **in the paradigm's own behavior GUI**, with every display showing what it showed when the session ended — then lets you wind back to any trial. To find a session by animal rather than by file, right-click the subject in [[Subjects & Projects|Subjects-and-Projects#a-subjects-data-files]] and choose **View Data Files...**: a sortable list of every session that animal has saved, with a button that opens the selected one here (between sessions only).
 
 ```matlab
 epsych.ReviewSession                        % pick a file
@@ -222,21 +243,25 @@ The parameter controls are deliberately frozen at the values the session ended o
 
 ## Customization
 
-Settings are split by **what owns them**. **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button) holds what describes *this machine*, and only that; values persist in MATLAB preferences. Key settings: **Add Subject Function** (`epsych.DefaultSubject.open`), **Subject Roster File** (which shared `.esub` roster this rig reads), **Data Save Path**, **Video Recording Path**, **Intan Recording Path** and **Settings File** (paths must contain no spaces), and **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) with **Error Log Viewer** (`notepad.exe` on Windows). The Intan settings belong to the `hw.Intan_RHX` backend, which is 🚧 under development and may not be fully functional yet.
+Settings are split by **what owns them**. **Customize → Customize...** (`Ctrl+U`, also the gear toolbar button) holds what describes *this machine*, and only that; values persist in MATLAB preferences. Three tabs:
 
-Everything a *paradigm* decides — the behavior GUI, the saving function, the timer period, the data path, the video and Intan roots — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no behavior GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Behavior-GUI]].
+- **Functions** — **Add Subject Function** (`epsych.DefaultSubject.open`).
+- **Paths** — **Data Save Path** (the rig's default data root, used when no membership names one), **Error Log Path** (must be absolute; defaults to `<EPsych root>\.error_logs`) with **Error Log Viewer** (`notepad.exe` on Windows), and **Subject Roster File** (which shared `.esub` roster this rig reads).
+- **Subject Registry** — the lab database this computer records sessions and weighings in, if any. `(none)` is the default and changes nothing; see [[the lab database|Subjects-and-Projects#the-lab-database-optional]].
+
+Everything a *paradigm* decides — the behavior GUI, the saving function, the timer period, the data path, the video and Intan roots (Intan paths must contain no spaces; the `hw.Intan_RHX` backend is 🚧 under development), and what a trial record holds — belongs to the **project** instead: **Subjects → Subjects & Projects → Project → Edit Project... → Session Defaults**. Those are applied to the session when that project's animals are committed, so a rig alternating between two paradigms picks up the right settings from the animals it is running rather than from a per-rig setting. A project can name no behavior GUI at all, and the session still runs — you just get no live performance window. See [[Subjects-and-Projects]] and [[Building-a-Behavior-GUI]].
 
 > 🔑 **Settings are split by who owns them: the rig or the paradigm.** **Customize** describes *this machine* (data path, log path, roster file, add-subject dialog) and persists in MATLAB preferences. The **project** carries what the *paradigm* decides (behavior GUI, saving function, timer period, data path, video and Intan roots) and applies it when that project's animals are committed — so a rig alternating between paradigms gets the right settings from the animals it is running. Nothing a project applies is written back to the rig's preferences.
 
-Video recording (the **Record video** toolbar toggle) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...**, the batch video converter, and the commutator GUI.
+Video recording (the **Record video** toolbar toggle, which a subject's roster membership can also set when it is committed) and the live webcam view are covered in [[Video-and-Peripherals]], along with **Utilities → Video → Webcam Recorder Setup...** and the batch video converter.
 
 ## Menus at a glance
 
 **Subjects** is the first menu, because assembling a session is where one starts.
 
-- **Subjects** — Subjects & Projects... (`Ctrl+B`, the [[subject manager|Subjects-and-Projects]]), Remove Selected Subject, Reload All Protocols from Disk (`Ctrl+R`), and Roster File... (which `.esub` roster this rig uses).
+- **Subjects** — Subjects & Projects... (`Ctrl+B`, the [[subject manager|Subjects-and-Projects]]), Remove Selected Subject, Reload All Protocols from Disk (`Ctrl+R`), and Open Roster File... / New Roster File... (which `.esub` roster this rig uses).
 - **Customize** — Customize... (the machine settings above).
-- **Utilities** — the standalone tools, launched from the session window instead of the command line: a **Designers** submenu (Protocol Designer... `Ctrl+P`, Teensy Trial Designer..., [[Behavior GUI Builder...|Behavior-GUI-Builder]]), Review Saved Session... (`Ctrl+K`), Stimulus Player..., Stimulus Inspector..., Calibration GUI... (see [[Stimuli-and-Calibration]]), a **Peripherals** submenu (Commutator GUI, `Ctrl+G`), and a **Video** submenu (Webcam Recorder Setup... `Ctrl+W`, Live Webcam View (No Recording), Batch Video Converter...). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session.
+- **Utilities** — the standalone tools, launched from the session window instead of the command line: Review Saved Session... (`Ctrl+K`), a **Designers** submenu (Protocol Designer... `Ctrl+P`, Teensy Trial Designer..., [[Behavior GUI Builder...|Behavior-GUI-Builder]]), a **StimGen** submenu (Stimulus Player..., Stimulus Inspector..., Spot Check..., Calibration GUI... — see [[Stimuli-and-Calibration]]), a **Hardware** submenu (I/O Benchmark... — see [[Utilities|Utilities#hardware-io-benchmark]]), and a **Video** submenu (Webcam Recorder Setup... `Ctrl+W`, Live Webcam View (No Recording), Batch Video Converter...). Each opens its own window with its own lifecycle; one that fails to open reports on the status bar rather than interrupting the session. Spot Check, Calibration, and I/O Benchmark drive the hardware, so they are disabled while a session is running.
 - **View** — Always On Top (also the pushpin toolbar toggle), Version Info (`Ctrl+I`), which names the toolbox version, the git commit, and the worktree when the session is running from one, and Psychophysics Metrics... (`Ctrl+M`), a map of d′, criterion and the other detection metrics over every hit and false-alarm rate — see [[Metrics Explorer|Metrics-Explorer]].
 - **Help** — Documentation, an **Example Experiments** submenu opening the [[Your-First-Experiment]] and [[Two-AFC-Task]] walkthroughs in a browser, a **Diagnostics** submenu (Run Self-Test... `Ctrl+D`, Parameter Debugger... `Ctrl+E`, the two error-log items, Verbosity... `Ctrl+V`, Assign RUNTIME to Command Window), and a **GitHub** submenu (Repository, Commit History Overview, [[Report an Issue...|Troubleshooting]], Request a Feature...).
 

@@ -13,6 +13,8 @@ This page is the class card. For the state-machine programs the board runs, read
 - [Parameter I/O](#parameter-io)
 - [Write coalescing and the read snapshot](#write-coalescing-and-the-read-snapshot)
 - [Events and clock sync](#events-and-clock-sync)
+- [Programs on the board](#programs-on-the-board)
+- [The transport seam](#the-transport-seam)
 - [Discovery](#discovery)
 - [selfTest](#selftest)
 - [Defaults that are decisions](#defaults-that-are-decisions)
@@ -69,6 +71,8 @@ classDiagram
         +snapshotInvalidate()
         +drainEvents()
         +syncClock(nSamples)
+        +sendProgramBlock(lines)
+        +readProgramBlock()
         +selfTest(Invasive)
         +readHardwareParameters(module, Mode)
         +canReadHardwareParameters(module)
@@ -85,9 +89,11 @@ classDiagram
     class Module {
         +Parameters
     }
+    class Compiler
 
     Interface <|-- Teensy
     Teensy "1" o-- "1" Module : built from the board's own descriptor
+    Compiler ..> Teensy : teensy.Compiler uploads via sendProgramBlock
 
     note for Teensy "PROTOCOL_VERSION = 1 and MAX_LINE_LENGTH = 240 must stay in sync with firmware/EPsychTeensy (Config.h LINE_BUFFER_LEN)."
 ```
@@ -148,9 +154,13 @@ A parameter resolves to a **wire name** through `hw.Interface.getHardwareParamet
 | `set_parameter` | `SETM name=value ...` when coalescing, `SET <wire> <value>` otherwise |
 | `trigger` | `TRG <wire>` |
 
-`get_parameter` defaults to `includeInvisible = true`, unlike the base class — the board's own state is largely invisible parameters, and a read of one is not an unusual request here.
+`get_parameter` defaults to `includeInvisible = true`, unlike the base class — the board's own state is largely invisible parameters, and a read of one is not an unusual request here. Given several parameters it returns a cell in the order asked, served from one `SNAP`, which is exactly the shape [[hw.ReadPlan|hw.ReadPlan-Class-Reference]] batches: the trial-end sweep is one round trip however many parameters it reads.
+
+While disconnected, reads serve each parameter's stored value and writes are no-ops (`hw.Parameter.set.Value` has already stored the value), so a protocol can be edited and previewed with no board attached. A `stimgen.StimType` value is logged at debug level and kept host-side: the `SETM` grammar has no representation for a waveform and the firmware has no waveform output.
 
 Every failure is logged through `vprintf(0,1,...)` and the call continues; a garbled reply must not abort trial dispatch.
+
+This backend does not override `hw.Interface.holdsValue`, so `SkipUnchangedWrites` never skips one of its writes; coalescing already collapses a dispatch's writes into one `SETM`.
 
 ## Write coalescing and the read snapshot
 
@@ -171,6 +181,19 @@ Both exist for the same reason — the runtime touches this interface many times
 
 `ClockUncertainty` starts at `inf`, so an un-synced interface reports honestly rather than claiming a perfect clock.
 
+## Programs on the board
+
+| Method | Role |
+|---|---|
+| `sendProgramBlock(lines)` | Upload a compiled trial-contingency program (`teensy.Compiler` output). `PROG BEGIN`/`PROG END` framing is added when absent. The firmware acknowledges **every line** with `OK` or `ERR`, which keeps the one-reply-per-command invariant and lets `[ok, msg]` name the exact record that failed rather than only that the block was rejected |
+| `readProgramBlock()` | Read back the program the board holds, as the same record stream. `teensy.Compiler.decompile` turns it into a `teensy.Program`, which is how the designer answers "what is actually running on this board" rather than "what is in this file". Empty when nothing is loaded or the board is disconnected |
+
+Both are written against the protected transport seam below rather than the private transaction helpers, so the test double exercises them unchanged.
+
+## The transport seam
+
+`openPort_`, `closePort_`, `writeLine_`, `bytesAvailable_`, `readLine_`, and `flushInput_` are protected wrappers around the `serialport` object, and the protected state (`linkReady_`, `snapshot_`, `pendingWrites_`, ...) is reachable for the same reason: a test subclass ([`tmp/Teensy_Mock.m`](https://github.com/dstolz/epsych2/blob/master/tmp/Teensy_Mock.m)) simulates the firmware with no board and no hardware support package. `readLine_` returns `''` on a timeout rather than throwing. `IsConnected` checks `isvalid(HW)` only when `HW` is a handle, because the mock may park a non-handle there.
+
 ## Discovery
 
 Follows the "configure, then scan" model of [[hw.TDT_RPcox|hw.TDT_RPcox-Class-Reference]]: **the port comes from the caller, the parameter list comes from the device**. `setup_interface` opens the port, waits out `BootDelay`, flushes, handshakes with `ID?`, and then builds the module from the board's own descriptor.
@@ -183,7 +206,7 @@ Follows the "configure, then scan" model of [[hw.TDT_RPcox|hw.TDT_RPcox-Class-Re
 
 | Check | Reports |
 |---|---|
-| **Teensy Port** | `info` when `AutoDetect` is on with no port set, `pass` when the configured port is present, `fail` when it is not — with the available ports as detail |
+| **Teensy Port** | `info` when `AutoDetect` is on with no port set, `fail` when neither a port nor `AutoDetect` is configured, `pass` when the configured port is present (or the interface is connected), `fail` when it is not — with the available ports as detail. Makes no hardware call |
 | **Teensy Handshake** | `skip` without an invasive pass; otherwise connects, reports firmware and protocol version, `warn`s on a protocol mismatch, and restores the connection state it found |
 
 ## Defaults that are decisions

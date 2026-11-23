@@ -40,6 +40,7 @@ classDiagram
         +Mask2Bits(mask)$
         +Bits2Mask(bits)$
         +decode(mask)$
+        +responseBits(codes, bits)$
         +GUI()$
     }
 
@@ -109,6 +110,7 @@ Every method is static.
 | `Bits2Mask(bits)` | Bit arrays or bit positions → a packed `uint32` mask |
 | `Mask2Bits(mask)` | Masks → logical bit arrays, and the active flags |
 | `decode(mask)` | Masks → a struct with named logical fields — the readable form |
+| `responseBits(codes, bits=getResponses())` | The **one** outcome each code was scored as: the LAST member of `bits` the code carries (so `bits` is in increasing priority), or `Undefined` when it carries none. Returns a row of `BitMask`, one per code. This is the rule `psychophysics.Psych.responseBits` applies and `gui.components.History` labels its rows by; it lives here so an analysis that supplies response codes without being a `Psych` gets the same labels |
 | `list()` | Return or print the names and their bit indices |
 | `getResponses()` | The outcome flags. **This is the list that says which response types are valid** |
 | `getContingencies()`, `getResponsePeriod()`, `getTrialTypes()`, `getChoices()`, `getOptions()` | The other groups |
@@ -135,6 +137,8 @@ mask  = epsych.BitMask.Bits2Mask(uint32(flags));
 [bits, activeFlags] = epsych.BitMask.Mask2Bits(mask);
 s = epsych.BitMask.decode(mask);
 if s.Hit, disp('rewarded hit'), end
+
+outcome = epsych.BitMask.responseBits(mask);   % epsych.BitMask.Hit
 ```
 
 Decoding a saved session:

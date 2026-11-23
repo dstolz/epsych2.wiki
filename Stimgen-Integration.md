@@ -87,7 +87,7 @@ The sample rate is discovered from the first module with a device-assigned rate 
 
 ### Entry point
 
-`epsych.calibrate` (also RunExpt's **Utilities > Calibration GUI...**) assembles the `RuntimeHost` and calibration engine so callers never wire the seam by hand:
+`epsych.calibrate` (also RunExpt's **Utilities > StimGen > Calibration GUI...**, beside **Stimulus Player...**, **Stimulus Inspector...** and **Spot Check...**) assembles the `RuntimeHost` and calibration engine so callers never wire the seam by hand:
 
 ```matlab
 epsych.calibrate                          % opens with host attached, no hardware
@@ -95,6 +95,11 @@ epsych.calibrate('MyExperiment.eprot')    % loads, connects, sets Preview
 ```
 
 Everything else in EPsych consumes stimgen as a plain library: `hw.Parameter`, `epsych.Protocol`, and the Protocol Designer treat `stimgen.StimType` as a first-class parameter value type (`Type='StimType'`, supported on every backend — see [[Hardware-Abstraction-Layer]]).
+
+Two runtime behaviors of a `StimType` parameter matter at the trial boundary, both on the EPsych side of the seam:
+
+- **The stimulus regenerates on every dispatch, but is uploaded only when it changed.** `hw.TDT_RPcox` and `hw.TDT_Synapse` compare the generated samples, in single precision, with what the tag was last sent and leave the transfer out when they match (`SkipUnchangedStimulus`, on by default) — about 278 ms per second of stimulus on the RZ6. A stimulus that draws new samples each time is still uploaded each time. Turn it off for a circuit that writes into its own stimulus buffer.
+- **The trial record holds the live stimulus object by default.** It is a handle, so every record of a session shows the stimulus as it is at save time, and the journal serializes it whole on every trial. The study setting `RecordStimulusSettings` records `stimgen.StimType.toStruct` instead — class, name and every user property, without the samples ([[Data-and-Save-Functions]]).
 
 ## The StimType signal pipeline
 

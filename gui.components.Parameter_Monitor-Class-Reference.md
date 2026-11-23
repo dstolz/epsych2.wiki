@@ -31,14 +31,11 @@ classDiagram
         +Widgets
         +Styles
         +Colors
-        +BooleanStyle
         +LayoutColumns
-        +LabelPosition
         +FontSize
-        +LampOnColor
-        +LampOffColor
-        +HighlightOnChange
-        +HighlightColor
+        +SortByColumn
+        +SortDirection
+        +getComponentSpec()$
         +add_parameter(parameter)
         +remove_parameter(parameter)
         +set_parameter_visible(name, tf)
@@ -50,24 +47,35 @@ classDiagram
         +stop()
         +setPollPeriod(seconds)
         +poll_parameters()
+        +update_parameters()
         +update_gui()
+        -readValues_(P)
     }
 
     class Parameter {
         +Value
-        +ValueStr
+        +Values
+        +Access
         +Min
         +Max
         +Description
+        +formatValue(v)
+    }
+
+    class ReadPlan {
+        +matches(P)
+        +read()
     }
 
     PopOut <|-- Parameter_Monitor
-    Parameter_Monitor --> Parameter : polls an array of them
+    Parameter_Monitor --> Parameter : monitors an array of them
+    Parameter_Monitor --> ReadPlan : one batched read per interface per poll
+    ReadPlan ..> Parameter : get_parameter(array)
 
     note for Parameter_Monitor "Handle class with its own timer — this is the POLLING display. gui.ParameterDebugger is the on-demand one, safe to leave open beside a running session."
 ```
 
-`PopOut` and `Parameter_Monitor` are in the `gui` package, `Parameter` is `hw.Parameter`.
+`PopOut` and `Parameter_Monitor` are in the `gui` package; `Parameter` and `ReadPlan` are `hw.Parameter` and `hw.ReadPlan`. The diagram drops the prefixes, and the graphical display's styling properties (lamp and highlight colours, `BooleanStyle`, `LabelPosition`) and the two constants are in the table below.
 
 ## The three display types
 
@@ -81,35 +89,66 @@ classDiagram
 
 Each parameter renders as a (label, widget) pair in a scrollable `uigridlayout`; `LayoutColumns` sets how many columns of parameters, and they fill down each column first.
 
-Widget styles are `"lamp"` (on/off from `Value ~= 0`), `"label"` (bold, showing `ValueStr`), `"gauge"` (semicircular — **requires finite `Min`/`Max`**), or `"auto"` (Boolean → `BooleanStyle`, everything else → label). Tooltips come from `Parameter.Description` automatically, and value labels briefly highlight on change, clearing at the next poll in which the value is stable.
+Widget styles are `"lamp"` (on/off from `Value ~= 0`), `"label"` (bold, showing the value as `ValueStr` would format it), `"gauge"` (semicircular — **requires finite `Min`/`Max`**), or `"auto"` (Boolean → `BooleanStyle`, everything else → label). Tooltips come from `Parameter.Description` automatically, and value labels briefly highlight on change, clearing at the next poll in which the value is stable.
 
 Requires a `uifigure`-based parent, since `uilamp` and `uilabel` are `uifigure` components.
 
 ### Table
 
-All columns are read-only and auto-sized. Headers are **sortable** and columns **rearrangeable** (`uifigure` containers only), and the chosen sort and arrangement **persist across sessions** by `PreferenceTag` — the sort is reapplied on every poll rather than being reset.
+All columns are read-only and sized to their content by a character-count heuristic. `Columns` adds property columns from `SUPPORTED_COLUMNS` — `Type`, `Description`, `UpdateEveryTrial`, `SetOnce`, `Expression`, `isRandom`, `Min`, `Max`; it is ignored, with a level-2 message, for any other `type`. Headers are **sortable** and columns **rearrangeable** (`uifigure` containers only), and the chosen sort and arrangement **persist across sessions** by `PreferenceTag` — the sort is reapplied on every poll rather than being reset.
 
 ## Properties
 
 | Property | Default | Role |
 |---|---|---|
+All but the last two rows are `SetAccess = private`, set through the constructor options of the same name or through the methods.
+
+| Property | Default | Role |
+|---|---|---|
+| `Parent` | | The graphics parent supplied at construction |
 | `Parameters` | empty | The `hw.Parameter` array in display order, hidden ones included |
 | `VisibleParameters` | | `Dependent` — those currently shown |
+| `ParameterNames` / `ParameterValues` | | Names and display strings of the visible parameters as of the last poll |
 | `Columns` | empty | Extra property columns (`type="table"` only) |
 | `pollPeriod` | `1` | Seconds. Change through `setPollPeriod` |
-| `type` | `"table"` | |
-| `BooleanStyle` | `"lamp"` | What `"auto"` picks for a Boolean |
-| `LayoutColumns` | `1` | |
-| `LabelPosition` | `"left"` | |
+| `Timer`, `handle` | | The polling `timer`, and the display element (`uitable`, text `uicontrol`, or widget grid) |
+| `type` | `"table"` | `"table"`, `"graphical"` or `"text"` |
+| `Widgets` | | `type="graphical"`: one record per widget — parameter, resolved style, handles, cached colours, last rendered value |
+| `Styles` / `Colors` | `struct()` | Per-parameter style overrides and colour overrides, keyed by parameter name |
+| `BooleanStyle` | `"lamp"` | What `"auto"` picks for a Boolean: `"lamp"` or `"label"` |
+| `LayoutColumns` | `1` | Columns of (label, widget) pairs |
+| `LabelPosition` | `"left"` | `"left"`, `"above"` or `"none"` |
+| `FontSize` | `[]` | Empty = the component default |
 | `LampOnColor` / `LampOffColor` | green / grey | |
 | `HighlightOnChange` / `HighlightColor` | `true` / pale yellow | |
 | `ContextMenu` | | Exposed so a host GUI can **append** its own items — the built-ins are rebuilt on each open, so append rather than replace |
+| `SortByColumn` | `""` | Public. The column ordering table rows; `""` = display order |
+| `SortDirection` | `"ascend"` | Public. `"ascend"` or `"descend"` |
+| `SUPPORTED_COLUMNS`, `SUPPORTED_STYLES` | | `Constant`. What `Columns` and a `Styles` entry may name |
 
 ## Methods
 
-`add_parameter`, `remove_parameter`, `set_parameter_visible`, `show_all_parameters`, `move_parameter`, `set_parameter_color`, `clear_parameter_color`, `start`, `stop`, `setPollPeriod`, `poll_parameters`, `update_gui`.
+| Method | Role |
+|---|---|
+| `Parameter_Monitor(parent, Parameters, pollPeriod=, type=, Columns=, PreferenceTag=, FontSize=, Styles=, Colors=, BooleanStyle=, LayoutColumns=, LabelPosition=, LampOnColor=, LampOffColor=, HighlightOnChange=, HighlightColor=)` | Load saved preferences, build the display and its menu, poll once so it opens populated, and **start the timer**. An empty `parent` builds nothing |
+| `add_parameter(parameter)` / `remove_parameter(parameter)` | Grow or shrink the monitored set |
+| `set_parameter_visible(name, tf)` / `show_all_parameters()` | Hide or show; a hidden parameter is not polled |
+| `move_parameter(name, delta)` | Reorder; clears an active table sort, since reordering is a manual arrangement |
+| `set_parameter_color(name, OnColor=, OffColor=, Color=)` / `clear_parameter_color(name)` | Per-widget colour override (`type="graphical"`; a no-op otherwise): lamp on/off colours, or a label's font colour. Applied at once and persisted |
+| `start()` / `stop()` | Start or stop polling |
+| `setPollPeriod(seconds)` | Change the period, restarting the timer if it was running |
+| `poll_parameters()` | One poll: `update_parameters` then `update_gui` — what the timer runs |
+| `update_parameters()` | Refresh `ParameterNames` and (except in `graphical`, which reads per widget) `ParameterValues` |
+| `update_gui()` | Render the current values into the display |
+| `delete()` | Stop and delete the timer, the display-destroyed listener, and the context menu |
+| `getComponentSpec()` | **Static.** The *Parameter Monitor* palette entry for [[gui.BehaviorBuilder|gui.BehaviorBuilder-Class-Reference]]. Takes the container first and the parameters second; names are resolved against the GUI's parameter set and misses are dropped individually, so a protocol missing one still gets a monitor of the rest |
+| `createPopOut_(container)` / `popOutHostContainer_()` | **Protected.** The `gui.PopOut` contract |
 
 ## Defaults that are decisions
+
+- **Values are read in one batch per interface, not one property get per parameter.** `readValues_` keeps an [[hw.ReadPlan|hw.ReadPlan-Class-Reference]] over the readable parameters shown — rebuilt only when that set changes (hide, show, reorder) — and reads it with one `get_parameter(array)` per interface. At a 0.1 s poll over a dozen parameters the per-parameter reads were a few hundred device round trips a second, all session, on the thread the trial loop runs on. Values are then formatted with `hw.Parameter.formatValue`, which is what `ValueStr` would have shown. The graphical display reads every widget's parameter in that same single pass.
+- **A write-only parameter is not read at all.** It has nothing to read back, and `hw.Parameter.get.Value` logs a critical record for trying. It shows its first design-time level, as `ValueStr` does.
+- **`ParameterNames` is rebuilt only when the visible list changes**, not at every poll — rebuilding it each time was a sixth of a 0.1 s poll on the rig.
 
 - **Redraw only on change.** Every display type compares the current value to the last rendered one and touches graphics only when something actually changed, so a fast `pollPeriod` does not continuously redraw an unchanging display.
 - **This is the polling display, and that is the whole distinction from [[gui.ParameterDebugger|gui.ParameterDebugger-Class-Reference]].** The debugger reads only on demand, which is what makes it safe to leave open beside a running experiment; this one is for the handful of values you want watched.

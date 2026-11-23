@@ -143,6 +143,7 @@ When you click **Run** or **Preview**, RunExpt:
 - Resets the session runtime (a fresh `epsych.Runtime`).
 - Validates each subject's protocol and compiles it if needed.
 - Connects the hardware interfaces defined in the protocol (TDT, Intan, software, etc.). Hardware connections persist between runs within the same session, so a rerun does not reconnect from scratch.
+- Resets each interface's per-session state (`resetSession`): a TDT RPvds circuit is reloaded on every Run and Preview, so counters start from zero, and software parameters the trial table does not write return to their design-time values.
 - Creates a temporary data directory (a `DATA` folder next to the repository) with one crash-recovery `.mat` file per subject.
 - Creates the trial timer (`PsychTimer`, default period 0.01 s; set per subject in **Session Settings...** (template: **Edit Project → Session Defaults**)).
 - Sets the hardware mode to Record or Preview and starts the timer.
@@ -250,7 +251,7 @@ The recording paths in force for a session live on `RunExpt.PATHS`, seeded from 
   - Subjects & Projects... (`Ctrl+B`) — the [subject manager](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md). Available in every state, including during a run, so an animal's notes stay readable mid-session.
   - Remove Selected Subject — takes the selected row out of the session; the roster is untouched.
   - Reload All Protocols from Disk (`Ctrl+R`) — reloads every subject's protocol object from its `.eprot`, reporting how many were updated, already latest, or failed.
-  - Roster File... — chooses the `.esub` roster this rig uses. Point several rigs at one file on a shared drive to share a roster. There is no default location and no fallback: until this is answered once — here, or when Subjects & Projects asks at the first project — the rig has no roster.
+  - Open Roster File... / New Roster File... — open an existing `.esub` roster or create a new one for this rig. Point several rigs at one file on a shared drive to share a roster. There is no default location and no fallback: until this is answered once — here, or when Subjects & Projects asks at the first project — the rig has no roster.
 - **Customize**: Customize... (the machine settings in [6.1](#61-machine-settings--customize--customize)).
 - **Utilities**: the standalone tools that ship with the toolbox, opened from the session window instead of the command line. Each opens its own window with its own lifecycle; RunExpt keeps no handle on it, and a tool that fails to open reports on the status bar rather than interrupting the session.
   - **Designers...** (submenu) — the tools for authoring, rather than just running, an experiment:
@@ -260,8 +261,8 @@ The recording paths in force for a session live on `RunExpt.PATHS`, seeded from 
   - Stimulus Player... — builds a bank of stimuli and previews them through the sound card (`stimgen.StimPlayer`). It opens offline, unattached to the session's hardware.
   - Stimulus Inspector... — examines a single stimulus waveform and spectrum (`stimgen.StimInspector`).
   - Calibration GUI... — the speaker calibration GUI wired to EPsych hardware via `epsych.calibrate`; disabled while a session is RUNNING because calibration drives the hardware into Preview. See [obj/stimgen/documentation/stimgen_calibration.md](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md).
-  - **Peripherals...** (submenu) — peripheral hardware GUIs that aren't video:
-    - Commutator GUI (`Ctrl+G`) — motorized commutator control; see [peripherals/peripherals_NanoMotorControl.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_NanoMotorControl.md).
+  - **Hardware** (submenu) — tools that talk to the rig's hardware:
+    - **I/O Benchmark...** — times scalar writes and reads, triggers, and buffer uploads and read-backs on a loaded protocol's hardware interface (`hw.benchmarkIO`), picking the interface if the session has several and offering to connect one that is not connected, then asking which buffer sizes to time (default `1024 4096`, applied to the one `Buf` tag). The result is left in the base workspace as `benchmarkIO_results`; a failed buffer round trip (what was read back differs from what was written) is the first thing the status line reports, marked as expected on a simulated interface. The protocol must define the benchmark's contract parameters; see [hw/hw_benchmarkIO.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_benchmarkIO.md). Disabled while a session is RUNNING because it writes to the device and shares the trial loop's thread.
   - **Video** (submenu) — everything that touches the camera or its recordings:
     - Webcam Recorder Setup... (`Ctrl+W`) — camera, frame rate, resolution, crop, orientation, recording caption; see [gui/VlcRecorderSetup.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/VlcRecorderSetup.md).
     - **Live Webcam View (No Recording)** opens a VLC window showing the camera with the same device, frame rate, resolution, and crop a recording would use, but writes nothing to disk — useful for aiming the camera or checking on a subject. The VLC window carries a yellow **LIVE VIEW - NOT RECORDING** overlay and window title, and the status bar shows a matching amber banner at its right end. Select it again to close the view.
@@ -302,7 +303,7 @@ In the RunExpt figure:
 - **Data saving is intentionally post-run** by default: the Save Data button is enabled after Stop (and on Error).
 - **Hardware comes from the protocol**: which backend is used (TDT Synapse, TDT RPvds, Intan, software-only) is defined in the protocol file, not chosen in RunExpt. If hardware fails to connect, check the protocol's interface configuration and the device, then try again.
 - **Protocol edits are not picked up automatically**: after editing a protocol in the Protocol Designer, use **Update to Latest Version** on the row (or **Subjects → Reload All Protocols from Disk**, Ctrl+R) so the session loads the new version.
-- **Closing the GUI stops the session**: closing while running prompts first, then stops the timers, releases the hardware, and cleans up.
+- **Closing the GUI stops the session**: closing while running prompts first, then stops the session exactly as **Stop** does — the saving function runs — releases the hardware, and cleans up. Deleting the session object from a script (`delete(rx)`) does the same without the prompt.
 - **Check before you run**: **Help → Diagnostics → Run Self-Test...** catches most of the above — a missing protocol trigger, an unwritable data path, a stale protocol version — before a session starts rather than partway through one.
 
 ## Related documentation

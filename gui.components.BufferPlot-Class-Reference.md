@@ -54,6 +54,7 @@ classDiagram
         +exportToWorkspace(varName)
         +hasSavedConfiguration()
         +forgetConfiguration()
+        +getComponentSpec()$
     }
 
     class Runtime {
@@ -120,7 +121,8 @@ The axes is a `uiaxes`, not a classic `axes`: every behavior GUI figure is a `ui
 
 | Method | Role |
 |---|---|
-| `update()` | Capture the newest trial and redraw. Called for every `NewData` event, and safe to call by hand |
+| `update()` | Capture the newest trial and redraw, both at once. Safe to call by hand at any time; the `NewData` listener does the same two steps but defers the drawing (below) |
+| `getComponentSpec()` | **Static.** The `gui.ComponentSpec` behind the [[Behavior-GUI-Builder]] palette entry |
 | `setBuffers(names)` | Choose the buffers and their order — parameter names, `hw.Parameter` handles, or `DATA` field names. A name that resolves to nothing is skipped with a debug-level message, the same tolerance every `add*` helper has, so an edited protocol degrades instead of throwing |
 | `bufferNames()` | What is plotted, in plot order |
 | `availableBuffers()` | What could be: the runtime's `Buffer` parameters (invisible ones included — a paradigm may well want one) or, offline, the `DATA` fields holding a numeric vector. A field the runtime branch already offered is skipped, since a box-scoped `Waveform~1` is recorded as `Waveform_1` and both spellings put one buffer in the picker twice |
@@ -138,6 +140,7 @@ Select Buffers…, X Axis (units and Sample Rate…), Layout, Trials Shown, Line
 
 - **`Coefficient Buffer` parameters are not plottable here.** `BUFFER_TYPES` is `{'Buffer'}` alone. A coefficient buffer holds session-static calibration data, so there is nothing per-trial about one and every redraw would show the same numbers: it is absent from auto-selection, from **Select Buffers…**, and from the `gui.BehaviorBuilder` dialog. Naming one explicitly still resolves, and says so at debug level.
 - **The x axis is buffer samples until someone says otherwise.** How many samples it holds is the only thing a buffer is guaranteed to know about itself. Stating a `SampleRate` in the constructor also switches the default units to seconds — naming a rate is what asking for a time axis looks like.
+- **On `NewData` the capture happens at once and only the drawing is deferred.** A buffer the record does not carry is read off the device, and after the next trial's dispatch that tag holds the *next* trial's stimulus — so the read cannot wait. The redraw goes to `epsych.EventHub.deferFor`, which runs it right after the next trial's `NewTrial` pulse when the session has deferral on, or at once otherwise; `Paused` is asked again when it runs, since the operator may have paused in between. See [[Runtime-Performance]].
 - **Decimation is a min/max ENVELOPE, not a stride.** Dropping nine samples in ten hides exactly the brief transient a buffer is usually being watched for. Each bin contributes its minimum and its maximum in the order they occur, so the line never runs backwards in x. Envelopes are cached by trial index (and invalidated when `MaxPoints` changes), so a `NumTrialsShown` history costs one pass per trial rather than one per redraw.
 - **History is rebuilt from `DATA`, not accumulated.** Nothing goes stale when `MaxPoints` changes, and seeking backward in a review shows the trials *before* the one being scrubbed to rather than the ones that happened to be captured last.
 - **Faded history traces are blended toward the axes background**, not given an RGBA `Color`. Alpha on a `Line` is not rendered the same way by every supported release; a blend reads identically on all of them.

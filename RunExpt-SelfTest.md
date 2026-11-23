@@ -57,7 +57,10 @@ All three are refused while a session is RUNNING.
 
 ## 4) What is checked
 
-**Environment & installation** — repository metadata, that every required function and class resolves on the path, that the stimgen submodule is checked out *and that `obj/+stimbridge/` still implements its abstract contract* (the check reports the pinned stimgen commit and fails if the submodule has drifted ahead of the bridge), that `vprintf` output actually reaches the log file, that no stale RunExpt windows or orphaned timers are left over from a previous session, and that stimgen's own messages reach that same log. The last of these round-trips a marker through `stimgen.util.vprintf`, so it proves the bridge end to end rather than merely reporting that it exists; it warns rather than fails when no bridge is installed, since stimgen then falls back to `fullfile(tempdir,'stimgen_error_logs')` and the session still runs.
+**Environment & installation** — repository metadata, that every required function and class resolves on the path, that the stimgen submodule is checked out *and that `obj/+stimbridge/` still implements its abstract contract* (the check reports the pinned stimgen commit and fails if the submodule has drifted ahead of the bridge), that `vprintf` output actually reaches the log file, that no stale RunExpt windows or orphaned timers are left over from a previous session, and that stimgen's own messages reach that same log. The last of these round-trips a marker through `stimgen.util.vprintf`, so it proves the bridge end to end rather than merely reporting that it exists; it warns rather than fails when no bridge is installed, since stimgen then falls back to `fullfile(tempdir,'stimgen_error_logs')` and the session still runs. The last check (A7) reports the lab's [subject registry](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SubjectRegistry.md):
+
+- it passes when none is set up, since a registry is optional;
+- when one is set up, it only ever warns: when the registry is offline, needs attention, or holds records that need a person. A registry that is down costs records waiting on this computer, never a session.
 
 **Callback functions** — that every name in `FUNCS` resolves and has the signature the runtime will call it with, that the timer period is in range, and whether the session's callbacks have drifted from the stored preferences.
 
@@ -83,7 +86,7 @@ The default saving function is interactive, so the self-test deliberately does n
 
 Every check writes its full detail to the daily log under `.error_logs/`, at a level that always logs regardless of the verbosity you choose. That means a self-test run is fully reconstructable after the fact even if the console was set to show nothing.
 
-The **Open Log** button flushes the logger before opening the file, so the run you just finished is on disk and not still in a buffer. The log check (A4) reports which destinations are active, and fails with a specific remedy if the file sink has disabled itself after a write failure — see [granary_Logging.md](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md).
+The **Open Log** button flushes the logger before opening the file, so the run you just finished is on disk and not still in a buffer. The log check (A4) reports which destinations are active, and fails with a specific remedy if the file sink has disabled itself after a write failure — see [granary](https://github.com/dstolz/epsych2/blob/master/documentation/granary/granary_Logging.md).
 
 The **Verbosity** dropdown sets the level forced for the duration of the run, so nested code — protocol compilation, the trial selector, hardware connection — also emits its detailed messages. The previous level is restored when the run finishes. Level 3 is the default and is the right choice when you are diagnosing something.
 

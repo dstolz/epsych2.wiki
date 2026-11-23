@@ -35,12 +35,19 @@ classDiagram
         +defaultOptions(type)$
         +snapshotFromParameters(params)$
         +defaultControlType(snapRow)$
+        +promptFields(host, title, fields)$
         +generateCode(spec, specFile)$
         +writeCode(spec, specFile, mFile)$
     }
 
     class Protocol {
         +Interfaces
+    }
+
+    class ComponentSpec {
+        +forClass(cls)$
+        +packageSpecs(pkg)$
+        +toCatalogEntry()
     }
 
     class BehaviorGUI {
@@ -53,13 +60,14 @@ classDiagram
     }
 
     BehaviorBuilder --> Protocol : loaded to enumerate parameters
+    BehaviorBuilder ..> ComponentSpec : palette entries discovered from gui.components
     BehaviorBuilder ..> GeneratedGUI : exports
     BehaviorGUI <|-- GeneratedGUI
 
     note for BehaviorBuilder "Handle class. The spec model and the code generator are HEADLESS STATICS — specNew, specValidate, saveSpecFile, writeCode — so the whole pipeline is testable with no window open."
 ```
 
-`BehaviorBuilder` and `BehaviorGUI` are in the `gui` package, `Protocol` in `epsych`. `$` marks the statics.
+`BehaviorBuilder`, `BehaviorGUI` and `ComponentSpec` are in the `gui` package, `Protocol` in `epsych`; the diagram drops the prefixes. `$` marks the statics. `GeneratedGUI` stands for whatever class `writeCode` emits.
 
 ## Properties
 
@@ -74,6 +82,30 @@ classDiagram
 
 All are `SetAccess = private`.
 
+## Methods
+
+| Method | Role |
+|---|---|
+| `B = gui.BehaviorBuilder(specFile)` | Open the builder, empty or on an existing `.eblt` |
+| `openSpec(filename)` / `saveSpec(saveAs)` | Open or save the layout spec; `saveSpec` returns false when the operator cancels |
+| `loadProtocol(filename)` | Load an `.eprot` and refresh the parameter snapshot; also how a degraded spec is relocated |
+| `addRegion(type, rowSpan, colSpan)` / `removeRegion(id)` | Place or remove a component; a placement that overlaps or leaves the grid is rejected |
+| `configureRegion(id, isNew)` | The region's options dialog — bespoke for the hand-written types, built from the `gui.ComponentSpec` for a discovered one |
+| `buildUI()` / `drawCanvas()` / `exportCode()` | Build the window, redraw the canvas ROIs, and save-then-write the generated class |
+
+**Static** — the headless model and code generator:
+
+| Method | Role |
+|---|---|
+| `specNew()` / `specValidate(spec)` | A blank spec, and the validator every load and save runs (overlap, psych gating, names, per-type options) |
+| `loadSpecFile(path)` / `saveSpecFile(spec, path)` | Read and write the pretty-printed `.eblt` JSON |
+| `componentCatalog()` | The palette table: 22 hand-written rows plus everything discovered in `gui.components` |
+| `catalogEntry(type)` | One catalog row. A fully-qualified class name is accepted even when no palette row claims it, so a component from outside the toolbox works in a hand-written spec |
+| `defaultOptions(type)` | The option struct a new region starts with; a discovered component gets only the options its spec declares a default for |
+| `snapshotFromParameters(params)` / `defaultControlType(snapRow)` | Reduce `hw.Parameter`s to the serializable snapshot, and pick a control type with `Parameter_Control`'s `Type='auto'` scoring |
+| `promptFields(host, title, fields)` | The small modal form the dialogs use; returns a struct keyed by field name, or `[]` on cancel |
+| `generateCode(spec, specFile)` / `writeCode(spec, specFile, mFile)` | Emit the `gui.BehaviorGUI` subclass as text, or write it to a file |
+
 ## The workflow
 
 Load a protocol (`.eprot`) to enumerate its parameters, pick components from the palette, drag rectangles on the snap-to-grid canvas (an `images.roi.Rectangle`) to place them, and configure each region in its dialog.
@@ -87,10 +119,14 @@ The design **round-trips** through an `.eblt` layout-spec file (JSON) the builde
 | Category | Components |
 |---|---|
 | Controls | Control Column, Button Row |
-| Displays | Parameter Monitor, Next Trial, Session Performance, Parameter Scatter, Trial History\*, Psych Plot\*, Staircase Plot\*, Sliding Window\*, Online Plot, **Buffer Plot**, Session Clock, Trial Timer, Mode Indicator |
+| Displays | Parameter Monitor, Next Trial, Session Performance, Parameter Scatter, Trial History\*, Psych Plot†, Staircase Plot‡, Sliding Window†, Online Plot, **Buffer Plot**, Session Clock, Trial Timer, Mode Indicator |
 | Add-ons | Session Notes, Syringe Pump, Screen Capture, Session Gate, Phase Selector, Status Bar, Filename Field |
 
-\* requires a psych analysis. A pop-out button can be added to any `gui.PopOut` adopter from the inspector checkbox.
+\* requires a psych analysis (either kind). † requires a **Detection** analysis. ‡ requires a **Staircase** analysis. The gating is the catalog's `PsychTypes` field; an entry whose analysis is not chosen stays on the palette greyed, labelled *(needs psych analysis)*. A pop-out button can be added to any `gui.PopOut` adopter from the inspector checkbox.
+
+Psych Plot and Sliding Window are Detection-only because they draw `psychophysics.Detection`'s per-value `Results` and `windowed` curves, which a Staircase does not have. The generated code says so twice: the emitted guard is `isa(obj.Psych, 'psychophysics.Detection')` rather than "any analysis", and the Detection analysis is constructed with the spec's `Psych.TargetTrialType` as `StimulusTrialType = epsych.BitMask.<name>` — the trial type whose trials are grouped by value — leaving catch trials at Detection's default.
+
+**These 22 rows are not the whole palette.** `componentCatalog` appends every other class in the `gui.components` package, read from that class's own `gui.ComponentSpec` (`discoveredEntries_`): label, category, description and options come from the spec, `configureRegion` builds the shared form from its `gui.ComponentSpecOption`s, and `generateCode`'s generic branch emits one `obj.add(...)` line with the options that differ from the declared defaults. Discovery never overrides a hand-written row — the 22 are kept because saved `.eblt` files use their option field names, and the `HasOptions` flag marks which of them have a bespoke dialog.
 
 **Online Plot and Buffer Plot are the two opposite cases**, and the pair is worth reading together:
 
@@ -108,7 +144,7 @@ The design **round-trips** through an `.eblt` layout-spec file (JSON) the builde
 
 - **A component that cannot be placed is left off the palette rather than half-supported.** `gui.ParameterTracker` builds its own `uifigure`, so it has no region to occupy; `gui.components.RegenerateTrial` is deliberately absent because this builder is for operators assembling a GUI without writing code, who should not get a trial-interrupting button by accident.
 
-> 🔑 **Adding a palette component is two edits** — one `componentCatalog.m` row and one emitter branch in `generateCode.m` — **or four if it carries options**: also a `defaultOptions` case and a `normalizeRegion_` case in `BehaviorBuilder.m` (which is where its validation lives), plus a dialog branch in `configureRegion.m`.
+> 🔑 **A new component needs no builder edit.** Put the class in the `gui.components` package with a `getComponentSpec` and it reaches the palette, the Configure... form and the code generator on its own. Only options that **declare** a default are seeded, so an option without a real default stays unstated and the operator's saved preference can still win; a `PreferenceTag` is minted for a second placement only when the spec declares that option. The hand-written path — a `componentCatalog.m` row, an emitter branch in `generateCode.m`, a `defaultOptions` and `normalizeRegion_` case, a `configureRegion.m` dialog — remains only for the 22 legacy types.
 
 ## Usage
 

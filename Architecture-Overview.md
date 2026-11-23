@@ -83,7 +83,7 @@ Hardware abstraction classes live here. All concrete interfaces inherit from `hw
 | `hw.Interface` | Abstract base: `connect`, `get_parameter`, `set_parameter`, `trigger`, parameter discovery helpers |
 | `hw.Module` | Parameter container associated with a named hardware module |
 | `hw.Parameter` | Single named parameter with value getter/setter, bounds, expressions, and callback chain |
-| `hw.TDT_Synapse` | TDT Synapse API backend; auto-discovers gizmo parameters on connect (under development) |
+| `hw.TDT_Synapse` | TDT Synapse API backend; one module per gizmo or legacy-mode processor, discovered on first connect and bound to the protocol's modules thereafter (under development) |
 | `hw.TDT_RPcox` | RPvds/RPco.x backend; auto-discovers circuit tags on connect |
 | `hw.Intan_RHX` | Intan RHX TCP backend (under development) |
 | `hw.Software` | In-memory software backend for MATLAB-side parameters |
@@ -171,7 +171,7 @@ Detailed references: [psychophysics/](https://github.com/dstolz/epsych2/tree/mas
 
 ### `obj/+peripherals/`
 
-Peripheral hardware interfaces that do not fit the core `hw` hierarchy: `peripherals.PumpCom` (syringe pump), `peripherals.NanoMotorControl` and `peripherals.NanoMotorControlGUI` (motorized commutator).
+Peripheral hardware interfaces that do not fit the core `hw` hierarchy: `peripherals.PumpCom` (syringe pump).
 
 Detailed references: [peripherals/](https://github.com/dstolz/epsych2/tree/master/documentation/peripherals/)
 

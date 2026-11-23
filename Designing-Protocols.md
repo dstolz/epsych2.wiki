@@ -10,6 +10,7 @@ A protocol (`.eprot` file) defines everything a session needs: which hardware in
 - [Typical workflow](#typical-workflow)
 - [Interfaces and modules](#interfaces-and-modules)
 - [Parameters and trial-level Values](#parameters-and-trial-level-values)
+  - [Copying and moving parameters between modules](#copying-and-moving-parameters-between-modules)
 - [Parameter types](#parameter-types)
   - [String](#string)
   - [File](#file)
@@ -36,6 +37,20 @@ ui = epsych.ProtocolDesigner.openFromFile('example.eprot');  % existing file
 
 *The main window is a toolbar over one full-width **Protocol Parameters** table. Everything else — interfaces, options, the compiled preview, check calculations, the dependency graph — opens as its own dialog from that toolbar. The message area at the bottom reports the latest action, error, or suggested next step; watch it after every major edit.*
 
+The toolbar's buttons are icons — hover one for its name and keyboard shortcut:
+
+| Icon | Action |
+|---|---|
+| Blank page, open folder, floppy disk, floppy with pencil | **New** (`Ctrl+N`), **Open...** (`Ctrl+O`), **Save** (`Ctrl+S`), **Save As...** (`Ctrl+Shift+S`) |
+| Chip | **Interfaces...** (`Ctrl+Shift+I`) |
+| Gear | **Options...** (`Ctrl+Shift+O`) |
+| Hammer | **Compile** (`Ctrl+Shift+C`) |
+| Table and magnifier | **Preview...** (`Ctrl+Shift+V`) |
+| Calculator | **Check Calcs...** (`Ctrl+Shift+K`) |
+| Node graph | **Dependencies...** (`Ctrl+Shift+G`) |
+| Magnifier over swatches | **Find/Replace...** (`Ctrl+H`) |
+| Keyboard, open book | **Shortcuts** (`Ctrl+Shift+?`), **User Guide** |
+
 ## Typical workflow
 
 1. **Interfaces...** — add an interface.
@@ -61,6 +76,8 @@ Interfaces are held in an offline, serialized form while editing — the designe
 In the **Current Interfaces** tree, select an interface or a module under it to focus the parameter table. Use **Add Module** / **Remove Module** to manage modules where allowed (some hardware-backed interfaces control their own module list), and **Options** to reopen interface settings.
 
 For TDT interfaces, the **Read HW Params** button fills a module's parameter list from the hardware definition: for `hw.TDT_RPcox` it reads the module's RPvds circuit file directly (no hardware needed); for `hw.TDT_Synapse` it queries the Synapse server read-only. If the module already has parameters you choose Merge, Replace, or Cancel.
+
+A `hw.TDT_Synapse` interface can also drive a processor Synapse runs in **legacy mode** — an RPvdsEx circuit loaded whole — with the circuit's tags as the module's parameters; name the module after the processor exactly as Synapse lists it (`RZ6(1)`). Two cautions: give the protocol **either** a `TDT_RPcox` **or** a `TDT_Synapse` interface for that processor, never both, since Synapse loads the circuit itself; and Read HW Params against an idle legacy processor reports every tag as a scalar `Float`, so set the Type of buffer tags by hand. See [hw_TDT_Synapse.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_TDT_Synapse.md) (🚧 the Synapse backend is still under development).
 
 ## Parameters and trial-level Values
 
@@ -91,6 +108,19 @@ Editing rules worth knowing: the **Value** cell is directly editable only for St
 > ⚠️ **Uncheck `Update Every Trial` for anything an operator adjusts mid-session.** The column is checked by default, which means the design-time value is re-sent to the hardware at every trial — overwriting whatever the operator just dialled in. Write-once settings and live operator knobs both need it unchecked.
 
 The **Find** box (`Ctrl+F`) filters the table by name — partial, case-insensitive, `*`/`?` wildcards, and dotted `Module.Parameter` searches all work. **Parameter → Find and Replace in Names...** (`Ctrl+H`) renames in bulk with a full preview, and automatically rewrites expressions that referenced the renamed parameters. Renames cannot reach code outside the protocol (custom trial functions, save functions, custom GUIs), and there is no undo — save first.
+
+### Copying and moving parameters between modules
+
+**Copy / Move...** below the parameter table (also **Parameter → Copy or Move Parameters...**, `Ctrl+Shift+X`) copies or moves parameters into another module — a second module on the same interface, or one on a different interface, such as from the Software interface onto a TDT device. Select rows first and the dialog opens on their module with them ticked; pick **From**, **To**, **Copy** or **Move**, and what to do when the target already has a parameter of that name (a numbered name, **overwrite** it, or skip). Nothing changes until you press **Copy** or **Move**: the table previews every ticked row's new name and notes, with overwrites shaded amber and skips red. The dialog then closes and the main window reports what landed, what was skipped, and anything that needs attention.
+
+What it does so the result still compiles and still means the same thing:
+
+- **Names stay unique across the protocol**, because compile requires it — a *copy* into another module is always renamed (`ToneLevel` → `ToneLevel_1`); a *move* keeps its name where it can.
+- **A renamed hardware parameter still addresses its source's device tag**, so `ToneLevel_1` on a TDT module writes tag `ToneLevel` rather than silently pointing at a different tag in the circuit.
+- **Expressions keep naming the parameter they named before** — transferred parameters stay wired to each other, a reference to one left behind becomes `Module.Parameter`, and a move rewrites every other expression in the protocol that named it (listed before you apply).
+- **A roved parameter copied without a Pair multiplies the trial count**; the notes say so.
+
+There is no undo, and code outside the protocol that names a parameter must be updated by hand — save first.
 
 ## Parameter types
 
@@ -228,10 +258,11 @@ The designer's load dialog also accepts `.json`; RunExpt's protocol pickers offe
 - **Restore** an archived version, rewriting the file. The default is git-revert style: the old content comes back as a freshly minted version, so the counter stays monotonic and every out-of-date check keeps working.
 - Do nothing, having read the list.
 
-Three consequences worth knowing:
+Four consequences worth knowing:
 
 - **Within one file, a version string identifies content.** A same-version write — a phase save, or `save(..., IncrementVersion=false)` — replaces content without adding an archive entry.
 - **History belongs to the file, not the protocol object.** `Save As` to a new path starts a fresh archive; the original file keeps its own. JSON files keep no history at all.
+- **A phase file updated to a newer protocol keeps what it replaced.** Its old content is listed as `v3.260814+pre-update.<timestamp>` and can be restored like any other entry — see [[Parameter Files and Phases|Parameter-Files-and-Phases#bringing-a-phase-up-to-the-current-protocol]].
 - **Retention is keep-all**, so a heavily-saved file grows. A protocol embedding WAV or calibration buffers is the case to watch — a warning is logged past ~200 MB.
 
 The same machinery is what lets the [[subject roster|Subjects-and-Projects]] revert an animal to the protocol version it was actually running. Reference: [documentation/epsych/epsych_Protocol.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_Protocol.md).

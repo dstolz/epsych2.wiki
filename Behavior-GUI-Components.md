@@ -39,7 +39,6 @@ This is the parts list. [[Building-a-Behavior-GUI]] is the assembly instruction;
   - [gui.components.PhaseSelector](#guicomponentsphaseselector)
   - [gui.AdaptiveTraining](#guiadaptivetraining)
   - [gui.components.SyringePump](#guicomponentssyringepump)
-  - [gui.components.NanoMotor](#guicomponentsnanomotor)
   - [gui.components.Notes](#guicomponentsnotes)
 - [Window tools](#window-tools)
   - [gui.KeyBindings](#guikeybindings)
@@ -76,6 +75,7 @@ Either call can be produced for you: [[Behavior GUI Builder|Behavior-GUI-Builder
 - **A saved setting outranks a constructor default.** `XParameter=`, `Metrics=`, `Fields=` and friends apply the *first* time a component is built under a given tag; after that the operator's choice wins. This surprises people: changing the constructor argument appears to do nothing until the preference is cleared.
 - **Several components adopt [`gui.PopOut`](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_PopOut.md).** Right-click → **Open in Separate Window** repeats the display in a window of its own — a *second instance over the same data*, with its own graphics, settings, and preference key. The embedded one is not disturbed. `obj.addPopOutButton(parent, component)` opens one from a button.
 - **A popped-out window can be pinned.** Its right-click menu carries a second item, **Keep Window on Top**, for watching a display while working in a notebook or another application. It appears **only in a window holding one component** — a pop-out, or a `gui.components.ComponentToolbar` window for a lazy entry — never on the embedded copy, whose window belongs to the behavior GUI and everything else on it. The pinned state is remembered with the window position.
+- **Display work can wait until the next trial has started.** The stock displays reached by `NewData` — History, ParameterScatter, PsychPlot, SlidingWindowPerformancePlot, SessionPerformance, BufferPlot, and the Staircase and NAFC plots — hand their drawing to `epsych.EventHub.deferFor`, which runs it at once unless the session opted in (a behavior GUI whose `deferDisplayWork` returns true, or the rig preference `EPsych/DeferDisplays`); then it runs right after the next `NewTrial` pulse instead of in the dead time the subject waits through. They also write a graphics property only when its value changes. Analysis is never deferred ([[Runtime-and-Events]]).
 - **A GUI can reopen the windows that were open last time.** Pass `RestorePopOuts=true` to the `gui.BehaviorGUI` constructor and it records *which* displays are open and reopens them at the end of construction, each one in the position, size, font, and pinned state its own preference key already held. It stores only the list — how each window looks was already the component's own pop-out preference — which is why "restore the layout" needed no new persistence. The list is rewritten at every change rather than at teardown, so a killed MATLAB still remembers, and an entry this GUI cannot resolve is skipped but **kept**: a protocol showing fewer displays must not erase the fuller layout.
 
 > ⚠️ **A saved preference outranks your constructor argument.** `XParameter=`, `Metrics=`, `Fields=` and friends apply only the *first* time a component is built under a given `PreferenceTag`; afterwards the operator's choice wins. Changing the argument then appears to do nothing until the preference is cleared — this catches nearly everyone once.
@@ -108,6 +108,8 @@ Edits are **staged** by default (`autoCommit=false`): the widget recolors and se
 
 The control listens to its parameter's parent interface `mode` and disables itself when the system is not in a state that accepts edits. An optional `EvaluatorFcn` validates or coerces input and flashes an error color on rejection.
 
+**A staged edit survives the next trial boundary.** The dispatcher re-writes every per-trial parameter at every boundary, and that write used to replace the staged value with the old one while the Update button stayed green — so a click committed the *old* value. A write that merely re-asserts the value the edit was made against now leaves the widget alone; a write that **changes** the parameter (a phase load, a linked parameter) supersedes the edit, clears the highlight, and logs what was discarded. Randomized, expression-driven and selector-managed parameters change at every dispatch, so they cannot hold a staged edit across a boundary. A write that changed nothing costs no device read: the control asks the parameter what the host last gave it (`hostValue`) before reading anything back.
+
 ```matlab
 obj.addControl(col, 'ITI', Type='range', Text='Intertrial Interval (ms)');
 obj.addControl(col, 'ITI', BoundProperty='isRandom', Type='checkbox', Text='Randomize ITI');
@@ -135,7 +137,7 @@ Inside a `gui.BehaviorGUI` you never fill `watchedHandles` yourself — the base
 obj.addUpdateButton(col);   % that is the whole integration
 ```
 
-Caveats: single-subject only, and it installs `WindowKeyPressFcn`/`WindowKeyReleaseFcn` on the owning figure to catch the modifiers.
+`addUpdateButton` binds **Ctrl+Enter** to the same commit (inert when nothing is staged). The modifiers come from the figure's one `gui.KeyBindings` processor rather than key callbacks of the button's own, so a key a GUI binds before or after `addUpdateButton` keeps working. A commit made while a phase load's recompile is pending also updates the parameter's design `Values`, or that recompile would put the phase's value back one trial later. Single-subject only.
 
 Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md)
 
@@ -155,7 +157,7 @@ Reference: [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/d
 
 **Purpose.** The read side. Show live parameter values without the operator being able to change them.
 
-**Implementation.** A MATLAB timer polls the parameters every `pollPeriod` seconds and renders them as a sortable `uitable`, a lamp/label/gauge dashboard (`graphical`), or a plain text block. Hidden parameters are skipped by the poll entirely, so an invisible parameter costs nothing. Changed values can flash a highlight (`HighlightOnChange`), and per-parameter colors and styles can be set through `Colors`/`Styles`.
+**Implementation.** A MATLAB timer polls the parameters every `pollPeriod` seconds — through an `hw.ReadPlan`, one backend call per interface rather than one per parameter — and renders them as a sortable `uitable`, a lamp/label/gauge dashboard (`graphical`), or a plain text block. Hidden parameters are skipped by the poll entirely, so an invisible parameter costs nothing. Changed values can flash a highlight (`HighlightOnChange`), and per-parameter colors and styles can be set through `Colors`/`Styles`.
 
 The monitor deletes itself when its container is destroyed, and `gui.BehaviorGUI` additionally stops registered monitors' polling on `ModeChange` → `Stop`, so a finished session does not leave a timer hitting dead hardware.
 
@@ -207,6 +209,8 @@ Reference: [gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/docu
 **Implementation.** A timer refreshes the lines every `UpdatePeriod` seconds; a `NewTrial` listener resets the per-trial clock; `attachRuntime` captures `RUNTIME.StartTime` for the session line. Line visibility is toggled from a right-click menu (or the `Show*` properties) and persists per `PreferenceTag`. Hidden lines collapse to zero height rather than leaving blank space.
 
 The elapsed readouts **stop with the session**. `attachRuntime` also wires a `ModeChange` listener, and the first terminal mode — RunExpt broadcasts Stop the moment the operator presses it, `ep_TimerFcn_Stop` Idle just after — holds all three durations at that instant, so after a run the clock says how long the session ran rather than how long ago it ended (`IsStopped` is true while it holds). A Pause is not a stop: wall time passes, and the readouts keep counting. Record or Preview releases the hold. The computer-time line is never held, since a frozen wall clock would simply be wrong. A paradigm that ends a run some other way can call `sessionStopped` itself.
+
+Right-click → **Reset Session Duration to 0** (or `c.resetSessionDuration()`) restarts only the session-duration line — for a session whose real start came after a long setup — and records the reset in the session notes. The polling timer re-applies row layout and menu checks only when they change, not every tick.
 
 One layout gotcha: it lays itself out in a grid inside a panel, so give it a layout cell or a panel — dropping it straight into a bare `uifigure` leaves the panel at its default position and the lines can fall outside a small window.
 
@@ -352,9 +356,9 @@ These display what the session is doing. All of them accept a saved `DATA` struc
 
 **Purpose.** The trial-by-trial record. The colors are the point: a run of red across the table is visible from the doorway.
 
-**Implementation.** Listens on the psychophysics object's `Helper.NewData` and rebuilds from `DATA`. `ParametersOfInterest` chooses which parameter columns follow the standard Trial / Time / Response ones, with optional per-column sprintf formats; `BitColors` overrides the five response colors.
+**Implementation.** Listens on the psychophysics object's `Events.NewData` and rebuilds from `DATA` — an offline analysis broadcasts too, so a History over a saved session follows `ExcludedTrials` changes and `setData`. `ParametersOfInterest` chooses which parameter columns follow the standard Trial / Time / Response ones, with optional per-column sprintf formats; `BitColors` overrides the five response colors.
 
-Two rendering decisions are worth knowing because they look odd until explained. The trial number is a **column**, not the `uitable` `RowName` — every changed table property costs a view round-trip of tens of milliseconds regardless of row count, so rewriting row headers once per trial was pure cost. And rows are rendered in **blocks of `RowBlockSize`** (default 50) padded with blank white rows, because a `uitable` whose row *count* changes makes the view rebuild its row model; padding pays that once per block instead of once per trial. Set `RowBlockSize = 1` for an exact row count.
+Two rendering decisions are worth knowing because they look odd until explained. The trial number is a **column**, not the `uitable` `RowName` — every changed table property costs a view round-trip of tens of milliseconds regardless of row count, so rewriting row headers once per trial was pure cost. And rows are rendered in **blocks of `RowBlockSize`** (default 50) padded with blank white rows, because a `uitable` whose row *count* changes makes the view rebuild its row model; padding pays that once per block instead of once per trial. Set `RowBlockSize = 1` for an exact row count. Column widths are **weights the class measures itself** rather than the default `'auto'`, which made MATLAB re-measure every cell and resend the column model on every `Data` assignment — about half of what a per-trial update cost on a rig. A weight only grows, so `ColumnWidth` is written a handful of times a session (the first `CorrectReject`, the first four-digit latency).
 
 Column selection, order, and sort persist per `PreferenceTag`; the operator can rearrange columns by dragging and the arrangement survives the next trial update.
 
@@ -374,11 +378,13 @@ Reference: [gui_History.md](https://github.com/dstolz/epsych2/blob/master/docume
 
 ![gui.components.SessionPerformance](images/components/SessionPerformance.png)
 
-*Rates, counts and d′ for the trials named in the header. The small grey figures are the denominators.*
+*Rates, counts and d′ for the trials named in the header. The small grey figures beside each value are the trials it rests on, numerator over what it was divided by — answered stimulus trials for the hit rate, so `40/41` — and d′ shows both of its fractions (`H 40/41`, `FA 1/9`).*
 
 **Purpose.** The numbers an experimenter reads out loud: how many trials, hit rate, false alarm rate, aborts, d′.
 
 **Implementation.** The arithmetic lives in `psychophysics.SessionMetrics`, not in the GUI, so the same numbers are available headlessly and offline. Which trials are included is a first-class, *visible* setting — the header always states the active window ("Last 20 trials (28-47)"), and it is settable programmatically (`TrialWindow = "all" | 50 | [20 100]`) or by the operator from a right-click **Trials Included** menu. The metric selection is chosen the same two ways, and so is the **row order**: **Reorder Metrics...** on the same menu (or `setMetricOrder` from code) moves the metric being watched to the top. Until an order is chosen the rows stay in catalogue order; after that a newly shown metric is appended rather than re-sorted, so switching one on does not throw away the arrangement. Window, selection, order and font size all persist.
+
+**Every value states the trials it rests on**, in aligned numerator|/denominator columns — and the denominator is what the metric was actually *divided by*, not the window's trial count: a hit rate over the stimulus trials the subject **answered** (aborts left out unless `IncludeAborts`), a false alarm rate over answered catch trials, the abort rate over every included trial, and `Trials` out of the whole session (`Last 20` reads `20/150`). A sensitivity index rests on two rates, so it shows both fractions (`H 8/11  FA 2/8`); an empty count reads `0/0`, which is why the value beside it is `--`. The panel lays out `SessionMetrics.metric`'s fourth output, `support`, rather than parsing text. Right-click **Show Trial Counts** (or `ShowDetail=false`) hides them.
 
 Being poppable matters here: the pop-out gets its own trial window, so you can watch the last 20 trials in a separate window while the embedded panel still shows the whole session.
 
@@ -426,7 +432,9 @@ Reference: [gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/mast
 
 **Purpose.** The psychometric function, live. Whether the subject can do the task today, in one line.
 
-**Implementation.** Takes a `psychophysics.Detection` (or compatible) object and a **classic `axes`**, not a `uiaxes` — inside a `uifigure`, `axes(panel)` gives you one. `PlotType` switches between `DPrime`, `Hit_Rate`, `FA_Rate` and `Bias`; `logx` sets a log stimulus axis. It refreshes off the psych object's `Helper.NewData`, so it costs nothing between trials.
+**Implementation.** Takes a `psychophysics.Detection` object and a **classic `axes`**, not a `uiaxes` — inside a `uifigure`, `axes(panel)` gives you one. `PlotType` switches between `DPrime`, `APrime`, `HitRate`, `FARate`, `Criterion` and `BPrimePrime`; `logx` sets a log stimulus axis. It refreshes off the psych object's `Events.NewData`, and can hand its drawing to the hub so it runs after the next trial has started ([[Runtime-and-Events]]).
+
+The right-click menu can change the **abscissa**: it lists `Detection.candidateParameters()` — the `DATA` fields that could be the independent variable — and picking one sets the analysis's `Parameter`. Because the analysis recomputes and broadcasts once when a setting changes, every display over the same object (the sliding-window plot, the history, the performance table) moves together.
 
 ```matlab
 obj.register(gui.components.PsychPlot(obj.Psych, axes(pnl)));
@@ -444,7 +452,7 @@ obj.register(gui.components.PsychPlot(obj.Psych, axes(pnl)));
 
 **Purpose.** The numbers behind the psychometric plot — trial counts, d′ and hit rate per stimulus value. Read when the curve looks wrong and you need to know whether it is a real effect or three trials at that level.
 
-**Implementation.** A `uitable` rebuilt from the psych object on every `NewData`. `ParametersOfInterest` names the independent variable columns; `SortDirection` orders the rows.
+**Implementation.** A `uitable` rebuilt from a `psychophysics.Detection` on every `NewData`. `ParametersOfInterest` names the independent variable columns; `SortDirection` orders the rows. It is superseded by `gui.components.SessionPerformance` on the [[Behavior GUI Builder|Behavior-GUI-Builder]] palette and kept for existing GUIs.
 
 <br>
 
@@ -458,7 +466,7 @@ obj.register(gui.components.PsychPlot(obj.Psych, axes(pnl)));
 
 **Purpose.** Performance *over time* rather than pooled over the session — how you see a subject warming up, satiating, or drifting.
 
-**Implementation.** Recomputes the chosen metric (`plotType`: `dPrime`, `HitRate`, `FARate`, `Bias`) at every trial from the decoded outcome bits and plots it against trial number, one line per unique stimulus value. `windowSize = 0` is cumulative from trial 1; `windowSize = N` uses only the last N trials. Because it builds its history from the *sequence* of `NewData` events, feeding it one event containing a whole finished session gives you a single point — replay the trials to reconstruct a history.
+**Implementation.** Draws `psychophysics.Detection.windowed(windowSize)` — the chosen metric (`plotType`: `DPrime`, `APrime`, `HitRate`, `FARate`, `Criterion`) at every trial against trial number, one line per stimulus value — and computes nothing itself. `windowSize = 0` is cumulative from trial 1; `windowSize = N` uses only the last N trials. The curve is built from running sums over the whole `DATA` array, so it **redraws the whole history** on every update rather than appending a point per event: one notification carrying a finished session draws the full curve, which is what makes it work offline and in a review. It follows the analysis's `IncludeAborts`.
 
 <br>
 
@@ -472,7 +480,9 @@ obj.register(gui.components.PsychPlot(obj.Psych, axes(pnl)));
 
 **Purpose.** For adaptive paradigms this replaces the psychometric plot — it shows the track the algorithm actually walked and the threshold it settled on.
 
-**Implementation.** Not in `+gui` at all: the analysis object draws itself. Construct with `Plot=true` and an axes, or call `Plot(ax)` later. Online it follows `RUNTIME.EVENTS`; offline it takes a `DATA` struct array and computes immediately. It adopts `gui.PopOut`, so the operator can throw the track onto a second monitor. Reversals are detected on stimulus trials only, and `ConvertToDecibels` transforms the tracked value for display.
+**Implementation.** Not in `+gui` at all: the analysis object draws itself. Construct with `Plot=true` and an axes, or call `Plot(ax)` later. Online it follows `RUNTIME.EVENTS`; offline it takes a `DATA` struct array and computes immediately. It adopts `gui.PopOut`, so the operator can throw the track onto a second monitor. Reversals are detected on stimulus trials only, and values are plotted in the parameter's own units (`ConvertToDecibels` is gone: a quantity wanted in dB is recorded in dB).
+
+The right-click menu holds the analysis settings worth changing while reviewing a session — **Threshold Reversals**, **Threshold Formula**, **Apply Weighted Correction** (the Hoover-corrected threshold of an asymmetric-step staircase, applied to the sliding-block thresholds too) — and the display ones: **Show Steps**, **Show Reversals**, **Show Sliding Threshold**, and the mutually exclusive **Show Reversal Distribution** / **Show Sliding Threshold Distribution**, a side axis sharing the track's own value axis. Choices persist per GUI and parameter; the analysis ones are restored only for a staircase following a runtime, since an offline caller's settings are the record of its analysis.
 
 ```matlab
 psychophysics.Staircase(obj.RUNTIME, obj.P.Depth, Plot=true, PlotAxes=ax);
@@ -545,6 +555,8 @@ Reference: [[gui.components.SessionGate Class Reference|gui.components.SessionGa
 
 **It does not re-run the trial selector.** Selecting is where a paradigm's state moves: a staircase steps, a catch hazard climbs, a queued reminder is consumed. Re-running the selector to redraw a delay value would silently advance the schedule. `Reselect=true` asks for a selector pass as well, for a paradigm whose selector is where the trial's values are actually made — safe only because every [[epsych.TrialSelector|epsych.TrialSelector-Class-Reference]] must already tolerate being called more than once for one trial.
 
+The dispatch itself is the public static `gui.components.RegenerateTrial.redispatch(RUNTIME, subjectIdx, ...)` — no arming, an optional `Reason` for the note, and a refusal logged and returned as `false` rather than thrown — which `gui.components.PhaseSelector` calls after every load that changed something during a run, so a loaded phase reaches the held trial at once rather than at the next boundary.
+
 ```matlab
 obj.add('gui.components.RegenerateTrial', row);   % amber by default; keep it clear of the trigger buttons
 ```
@@ -565,7 +577,9 @@ Reference: [[gui.components.RegenerateTrial Class Reference|gui.components.Regen
 
 **Purpose.** Move an animal between training stages without editing the protocol. A phase is a protocol file (`.eprot`) holding a set of parameter values; loading one applies those values to the live session.
 
-**Implementation.** Scans `PhasePath` for phase files and lists them, each followed by the protocol version stored in the file. That is the version of the *protocol the phase was captured from* — saving a phase never mints one — so a folder reading `v103, v103, v101, v103` says at a glance which stage was last captured from an older protocol; a phase with no version is listed undecorated. The label and the value are deliberately different: `Items` carries the decorated names, `ItemsData` the bare ones, so `h_PhaseSelect.Value` is always the phase name and nothing that selects by name is affected. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. **Save** serializes the live session, current values included, back out as a phase; **Dir...** repoints the component at another folder and remembers it. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
+**Implementation.** Scans `PhasePath` for phase files and lists them, each followed by the protocol version stored in the file. That is the version of the *protocol the phase was captured from* — saving a phase never mints one — so a folder reading `v103, v103, v101, v103` says at a glance which stage was last captured from an older protocol; a phase with no version is listed undecorated. The label and the value are deliberately different: `Items` carries the decorated names, `ItemsData` the bare ones, so `h_PhaseSelect.Value` is always the phase name and nothing that selects by name is affected. Selecting one does **not** load it — it prints the parameter changes the phase *would* apply to the command window and stages the Load button (amber, `Load *`), so the operator can check before committing. Beside Load, **Parameters...** opens a modal table (`gui.selectPhaseParameters`) choosing which of the phase's parameters the next Load applies, with editable values where a parameter runs one fixed value; the answer is kept, tied to the file *and* its modification time, until Load consumes it, so a phase re-saved in between makes Load refuse rather than silently apply what was unchecked. Everything else — **Save Current Parameters as Phase...**, **Change Phase Directory...**, **Rescan**, **Always Choose Before Loading**, and **Update Selected / All Phases to Session Protocol...** (which rewrites a phase saved under an older protocol version so it keeps its values but takes the protocol's structure) — is on one right-click menu every part of the component shares. A missing or empty phase directory is a normal state, not an error: the component builds with an empty list and explains where it looked, so host GUIs should create it unconditionally rather than gating on `isfolder`.
+
+**During a run, a load that changed anything re-dispatches the held trial** (`gui.components.RegenerateTrial.redispatch`), since that trial was dispatched with the previous phase's values — which interrupts a trial in progress exactly as the regenerate button does, and is noted in the session log. `RegenerateOnLoad=false` turns it off. Only the buttons consult the kept selection or `SelectParametersOnLoad`; a scripted `loadPhaseParameters` never blocks on a modal dialog or inherits an operator's pending choice.
 
 ```matlab
 ps = obj.register(gui.components.PhaseSelector(obj.RUNTIME, 'D:\epsych_files\phases'));
@@ -626,33 +640,6 @@ obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers
 ```
 
 Reference: [gui_SyringePump.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SyringePump.md), [[Video-and-Peripherals]]
-
-<br>
-
----
-
-### gui.components.NanoMotor
-
-🚧 *Under development, like the driver it wraps.*
-
-![gui.components.NanoMotor](images/components/NanoMotor.png)
-
-*Disconnected, which is how the panel always opens: the port row with **Detect** and **Connect**, the status lamp, the output-shaft position, speed with the two jog buttons and **STOP**, and a move in degrees. Every motion control is greyed until a link is open.*
-
-**Purpose.** The motorized commutator — the Arduino Nano DM320T stepper controller driven by [`peripherals.NanoMotorControl`](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_NanoMotorControl.md) — as a panel a behavior GUI can hold: jog either way, set a speed, move by degrees or rotations, stop, and watch the position.
-
-**Implementation.** It exists beside the standalone `peripherals.NanoMotorControlGUI` window for one reason: **it opens no serial port until the operator presses Connect** (or a paradigm calls `connect`). That window connected from its constructor and rethrew, so a commutator that was switched off, unplugged, renumbered, or held by another MATLAB took the window with it — and as a component would take the whole behavior GUI. A failed connect is reported on the panel's status line instead, and every motion command is inert without a link.
-
-The layout drops the label column — units live in the fields (`60 RPM`) — for about 150 px against the old window's 320, and every row can be hidden through `Sections`/`show`/`hide` or the right-click menu, with each action still reachable from that menu once its row is off. The position poll (`POSD?`, 0.5 s) runs only while the link is open and a readout is shown, and gives up after three consecutive failures rather than stalling the GUI on a 2 s serial timeout every period. Every command goes out behind a busy flag, because two readers on one link consume each other's replies. `ButtonOnly=true` makes it just the button that opens the panel in its own window; it is a `gui.PopOut` adopter, and a pop-out borrows the one controller rather than opening a second link.
-
-A jog commands the **motor**, while the position and a move are output-shaft quantities the firmware has already corrected for the gearbox — so on a reversing drive the jog buttons are the half that reads backwards. **Swap CW / CCW Labels** exchanges what they *say* (never what they command), remembered machine-wide and shared with the standalone window, since a gearbox is a fact about the bench. With a session behind it, every operator action is written to the session notes; in a review it stands down entirely.
-
-```matlab
-obj.add('gui.components.NanoMotor', panelRig);                   % a panel, not yet connected
-obj.add('gui.components.NanoMotor', toolRow, ButtonOnly=true);   % just the button
-```
-
-Reference: [gui_NanoMotor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NanoMotor.md), [[Video-and-Peripherals]]
 
 <br>
 
@@ -833,7 +820,8 @@ Present and usable, but without a place in the gallery above:
 | `gui.PopOut` | Abstract mixin, not a widget. Adopt it (`createPopOut_`, `popOutHostContainer_`) to make your own component poppable |
 | `gui.BasicGUI` | A whole auto-built protocol-driven window — a tab per interface, a panel per module, a control per parameter. For exercising a protocol before writing a real GUI |
 | `gui.SelfTest` | The pre-flight diagnostics window; see [[RunExpt-SelfTest]] |
-| `gui.Helper` | Shared utilities (e.g. `timed_color_change`) rather than a component |
+| `gui.Helper` | Shared utilities rather than a component. `timed_color_change` — the flash a control shows on an outside change — runs off one shared timer instead of a timer created and deleted per control per flash |
+| `gui.SessionBrowser`, `gui.ParameterDefaultsEditor` | Windows opened from the Subjects window rather than from a behavior GUI: one subject's saved sessions over `epsych.SessionFiles` (refused while a session runs, since listing reads every file on the trial loop's thread), and one membership's per-subject parameter defaults. See [[GUI-Framework-Internals]] |
 
 <br>
 

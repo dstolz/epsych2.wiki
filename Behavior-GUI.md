@@ -40,6 +40,16 @@ Two windows are open during a session, and they belong to different owners:
 `epsych.RunExpt` runs *any* experiment; the behavior GUI runs *yours*. That
 split is why adding a task to EPsych does not mean modifying EPsych.
 
+![A lab's behavior GUI running on TDT hardware](images/AppetitiveDetectionBehaviorGUI_Rig.png)
+
+*A production behavior GUI — `cl_AppetitiveDetection_BehaviorGUI`, an appetitive
+tone-in-noise detection task with an adaptive depth staircase — 40 trials into a
+Preview on the lab's RZ6, with a simulated animal driving the circuit. Every
+panel is a stock component placed by the paradigm's `build` method: trigger
+buttons, session clock, next trial, session performance, the staircase plot,
+phase selector, parameter controls, a parameter scatter, a live parameter
+monitor of the circuit's trial state, and the response history.*
+
 > 🔑 **A behavior GUI is a view and a control panel — not the experiment.** The
 > trial sequence, the contingency, and the data all live in the protocol,
 > the trial selector, and the runtime. Close the behavior GUI mid-session and
@@ -159,7 +169,10 @@ runtime, a behavior GUI is not only a rig instrument:
 - **Session review** — `epsych.ReviewSession` reopens a *finished* session in
   the paradigm's own behavior GUI, every display showing what it showed at the
   end, with a trial scrubber to step back through it. No display component had
-  to be modified for this to work. See [[Running a Session|Running-a-Session]].
+  to be modified for this to work. See [[Running a Session|Running-a-Session]];
+  to find one animal's sessions without a file browser, right-click it in
+  [[Subjects and Projects|Subjects-and-Projects#a-subjects-data-files]] and
+  choose **View Data Files...**.
 - **The pre-flight self-test** launches the GUI against a runtime with no
   hardware attached, which is why `build` must tolerate parameters that do not
   resolve — the helpers skip them quietly. See [[RunExpt Self-Test|RunExpt-SelfTest]].

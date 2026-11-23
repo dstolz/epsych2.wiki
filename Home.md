@@ -115,6 +115,7 @@ Wiki mirrors of the repository's [documentation/overviews/](https://github.com/d
 | [[Class Map\|Class-Map]] | Inheritance and runtime dependency maps of the major classes — the shape |
 | [[Class Reference\|Class-Reference]] | Every class by name, each with its own page: class diagram, members, defaults — the directory |
 | [[Programmer's Toolkit\|Programmers-Toolkit]] | What already exists, indexed by what you are trying to do — read before writing your own |
+| [[Runtime Performance\|Runtime-Performance]] | What a running session spends its time on at each trial boundary, and the settings that change it |
 | [[Commit History\|Commit-History-Overview]] | The project's development history, month by month, 2019–2026 |
 
 ---

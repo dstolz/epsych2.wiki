@@ -46,9 +46,11 @@ The GUI is created *after* the runtime timer starts, so parameters already carry
 6. **`build(fig)`** — the subclass lays out components.
 7. **Key re-claim** — `obj.Keys.claimFigure()` takes the figure's key callbacks back and chains anything `build` installed over them, so a subclass that assigned `WindowKeyPressFcn` directly still works and so do the bindings.
 8. **Update-button wiring** — `wireUpdateButtons_` fills each registered `gui.components.Parameter_Update`'s `watchedHandles` with every registered non-trigger, non-autoCommit control, regardless of creation order.
-9. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Helper`** rather than `RUNTIME.EVENTS`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
+9. **Listener attachment** — `NewTrial`, `NewData`, and `ModeChange` listeners. When `Psych` is non-empty, **NewData is listened on `Psych.Events`** rather than `RUNTIME.EVENTS`, so the psych object has already processed the trial before `onNewData` runs (see [[Runtime-and-Events]]).
 
-> 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Helper`, not `RUNTIME.EVENTS`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead.
+> 🔑 **When `createPsych` returns an object, `NewData` is listened on `Psych.Events`, not `RUNTIME.EVENTS`.** That one substitution is why `onNewData` can assume the analysis has already processed the trial. Return `[]` and the hook fires straight off the runtime instead. (`Psych.Helper` is a deprecated alias of `Events`.)
+
+The constructor also asks the subclass once whether the session's displays should draw **after** the next trial is dispatched — `deferDisplayWork()`, below — and sets `RUNTIME.EVENTS.DeferralEnabled` accordingly, never in a review.
 
 ### Keyboard: one processor per figure
 
@@ -75,6 +77,17 @@ Nothing here is persisted and there is no rebinding UI: `showHelp` (`Ctrl+Shift+
 | `createPsych(obj, RUNTIME)` | Before the figure; return a psychophysics object or `[]` |
 | `onNewTrial` / `onNewData` / `onModeChange` | Per event; `event.NewMode` on ModeChange is an `hw.DeviceState` |
 | `onFirstTrial(obj, src, event)` | Exactly once at the first `NewTrial`, after deferred closures run |
+| `tf = deferDisplayWork(obj)` | Once, in the constructor. Return `true` to have the stock displays draw after the next `NewTrial` pulse instead of before it (default `false`) |
+
+`deferDisplayWork` takes tens of milliseconds of drawing out of the dead time the subject waits through on every trial — `cl_AppetitiveDetection_BehaviorGUI` opts in. Nothing the next trial depends on moves: analysis still recomputes inside `NewData`, and `onNewData` and `gui.AdaptiveTraining`'s step still run there. It is off by default for the one thing that does change: code in `onNewData` that **reads a display** — a table's `Data`, a line's `YData` — sees the previous trial's drawing. Read the analysis object instead. The rig preference `EPsych/DeferDisplays` turns it on for every session whatever the GUI. A component of your own takes part by drawing through `epsych.EventHub.deferFor` ([[Runtime-and-Events]]).
+
+```matlab
+methods (Access = protected)
+    function tf = deferDisplayWork(~)
+        tf = true;
+    end
+end
+```
 
 Events route through private dispatchers (`dispatchNewTrial_`, `dispatchNewData_`, `dispatchModeChange_`) that catch and log hook errors with `vprintf(0,1,ME)` — a display bug never kills the event chain. The ModeChange dispatcher also stops registered `Parameter_Monitor` polling on `hw.DeviceState.Stop` before calling the hook. `defer(fcn)` queues a closure until the first `NewTrial` (when trial data and late-bound parameters exist); it runs immediately if the first trial already happened.
 
@@ -100,15 +113,23 @@ Full reference: [documentation/gui/gui_BehaviorGUI.md](https://github.com/dstolz
 
 ![DetectionBehaviorGUI, a BehaviorGUI subclass in use](images/DetectionBehaviorGUI.png)
 
-*What the sequence above produces. `createPsych` returned a `psychophysics.Detection`, so the d′ axes and the per-level table are driven by `Psych.Helper` rather than `RUNTIME.EVENTS`; the "Nothing to Update" button is a `Parameter_Update` whose `watchedHandles` were filled by `wireUpdateButtons_` after `build` returned. Source: [examples/detection_task/DetectionBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBehaviorGUI.m).*
+*What the sequence above produces. `createPsych` returned a `psychophysics.Detection`, so the d′ axes and the per-level table are driven by `Psych.Events` rather than `RUNTIME.EVENTS`; the "Nothing to Update" button is a `Parameter_Update` whose `watchedHandles` were filled by `wireUpdateButtons_` after `build` returned. Source: [examples/detection_task/DetectionBehaviorGUI.m](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/DetectionBehaviorGUI.m).*
 
 ## How parameter widgets bind to hw.Parameter
 
 Three loose classes in `obj/+gui/` form the binding layer over the [[Hardware-Abstraction-Layer]]:
 
 - **`gui.components.Parameter_Control`** ([Parameter_Control.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/Parameter_Control.m)) binds one `hw.Parameter` to one widget. `Type` is `auto` (inferred from parameter metadata), `editfield` (limits from `Parameter.Min`/`Max`), `dropdown`, `checkbox`, `toggle`, `momentary` (calls `Parameter.Trigger` instead of writing `Value`), `readonly` (shows `Parameter.ValueStr`, highlights on external change), or `stimtype`. `BoundProperty` retargets the binding to any parameter property (`isRandom`, `Min`, ...). With `autoCommit=false` (default) an edit only stages: `ValueUpdated` goes true and the widget recolors `colorOnUpdate`. With `autoCommit=true` user edits write through immediately (programmatic `obj.Value = ...` assignments deliberately do not). An optional `EvaluatorFcn` validates/coerces input, flashing `colorOnError` on failure. The control also listens to `parameter.Parent.mode` (PostSet) and enables its widget only when `mode > 1` — system state locks out edits.
-- **`gui.components.Parameter_Update`** ([Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/Parameter_Update.m)) owns the "Update Parameters" button. It watches the `ValueUpdated` flags of its `watchedHandles` and, on click, commits staged values into `RUNTIME.TRIALS.trials` via `RUNTIME.TRIALS.writeParamIdx` and `Parameter.validName` (so new values apply from the next trial). Ctrl+Shift+Alt-click additionally writes `P.Value` immediately; Ctrl-click becomes "Reset Parameters" and calls each control's `reset_value()` to discard staged edits. Caveats: single-subject only, and it installs `WindowKeyPressFcn`/`WindowKeyReleaseFcn` on the owning figure.
-- **`gui.components.Parameter_Monitor`** ([obj/+gui/+components/@Parameter_Monitor/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/%2Bcomponents/%40Parameter_Monitor)) is the read side: a timer polls parameters and renders as a sortable `uitable`, a `graphical` lamp/label/gauge dashboard, or plain text. Visible set, order, sorts, and column arrangement persist via `getpref`/`setpref` keyed by `PreferenceTag`. Hidden parameters are skipped by the poll entirely; the monitor deletes itself (stopping its timer) when its container is destroyed.
+- **`gui.components.Parameter_Update`** ([Parameter_Update.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bgui/%2Bcomponents/Parameter_Update.m)) owns the "Update Parameters" button. It watches the `ValueUpdated` flags of its `watchedHandles` and, on click, commits staged values into `RUNTIME.TRIALS.trials` via `RUNTIME.TRIALS.writeParamIdx` and `Parameter.validName` (so new values apply from the next trial). Ctrl+Shift+Alt-click additionally writes `P.Value` immediately; Ctrl-click becomes "Reset Parameters" and calls each control's `reset_value()` to discard staged edits. Single-subject only. It reads held modifiers from the figure's `gui.KeyBindings` rather than installing key callbacks of its own, and `addUpdateButton` binds `Ctrl+Enter` to its `commitPending`.
+- **`gui.components.Parameter_Monitor`** ([obj/+gui/+components/@Parameter_Monitor/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/%2Bcomponents/%40Parameter_Monitor)) is the read side: a timer polls parameters — through an `hw.ReadPlan`, one backend call per interface per poll — and renders as a sortable `uitable`, a `graphical` lamp/label/gauge dashboard, or plain text.
+
+**A staged edit outranks a write that merely re-asserts the old value.** `dispatchNextTrial` re-writes every per-trial parameter at every boundary, and before this rule the first boundary after an edit replaced the staged value with the old one while `ValueUpdated` stayed true — the Update button stayed green, and a click committed the **old** value. The control records the bound value at the moment of the edit (`PendingBase_`), and a later write of that same value leaves the widget alone. A write that **changes** the parameter — a phase load, a linked parameter — is newer than the edit and supersedes it: the widget follows, the flag clears, and the discarded edit is logged, since keeping it would let the next Update write it back over the phase. Three consequences:
+
+- `Parameter_Update` clears the flag **before** writing, so its own write still shows the clamped read-back that goes into the trial table; if the write throws, the edit is re-marked through `value_changed` (`Value` is `AbortSet`, so reassigning what the widget already shows would be skipped).
+- A commit made while a recompile is pending (a phase load schedules one) also brings the parameter's design `Values` up to the committed value — `Runtime.holdCommittedValues`, from both the Update button and an `autoCommit` control with a `Runtime` — or that recompile would rebuild the column from the phase's value one trial later. With nothing pending, `Values` stays the protocol's design.
+- An outside write costs almost nothing when it changed nothing: the `PostSet` listener asks `hw.Parameter.hostValue` (no device call) whether the host value moved since the last sync, and reads the device back only when it did. At a trial boundary that listener fires once per on-screen control per trial; it used to read the device twice each time.
+
+Standing proof `tmp/smoke_test_pending_edit_survives_dispatch.m`. Visible set, order, sorts, and column arrangement persist via `getpref`/`setpref` keyed by `PreferenceTag`. Hidden parameters are skipped by the poll entirely; the monitor deletes itself (stopping its timer) when its container is destroyed.
 
 Alongside those three, **`gui.ParameterDebugger`** ([obj/+gui/@ParameterDebugger/](https://github.com/dstolz/epsych2/tree/master/obj/%2Bgui/%40ParameterDebugger)) is a window rather than an embeddable widget: it takes an `epsych.Protocol`, an `epsych.Runtime`, or a bare `hw.Interface` array and exposes every `hw.Parameter` beneath it in one table. Construct it against anything that owns interfaces —
 
@@ -118,9 +139,9 @@ gui.ParameterDebugger(myProtocol)
 gui.ParameterDebugger(RUNTIME.Interfaces)
 ```
 
-— or open it from a session with `RX.OpenParameterDebugger` (**Help > Parameter Debugger...**, `Ctrl+E`). It is the deliberate inverse of `Parameter_Monitor`: **no timer, no auto-refresh**, so it costs the backend nothing while it sits open. Sources come from `CONFIG(i).PROTOCOL.Interfaces` rather than `RUNTIME`, which is why it works with a config merely loaded; the table is deliberately unsortable, because every callback translates a row index back into an `hw.Parameter` and a sorted view makes that translation a place to write to the wrong parameter on live hardware. Values typed into it are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
+— or open it from a session with `RX.OpenParameterDebugger` (**Help > Parameter Debugger...**, `Ctrl+E`). It is the deliberate inverse of `Parameter_Monitor`: **no timer, no auto-refresh**, so it costs the backend nothing while it sits open. Sources come from `CONFIG(i).PROTOCOL.Interfaces` rather than `RUNTIME`, which is why it works with a config merely loaded. Values typed into it are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
 
-> ⚠️ **The debugger's table is deliberately unsortable.** Every callback translates a row index back into an `hw.Parameter`; a sorted view would make that translation a place to write to the wrong parameter on live hardware. For the same reason, typed values are matched against a numeric-literal pattern before `str2num` sees them, and every write is followed by a read-back.
+> ⚠️ **Every debugger callback works from the *data* row index, never the display one.** Sorting by a header click and dragging columns are on, and they are safe only because each callback uses the index `uitable` reports for its data (`Selection`, `evt.Indices`, `InteractionInformation.Row`) rather than the `Display*` counterpart a header click reorders — getting that wrong means writing to the wrong parameter on live hardware. Keep the rule in any change to the window.
 
 Docs: [Parameter_Control.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Control.md), [Parameter_Update.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Update.md), [Parameter_Monitor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/Parameter_Monitor.md), [gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md).
 
@@ -139,14 +160,15 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `@ElapsedTrialTimer` | Elapsed-time display driven by trial events; usable headlessly for its `ElapsedTime` alone |
 | `@FilenameValidator` | Data-filename validation UI used by session setup and behavior GUIs |
 | `@Helper` | Shared GUI utilities (e.g. `timed_color_change`) |
-| `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Helper.NewData` ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
+| `@History` | Trial-by-trial `uitable`, rows colored by decoded response bit; listens to a psych object's `Events.NewData`, and sets column weights it measures itself, since a per-trial `uitable` left at `'auto'` widths re-measures every cell on every `Data` assignment ([gui_History.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_History.md)) |
 | `@KeyBindings` | The figure's one keyboard-command processor; owns both key slots and hands out chords, publishing modifier state to the components that need it ([gui_KeyBindings.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_KeyBindings.md)) |
+| `@MetricsExplorer` | One signal-detection metric drawn over the whole hit-rate/false-alarm plane; computes nothing of its own, every surface is `psychophysics.Metrics` ([[Metrics Explorer|Metrics-Explorer]]) |
 | `@ModeIndicator` | Lamp and label reflecting the current `hw.DeviceState` |
-| `@NanoMotor` | Commutator panel over `peripherals.NanoMotorControl`; opens no serial port until Connect ([gui_NanoMotor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NanoMotor.md)) |
 | `@NextTrial` | Upcoming-trial table driven by `NewTrial` ([gui_NextTrial.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_NextTrial.md)) |
 | `@Notes` | Operator note pad over `epsych.SessionNotes`; stores nothing itself, so any number of views stay in step ([gui_Notes.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_Notes.md)) |
 | `@OnlinePlot` | Real-time multi-trace plotting of parameters or an RPvds bitmask bank, on its own timer; reads are batched one `get_parameter` per interface per tick, and traces, order and styling persist per `PreferenceTag`. TDT-oriented by convention rather than by API — it resolves everything through `Runtime.find_parameter`, but the names it looks for are the ones the standard RPvds macros publish ([gui_OnlinePlot.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_OnlinePlot.md)) |
 | `@ParameterDebugger` | Standalone window over every parameter a protocol defines, read and written on demand; reads nothing on its own ([gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md)) |
+| `@ParameterDefaultsEditor` | The window over one membership's `epsych.ParameterDefaults` — one per membership, nothing written until Save, Copy from Session / Copy from Last Data File ([gui_ParameterDefaultsEditor.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDefaultsEditor.md)) |
 | `@ParameterScatter` | Generic X/Y/color-by scatter over any per-trial parameters, online or offline ([gui_ParameterScatter.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterScatter.md)) |
 | `@ParameterTracker` | The debugger's companion window: scalar parameters against time on its own operator-set timer — the polling the debugger refuses to do ([gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md)) |
 | `@Parameter_Monitor` | Timer-driven polling display (table/graphical/text) |
@@ -158,7 +180,8 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `@ReviewTransport` | The trial scrubber for an `epsych.ReviewSession`, in a window of its own ([[epsych.ReviewSession Class Reference|epsych.ReviewSession-Class-Reference]]) |
 | `@ScreenCapture` | Camera button copying the whole window — components included — to the clipboard via `exportapp` ([gui_ScreenCapture.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ScreenCapture.md)) |
 | `@SelfTest` | Window for `epsych.SelfTest` pre-flight diagnostics |
-| `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock); the elapsed ones hold when the session stops |
+| `@SessionBrowser` | One subject's saved sessions in a sortable table over `epsych.SessionFiles`, handing the selected file to `epsych.ReviewSession`. **Only between sessions** — listing reads every file on the trial loop's thread, so it refuses while a run is going ([gui_SessionBrowser.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionBrowser.md)) |
+| `@SessionClock` | Four live "how long" readouts (last trial, first trial, session, wall clock); the elapsed ones hold when the session stops, and *Reset Session Duration to 0* (`resetSessionDuration`) restarts the session line and notes it |
 | `@SessionGate` | The **Begin Experiment** button; its other half is `waitForSessionGate()` in the subclass constructor ([gui_SessionGate.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionGate.md)) |
 | `@SessionPerformance` | Session summary — rates, counts, d′ — computed by `psychophysics.SessionMetrics` over a selectable trial window ([gui_SessionPerformance.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SessionPerformance.md)) |
 | `@SlidingWindowPerformancePlot` | Windowed performance-over-time plot |
@@ -170,6 +193,8 @@ Verified against the package directory. [[Behavior GUI Components|Behavior-GUI-C
 | `Parameter_Control.m`, `Parameter_Update.m` | Loose-file binding classes described above |
 | `GenericTimer.m`, `MicrophonePlot.m` | Small utility timer and mic-level plot |
 | `compareProtocolVersions.m` | Modal window over `epsych.Protocol.compareVersions` — what differs between two protocol versions ([[Protocol-Internals]]) |
+| `selectPhaseParameters.m` | Modal checkbox table `gui.components.PhaseSelector` opens from **Parameters...**: which of a phase's parameters to load, with editable values where `phaseValueOverridable` allows. Built hidden and blocks in `waitfor`, not `uiwait` ([[Protocol-Internals]]) |
+| `selectRegistrySubjects.m`, `chooseRosterFile.m` | The subject-registry import picker and the open/new roster-file chooser used by the Subjects window |
 | `selectSerialPort.m` | Modal port picker offered when a serial backend will not connect ([[Video-and-Peripherals]]) |
 | `toolbarIcon.m` | The 16×16 `uitoolbar` glyphs, drawn as pixel art so the toolbox ships no image files |
 | `eval_adaptive_training_mode.m`, `eval_dependent_parameter_randomization.m` | Runtime evaluation helpers used by training modes |

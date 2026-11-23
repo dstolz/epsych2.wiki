@@ -25,13 +25,28 @@ classDiagram
         +SortByColumn
         +SortDirection
         +RowBlockSize
+        +TableH
+        +ContainerH
+        +Data
+        +Info
+        +History(pObj, container, options)
         +build()
         +update()
+        +getComponentSpec()$
+        #createPopOut_(container)
+        #popOutHostContainer_()
     }
 
     class Psych {
         <<abstract>>
         +DATA
+        +Events
+        +BitColors
+        +responseCodes
+    }
+
+    class EventHub {
+        +deferFor(source, owner, tag, fcn)$
     }
 
     class BitMask {
@@ -40,18 +55,19 @@ classDiagram
 
     PopOut <|-- History
     History --> Psych : psychObj
-    History ..> BitMask : row colour by decoded response bit
+    History ..> BitMask : responseBits(responseCodes) for row colour
+    History ..> EventHub : NewData redraw deferred past the boundary
 
-    note for History "Handle class. Two performance decisions shape it: the trial number is a COLUMN not a RowName, and rows are padded to a block size — both to avoid uitable view round-trips per trial."
+    note for History "Handle class. Three performance decisions shape it: the trial number is a COLUMN not a RowName, rows are padded to a block size, and column widths are weights it sets itself — all to avoid uitable view round-trips per trial."
 ```
 
-`PopOut` and `History` are in the `gui` package, `Psych` in `psychophysics`, `BitMask` in `epsych`.
+`PopOut` and `History` are in the `gui` package, `Psych` in `psychophysics`, `BitMask` and `EventHub` in `epsych`.
 
 ## Properties
 
 | Property | Default | Role |
 |---|---|---|
-| `psychObj` | | The linked `psychophysics` object |
+| `psychObj` | | The linked `psychophysics` object. Setting it validates (`epsych.EventHub.valid_psych_obj`) and renders |
 | `ParametersOfInterest` | | Data fields shown after Trial, Time and Response |
 | `ColumnFormats` | | Optional `sprintf` formats for all displayed columns |
 | `ParameterColumnFormats` | | Legacy `sprintf` formats, for `ParametersOfInterest` columns only |
@@ -59,6 +75,22 @@ classDiagram
 | `SortByColumn` | `"Time"` | Which column orders the rows |
 | `SortDirection` | `"descend"` | Newest first |
 | `RowBlockSize` | `50` | Rendered rows are padded to a multiple of this; `1` renders an exact count |
+| `TableH`, `ContainerH` | `SetAccess = private` | The `uitable`, and the figure or panel hosting it |
+| `Data`, `Info` | `SetAccess = private` | The rearranged table data, and its metadata (trial IDs, display order, decoded `ResponseBit`) |
+| `hl_NewData` | `SetAccess = private` | The `NewData` listener on `psychObj.Events` |
+
+## Methods
+
+| Method | Role |
+|---|---|
+| `History(pObj, container, ColumnFormats=, BitColors=, PreferenceTag=)` | Build the table, restore saved preferences, and — given an analysis object — attach the `NewData` listener before assigning `psychObj`, so that assignment is the single initial render. An empty `container` creates a figure |
+| `build()` | Create the underlying `uitable` (sortable, rearrangeable, weighted widths in a `uifigure`) and its context menu |
+| `update()` | Refresh rows, order, labels, formats and colours from `psychObj.DATA`. Only the trials that arrived since the last call are built; the rest come from per-trial caches. Reentrancy-guarded |
+| `delete()` | Release the listener and the context menu |
+| `getComponentSpec()` | **Static.** The palette entry for [[gui.BehaviorBuilder|gui.BehaviorBuilder-Class-Reference]] (*Displays*, *Trial History*); it requires an analysis object, so a GUI without one skips it rather than throwing |
+| `createPopOut_(container)` / `popOutHostContainer_()` | **Protected.** The `gui.PopOut` contract |
+
+Response labels are decoded with `epsych.BitMask.responseBits(psychObj.responseCodes)` — the documented contract of every `psychophysics.Psych` — and colours default to `psychObj.BitColors` unless `BitColors` overrides them.
 
 ## Display behaviour
 
@@ -70,10 +102,12 @@ classDiagram
 
 ## Defaults that are decisions
 
-Two are pure performance, and both are counter-intuitive enough to be worth stating:
+Four are pure performance, and all are counter-intuitive enough to be worth stating:
 
 - **The chronological trial number is a leading `Trial` column, not a `uitable` `RowName`.** Every changed table property costs a view round-trip of **tens of milliseconds regardless of how many rows are shown**, so rewriting the row headers once per trial was pure cost.
 - **Rows are rendered in blocks of `RowBlockSize`, padded with blank white rows.** A `uitable` whose row *count* changes makes the view rebuild its row model, which measures several times more than replacing cell contents at a fixed count. Padding pays that once per block instead of once per trial. Set `RowBlockSize = 1` for an exact count when the cost does not matter.
+- **Column widths are weights the class measures itself, not `'auto'`.** With `'auto'` every `Data` assignment makes MATLAB measure each column's cell text and resend the column model — about half of what a per-trial table update cost on the rig. The table starts at equal shares (`'1x'`); after that each column's weight is the characters it holds (header plus three for the sort arrow), and a weight only ever grows, so the widths are written a handful of times a session (the first `CorrectReject`, the first four-digit latency) rather than at every trial. Equal shares alone truncated the long columns in anything but a maximized window.
+- **The `NewData` redraw is display work, and is deferred.** The listener hands `update` to `epsych.EventHub.deferFor`, which runs it right after the next trial's `NewTrial` pulse when the session defers display work, or at once offline, standalone and in a review. `update` reads the analysis object's `DATA` when it runs, which is current either way, since analysis is never deferred. See [[Runtime-Performance]].
 
 And one about scope:
 

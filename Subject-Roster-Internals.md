@@ -10,6 +10,9 @@
 - [One file, several rigs](#one-file-several-rigs)
 - [Committing to a session](#committing-to-a-session)
   - [Session settings a membership applies](#session-settings-a-membership-applies)
+  - [Parameter defaults](#parameter-defaults)
+  - [Automatic webcam recording](#automatic-webcam-recording)
+  - [Links to the lab's subject registry](#links-to-the-labs-subject-registry)
 - [Protocol versions](#protocol-versions)
 - [Adding a field](#adding-a-field)
 - [The rename rule](#the-rename-rule)
@@ -23,9 +26,9 @@ Membership is many-to-many — one animal can be in several studies — **and** 
 
 | Array | Holds |
 |---|---|
-| `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `ImportedFrom`, `Created`, `Modified` |
-| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerStartFcn`, `TimerRunTimeFcn`, `TimerStopFcn`, `TimerErrorFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `Links`, `Archived`, `Created`, `Modified` |
-| `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `ProtocolPinned`, `LastBoxID`, `ProtocolHistory`, `Added`, `Modified`, plus the `SESSION_FIELDS` |
+| `Subjects` | `SubjectID`, `Name`, `Sex`, `Species`, `Weight`, `Notes`, `NameHistory`, `Retired`, `RegistryID`, `Created`, `Modified` |
+| `Projects` | `ProjectID`, `Name`, `Notes`, `Investigator`, `IACUCProtocol`, `DefaultProtocol`, `DefaultDataPath`, `SavingFcn`, `TimerStartFcn`, `TimerRunTimeFcn`, `TimerStopFcn`, `TimerErrorFcn`, `TimerPeriod`, `VideoRootDir`, `IntanRootDir`, `IntanSettingsFile`, `BehaviorGUI`, `RecordBuffers`, `RecordStimulusSettings`, `Links`, `RegistryID`, `Archived`, `Created`, `Modified` |
+| `Memberships` | `SubjectID`, `ProjectID`, `Active`, `LastProtocol`, `LastProtocolVersion`, `ProtocolPinned`, `LastBoxID`, `ProtocolHistory`, `RecordVideo`, `ParameterDefaults`, `Added`, `Modified`, plus the `SESSION_FIELDS` |
 
 `Active` is the **per-project** archive flag, which is what makes retiring reversible in one click and `deleteSubject` a last resort: `setActive(s, p, false)` retires a subject from that project only, leaving it active elsewhere with its protocol memory intact.
 
@@ -102,7 +105,7 @@ It is all-or-nothing exactly where partial success would be worse than none:
 | **Abort**, nothing committed | a named protocol is missing or fails to load; more than 16 boxes needed; a session is running; no session open; the planned memberships disagree on a session-level field |
 | **Skip** that row, commit the rest | subject not in the roster; already in the session (unless `ReplaceExisting`); its explicit box is taken; no protocol resolvable at all |
 
-The distinction is intent: having *no* protocol means the subject is not ready, while a protocol that was named and cannot be used means the caller's intent cannot be honoured. The report carries `ok`, `aborted`, `added` (Name/BoxID/Protocol), `skipped` (Name/reason), and a one-line `message` — which is what the window displays.
+The distinction is intent: having *no* protocol means the subject is not ready, while a protocol that was named and cannot be used means the caller's intent cannot be honoured. The report carries `ok`, `aborted`, `added` (Name/BoxID/Protocol), `skipped` (Name/reason), `removed` (names displaced by `ReplaceExisting`), `registryWarnings`, and a one-line `message` — which is what the window displays. `registryWarnings` lists what the lab's subject registry last said about the committed animals (an endpoint recorded, a weight under 85% of baseline); it is logged and never a refusal, and the manager's **Add Checked to Session** asks about it before committing.
 
 The mismatch refusal is resolved **before any side effect**: `assignToSession` resolves every planned subject's membership first, and a disagreement aborts with a machine-readable `report.mismatch` naming the field, the values, and who carries which. One session has one `FUNCS.SavingFcn` and one `FUNCS.BehaviorGUI`, so there is no reading of two answers that is not a guess. The manager's **Settings** column shows `template` or `edited` per row, which is what makes the refusal predictable rather than a surprise at the click.
 
@@ -120,10 +123,20 @@ The settings ride the **membership**, not the project: `assign` stamps the proje
 | `TimerPeriod` | `RunExpt.FUNCS.TimerPeriod` (`NaN` inherits; read by `CreateTimer` at run start) |
 | `VideoRootDir` / `IntanRootDir` / `IntanSettingsFile` | `RunExpt.PATHS` |
 | `BehaviorGUI` | `RunExpt.FUNCS.BehaviorGUI` — `''` inherits, `BEHAVIORGUI_NONE` runs none, a name is `feval`'d at run start |
+| `RecordBuffers`, `RecordStimulusSettings` | `RunExpt.FUNCS.RecordBuffers` / `.RecordStimulusSettings`, then `epsych.Runtime` at Run — what a trial record holds of buffers and of stimuli (below) |
 
-> 🔑 **Empty means inherit, and nothing is written back to the preferences.** Both invariants hold across every one of these settings: a membership that names nothing leaves the session's value alone, and a session follows its study while the rig keeps its own defaults. `RunExpt.PATHS` exists to serve the second rule.
+> 🔑 **Empty means inherit the built-in default, and nothing is written back to the preferences.** There is no rig-local preference layer under these settings any more — `RunExpt.GetDefaultFuncs` returns literals (`ep_SaveDataFcn`, `ep_GenericGUI`, the `ep_TimerFcn_*` callbacks, 0.01 s), and only the add-subject function, a fact about the rig, keeps a preference. A session follows its study, and the next session starts from the built-ins again. `RunExpt.PATHS` exists to serve that rule.
 
-Two invariants hold across all of them. **Empty means inherit**, so a membership that names nothing leaves the session's own value alone. And **nothing is written back to the preferences**: a session follows its study, the rig keeps its own defaults. `RunExpt.PATHS` exists for that second rule — a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
+`RunExpt.PATHS` is a session-level struct seeded from the video and Intan preferences, so a project can override a recording root for one session without the reader having to `getpref` at the point of use.
+
+#### What a trial record holds
+
+Two session settings are yes/no choices about what each trial's record contains (`SESSION_FLAG_FIELDS`): `RecordBuffers` (every visible buffer read whole into each record; default yes) and `RecordStimulusSettings` (a `StimType` recorded as its settings rather than the live handle; default no). They exist because a 1e6-sample buffer tag cost 230 ms and 7.8 MB of journal per trial on an RZ6 ([[Runtime Performance|Runtime-Performance]]). They are stored tri-state as a double (`1`, `0`, `NaN` = not stated), canonicalized by `epsych.SubjectRoster.sessionFlag` and resolved in one place, `sessionFlagValue`. They break both rules above, because they decide what a **data file contains**:
+
+- **Not stated means the built-in default at every commit** — never "leave the session as the last batch left it". `assignToSession` writes both even with no project, so one study's choice never rides into the next study's files.
+- **They are compared as what they mean.** Stating the default and stating nothing agree in the mismatch check and read `template` in the manager's Settings column; otherwise a template that came to state the default would turn every member stamped before it into a refusal over nothing.
+
+`ExptDispatch` hands the agreed values to the runtime, and each saved file records them as `Info.RecordBuffers` / `Info.RecordStimulusSettings`. Standing proof `tmp/smoke_test_session_record_settings.m`.
 
 The four timer callbacks are the one group with no dialog behind them. They name the trial loop itself, which belongs to a paradigm's code rather than to an operator, so `gui.SubjectManager`'s Session Defaults grid leaves them out and a project or membership written there carries `''` for all four — the built-in `ep_TimerFcn_*` loop. `addProject`, `updateProject`, `updateMembership`, and `copyProject` all still take them, which is how a lab attaches a custom loop to a study:
 
@@ -134,6 +147,51 @@ R.reapplyTemplate(ids, p);       % memberships stamped before the edit
 ```
 
 The manager's info card reports such a project as `custom timer functions` on its `Template` row, which is the only surface that shows a hand-set loop. Every other Session Defaults field is filled in from a per-field MRU before the operator sees it and refused if blanked on OK, so an empty one of *those* means a roster written by a script or before the field existed.
+
+### Parameter defaults
+
+A membership also carries **`ParameterDefaults`**: values that replace its protocol's for that subject alone — a start depth, a reward volume, a narrower delay range. Each record names `Interface`/`Module`/`Name` and sets `Value` (`[]` = keep) and/or `Min`/`Max` (`NaN` = keep). `epsych.ParameterDefaults` is the static, headless half; `gui.ParameterDefaultsEditor` is the window.
+
+```matlab
+R = epsych.SubjectRoster;
+d = epsych.ParameterDefaults.blank();
+d.Interface = 'TDT_RPcox'; d.Module = 'Behavior'; d.Name = 'Depth';
+d.Value = -12;                          % start this animal's staircase at -12 dB
+R.setParameterDefaults('M001', 'Tone Detection', d);
+
+R.parameterDefaults('M001', 'Tone Detection')   % what M001 overrides there
+```
+
+They differ from the session settings in three ways, all because they are per-subject by nature:
+
+- **No template.** `assign` gives a new membership none, `reapplyTemplate` never touches them, and a batch commit never refuses over them. `copyProject` carries them (`CopyParameterDefaults`, default true).
+- **Read at Run, not at commit.** `assignToSession` puts a link on each CONFIG entry (`CONFIG(i).ROSTER`: the file, the IDs, and a commit-time copy used only if the roster cannot be read then), and `RunExpt.applyParameterDefaults_` re-reads the roster at the top of `ExptDispatch`, **every** time Run or Preview is pressed, before validate and compile. An edit made after the subject was added counts.
+- **Checked for shape only.** `setParameterDefaults` refuses a record that names nothing, sets nothing, or has `Min > Max`, but consults no protocol: a default the current protocol lacks is skipped and logged at Run, never thrown, so a protocol revision cannot stop a subject running.
+
+Applying has rules a reader would otherwise re-derive. A default replaces the parameter's design `Values` (and seats `Value` for one level), because `compile` builds from `Values` — and `needsCompile` cannot see an in-memory change, so `ExptDispatch` recompiles whatever changed. Bounds go on before the value, because `set.Value` clamps, and a value still out of range is refused rather than clamped. What a Run replaced is kept in `ROSTER.State` and **restored** before the next Run applies anything, so a default removed between runs gives back the protocol's value. Only writable, non-trigger, non-transient, expression-free `Float`/`Integer`/`Boolean`/`String`/`File` parameters qualify; a randomized one takes bounds only, and a paired one must keep its level count. What was applied goes into the subject's session notes, and RunExpt's **View Trials** previews with them. Capture runs the other way: `readSession`, `latestDataFile` and `readDataFile` read values back from a running session or a saved file. Standing proof `tmp/smoke_test_parameter_defaults.m` ([epsych_ParameterDefaults.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_ParameterDefaults.md)).
+
+### Automatic webcam recording
+
+`RecordVideo` on a membership says whether that subject's sessions are filmed — tri-state, stored as a double: `1` records, `0` does not, `NaN` (the default, and what every older membership reads as) follows the session window's **Record Video** toggle. `recordVideoSetting(value)` is the one mapping and `setRecordVideo(subjects, project, value)` the writer. It is read **at commit**, not at Run, and `assignToSession` *combines* a batch rather than refusing it, since one camera films the whole rig: any subject set to record turns recording on, otherwise any set to off turns it off, otherwise the rig's own `EnableRecording` preference comes back. The result lands on `RunExpt.RecordVideo` and the toggle, never in the preference.
+
+### Links to the lab's subject registry
+
+A subject and a project may carry a **`RegistryID`**, their id in the lab's subject registry (`''` = not linked, which is what an older file means). The registry owns *identity*; the roster owns *how an animal is run*. One registry id links at most one subject (`DuplicateRegistryID`). `findSubject` deliberately does **not** resolve registry ids — or a new subject's name could collide with another subject's link — while `findByRegistryID` does. `importSubjects(records, ProjectID=)` does everything in one write: link by id, then by name to an unlinked subject, else add; update Sex and Species only; enrol without reviving a retired member. A finite weight given to `addSubject`, or a **changed** one given to `updateSubject`, is reported through `epsych.SubjectRegistry.notifyWeight` (an unchanged one is not, since `EditSubjectDetails` mirrors every edit with the weight it already had).
+
+**EPsych needs no registry.** `epsych.SubjectRegistry` is itself the "none" registry, and `epsych.SubjectRegistry.current()` returns it until preference `EPsych/SubjectRegistry` names an adapter (RunExpt → Customize → Subject Registry). Nothing creates that preference, and every surface that shows registry state asks `isEnabled()` first and stays hidden. Core code calls only never-throwing statics:
+
+| Call | From |
+|---|---|
+| `notifySessionRunning(true)` | `RunExpt.PsychTimerStart`, as the trial loop starts |
+| `notifySessionSaved(RUNTIME, CONFIG, FUNCS)` | `RunExpt.SaveDataCallback`, after a **successful** save, never a Preview — one `epsych.SessionRecord` per subject |
+| `notifySessionRunning(false)` | `SaveDataCallback`, whether or not the save worked |
+| `notifyWeight` | the roster's weight hook, above |
+
+An adapter must **record locally and send later, never during a run** — the trial loop shares the MATLAB thread with anything it sends. `subjectStatus` answers from a cache (with `AsOf`), `findSubjects` honours `CacheOnly` (which the manager sets during a run), and `sessionWarnings` is concrete in the base class so every adapter warns alike. A method added to the base must be concrete with a safe default — the stimbridge rule — or every adapter becomes unconstructable. `epsych.SessionRecord.fromRun(RUNTIME, CONFIG, i)` is built in RunExpt rather than in a saving function, because a saving function gets only `RUNTIME` and so knows neither the protocol file nor the roster link.
+
+The one adapter shipped is `labdb.Registry`, for the Caras lab's CarasLabDB, and **the dependency points one way**: it needs the CarasLabDB checkout and its `+labclient` package on the path, and core names it only as a string in `SubjectRegistry.KNOWN_ADAPTERS`. Without the checkout `labdb.Registry.isAvailable` is false and the Customize dialog does not offer it. A behavior event's id there is the session's `SessionUID` (below). Standing proofs `tmp/smoke_test_subject_registry.m` (headless, over `tmp/FakeSubjectRegistry.m`) and `tmp/smoke_test_labdb_registry.m` (skipped without the checkout); [epsych_SubjectRegistry.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SubjectRegistry.md), [labdb_Registry.md](https://github.com/dstolz/epsych2/blob/master/documentation/labdb/labdb_Registry.md).
+
+`SessionUID` is useful with no registry at all: `ExptDispatch` mints one per subject per Run beside the reserved filename (`epsych.newUUID` — the OS's v4 UUID through `tempname`, no Java, and never the global random stream, which a trial selector may be drawing from). It reaches `Info.SessionUID` in every saved file and the recovery seed, and `epsych.SessionFiles` reports it, so it names the same session in every copy of its file.
 
 ## Protocol versions
 
@@ -212,6 +270,8 @@ matlab -batch "cd('tmp'); smoke_test_subject_roster"
 matlab -batch "cd('tmp'); smoke_test_subject_manager"
 ```
 
+Parameter defaults, registry links, and the trial-record settings have their own headless proofs: `tmp/smoke_test_parameter_defaults.m`, `tmp/smoke_test_subject_registry.m`, `tmp/smoke_test_session_record_settings.m`.
+
 The roster test covers the file round trip (including that a `NaN` weight stays `NaN`), many-to-many membership, per-project retire, the protocol fallback chain, the rename block, two rosters writing one file concurrently, an unwritable target leaving the good file byte-identical, the `BoxID` seam, the batch commit passing self-test group D, both all-or-nothing refusals, a repeated import linking rather than duplicating, and all three `BehaviorGUI` states reaching `FUNCS.BehaviorGUI`.
 
 ## See also
@@ -220,4 +280,5 @@ The roster test covers the file round trip (including that a `NaN` weight stays 
 - [[Runtime-and-Events]] — what a committed session does next
 - [[Protocol-Internals]] — the `.eprot` files whose versions this tracks
 - [epsych_SubjectRoster.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SubjectRoster.md) — the full API reference
+- [epsych_ParameterDefaults.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_ParameterDefaults.md), [epsych_SubjectRegistry.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SubjectRegistry.md) — the per-subject defaults and the registry seam
 - [gui_SubjectManager.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_SubjectManager.md) — the window reference

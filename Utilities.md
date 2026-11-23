@@ -1,8 +1,8 @@
 # Utilities
 
 EPsych is more than the session window. A dozen standalone tools ship with the
-toolbox — protocol and paradigm designers, stimulus preview and calibration,
-peripheral panels, a batch transcoder, and the diagnostics you reach for when
+toolbox — protocol and paradigm designers, stimulus preview, spot checks and
+calibration, a hardware I/O benchmark, a batch transcoder, and the diagnostics you reach for when
 something is wrong. All of them are collected on `epsych.RunExpt`'s **Utilities**
 menu so an operator never has to know the command, and every one of them is also
 a plain MATLAB command so a session window is never required.
@@ -18,7 +18,7 @@ is [[Programmer's Toolkit|Programmers-Toolkit]].
 - [The Utilities menu at a glance](#the-utilities-menu-at-a-glance)
 - [Designers](#designers)
 - [Stimulus tools](#stimulus-tools)
-- [Peripherals](#peripherals)
+- [Hardware: I/O Benchmark](#hardware-io-benchmark)
 - [Video tools](#video-tools)
 - [Diagnostics on the Help menu](#diagnostics-on-the-help-menu)
 - [Tools you run from the command line](#tools-you-run-from-the-command-line)
@@ -46,21 +46,24 @@ look like nothing happened. Re-pin the session window after you are done.
 **A tool that fails to open reports rather than throws.** The exception is logged
 and the reason appears on the status bar; the session — loaded, or running — is
 undisturbed. This matters because two of the commonest failures are configuration,
-not bugs: an unpopulated `stimgen` submodule takes out all three stimulus tools at
-once, and an absent peripheral package takes out the commutator. When a tool
+not bugs: an unpopulated `stimgen` submodule takes out all four stimulus tools at
+once, and a protocol without the benchmark's parameters leaves the I/O Benchmark
+nothing to time. When a tool
 refuses to open, **Help → Diagnostics → Open Current Error Log** has the actual exception.
 
 ## The Utilities menu at a glance
 
 | Tool | Menu path | Command | Full treatment |
 |---|---|---|---|
+| Review Saved Session | Review Saved Session... (`Ctrl+K`) | `epsych.ReviewSession` | [[Running a Session\|Running-a-Session#reviewing-a-finished-session]] |
 | Protocol Designer | Designers → Protocol Designer... (`Ctrl+P`) | `epsych.ProtocolDesigner` | [[Designing Protocols\|Designing-Protocols]] |
 | Teensy Trial Designer 🚧 | Designers → Teensy Trial Designer... | `teensy.TrialDesigner` | [[Teensy Trial Designer\|Teensy-Trial-Designer]] |
 | Behavior GUI Builder | Designers → Behavior GUI Builder... | `gui.BehaviorBuilder` | [[Behavior GUI Builder\|Behavior-GUI-Builder]] |
 | Stimulus Player | StimGen → Stimulus Player... | `stimgen.StimPlayer` | [[Stimuli and Calibration\|Stimuli-and-Calibration]] |
 | Stimulus Inspector | StimGen → Stimulus Inspector... | `stimgen.StimInspector` | [[Stimuli and Calibration\|Stimuli-and-Calibration]] |
+| Spot Check | StimGen → Spot Check... | `stimgen.SpotCheck(stimbridge.RuntimeHost)` | [[Stimuli and Calibration\|Stimuli-and-Calibration]] |
 | Calibration GUI | StimGen → Calibration GUI... | `epsych.calibrate` | [[Stimuli and Calibration\|Stimuli-and-Calibration]] |
-| Commutator GUI | Peripherals → Commutator GUI (`Ctrl+G`) | `peripherals.NanoMotorControlGUI` | [[Video and Peripherals\|Video-and-Peripherals]] |
+| I/O Benchmark | Hardware → I/O Benchmark... | `hw.benchmarkIO(iface)` | [below](#hardware-io-benchmark) |
 | Webcam Recorder Setup | Video → Webcam Recorder Setup... (`Ctrl+W`) | `gui.VlcRecorderSetup(hw.VlcRecorder)` | [[Video and Peripherals\|Video-and-Peripherals]] |
 | Live Webcam View | Video → Live Webcam View (No Recording) | — (toolbar eye toggle) | [[Video and Peripherals\|Video-and-Peripherals]] |
 | Batch Video Converter | Video → Batch Video Converter... | `util.VideoConverter` | [[Video and Peripherals\|Video-and-Peripherals]] |
@@ -85,9 +88,9 @@ The three **Designers** tools author an experiment rather than run one.
 
 ## Stimulus tools
 
-All three come from the [stimgen](https://github.com/dstolz/stimgen) submodule, which
+All four come from the [stimgen](https://github.com/dstolz/stimgen) submodule, which
 is why they share a submenu: with an unpopulated submodule they fail in one
-predictable place instead of three scattered ones. If they are all missing, run
+predictable place instead of four scattered ones. If they are all missing, run
 `git submodule update --init --recursive` — see [[Installation and Setup|Installation-and-Setup]].
 
 - **Stimulus Player** builds a bank of stimuli and previews them. Launched from
@@ -98,9 +101,17 @@ predictable place instead of three scattered ones. If they are all missing, run
   attachment.
 - **Stimulus Inspector** examines a single stimulus: waveform, spectrum, and the
   effect of the gating and normalization the base class applies.
+- **Spot Check** plays one stimulus through the rig, records it with the
+  calibration microphone, and reports how far the level that came back is from
+  the level that was asked for — the check to run minutes before a session, on
+  the stimulus about to be used, where a calibration only answers for table
+  points. It opens over a bare host like the Stimulus Player, offline until a
+  rig is attached, and is **disabled while a session is RUNNING** because it
+  plays through the rig. See stimgen's
+  [SpotCheck documentation](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_SpotCheck.md).
 - **Calibration GUI** (`epsych.calibrate`) measures the speaker's frequency
-  response and builds the SPL-to-voltage lookup that stimuli use. It is the one
-  Utilities entry **disabled while a session is RUNNING**, because it drives the
+  response and builds the SPL-to-voltage lookup that stimuli use. It is
+  **disabled while a session is RUNNING**, because it drives the
   hardware into Preview to play its probe stimuli. From the command line it also
   takes a protocol, which loads, connects, and previews the runtime before the
   window appears:
@@ -113,25 +124,44 @@ epsych.calibrate('MyExperiment.eprot')    % loads, connects, and previews first
 See [[Stimuli and Calibration|Stimuli-and-Calibration]] for what a calibration
 actually measures and how stimuli consume the resulting file.
 
-## Peripherals
+## Hardware: I/O Benchmark
 
-**Commutator GUI** (`Ctrl+G`) drives the motorized commutator that keeps a
-tethered animal's cable from twisting. It opens on the port remembered in the
-`ep_RunExpt_Commutator` preference group (`COM6` until you change it); a wrong or
-busy port is reported in the log rather than thrown. The motion API underneath —
-continuous rotation in motor RPM, `moveDeg` / `positionDeg` in output-shaft
-degrees via the configured gear ratio — is covered in
-[[Video and Peripherals|Video-and-Peripherals]].
+**Hardware → I/O Benchmark...** answers *what does it cost this rig to talk to
+its hardware?* — the question behind decisions like "upload the stimulus before
+every trial, or load it once per session and write only scalars per trial?" It
+times scalar writes and reads, triggers, and buffer uploads and read-backs on
+one of the loaded protocol's interfaces (`hw.benchmarkIO`), whatever the
+backend.
 
-The submenu exists so that future peripheral panels have somewhere to land
-without crowding the Utilities list. The syringe-pump panel (`gui.components.SyringePump`)
-is not here: it is a behavior-GUI component, added to a rig GUI with
+1. Add the subjects whose protocol names the hardware to the session, as for a run.
+2. Choose the menu item. With several interfaces it asks which; one that is not
+   connected (the usual state between sessions) is connected on your say-so.
+3. A small dialog asks which buffer lengths to time (default `1024 4096`, then
+   the sizes last used on this machine).
+
+Results go to a figure, the command window, and the base workspace as
+`benchmarkIO_results`. The status line reports the headline — and leads with a
+failed buffer **round trip** (what was read back differs from what was written)
+if there was one, since that is a correctness problem, not a timing one. The
+same contract is also run on an in-memory software twin, so the figure separates
+what the device costs from what EPsych's own layer costs.
+
+The protocol must define the parameters the benchmark exercises — `WScalar`,
+`RScalar`, a `BenchTrig` trigger (`!BenchTrig` on an RPvds circuit), and a `Buf`
+buffer; a role with no parameter is skipped and listed, not an error. The
+[examples/hw_benchmark](https://github.com/dstolz/epsych2/tree/master/examples/hw_benchmark)
+folder ships ready-made protocols (a software-only one and an RZ6 RPvds circuit).
+
+It is **disabled while a session is RUNNING** — it writes to the device and
+shares the trial loop's thread — and while it runs, Run and Preview are locked
+and **Stop** ends it. Call `hw.benchmarkIO` directly for more repeats, named
+roles, or saving the raw timings to disk. Full reference:
+[hw_benchmarkIO.md](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_benchmarkIO.md).
+
+The syringe-pump panel (`gui.components.SyringePump`) is not on the Utilities
+menu: it is a behavior-GUI component, added to a rig GUI with
 `add('gui.components.SyringePump', …)`, and documented in
-[[Behavior GUI Components|Behavior-GUI-Components]]. The commutator has a
-component form too, `gui.components.NanoMotor`, for a rig that wants those
-controls inside its behavior GUI; unlike this window it opens no serial port
-until **Connect** is pressed, so a commutator that is off cannot stop the GUI
-from opening.
+[[Behavior GUI Components|Behavior-GUI-Components]].
 
 ## Video tools
 
@@ -228,10 +258,11 @@ do* in [[Programmer's Toolkit|Programmers-Toolkit]].
 ## What stays available while a session runs
 
 RunExpt disables a control while a session is RUNNING by tagging it `setup`. Of
-all the tools on this page, only the **Calibration GUI** is actually locked out
-that way, because it drives the hardware into Preview to play its probe stimuli.
-Everything else — the designers, the other stimulus tools, the commutator, the
-video tools, and every Help diagnostic — stays open-able mid-run by design; the
+all the tools on this page, three are locked out that way, because each drives
+the hardware: **Spot Check** and the **Calibration GUI** play through the rig,
+and the **I/O Benchmark** writes to the device on the trial loop's thread.
+Everything else — Review Saved Session, the designers, the Stimulus Player and
+Inspector, the video tools, and every Help diagnostic — stays open-able mid-run by design; the
 Help diagnostics are deliberately left untagged, because a run is exactly when an
 operator needs them.
 
@@ -251,5 +282,5 @@ Open-able is not the same as free, and three of them cost something:
 - [[RunExpt GUI Overview|RunExpt-GUI-Overview]] — the complete menu-by-menu reference
 - [[Troubleshooting]] — the Self-Test, the Parameter Debugger, and the logs, used in anger
 - [[Stimuli and Calibration|Stimuli-and-Calibration]] — the stimulus tools in depth
-- [[Video and Peripherals|Video-and-Peripherals]] — the recorder, the converter, and the commutator in depth
+- [[Video and Peripherals|Video-and-Peripherals]] — the recorder, the converter, and the syringe pump in depth
 - [[Programmer's Toolkit|Programmers-Toolkit]] — the same question asked by a programmer: what already exists?

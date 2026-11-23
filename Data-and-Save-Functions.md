@@ -14,6 +14,8 @@ What EPsych saves during and after a session, how to read the per-trial data str
   - [Substituting your own](#substituting-your-own)
   - [Write the session snapshot, in one line](#write-the-session-snapshot-in-one-line)
   - [Example: cl_SaveDataFcn](#example-cl_savedatafcn)
+  - [After the save](#after-the-save)
+- [Finding saved sessions](#finding-saved-sessions)
 - [Where things are configured](#where-things-are-configured)
 - [See also](#see-also)
 
@@ -57,6 +59,15 @@ A journal write that fails logs once and falls back to appending directly to the
 - **`TrialID`** — the row index into the compiled trials matrix that was presented on this trial.
 - **`computerTimestamp`** — a `datetime` recorded when the trial data was collected.
 - **`isTest`** — whether the session was run in test mode.
+
+The record is read at trial end by `RUNTIME.trialRecord()`, one backend call per interface. Two study-level settings change what it holds, both off by default because both change a saved file:
+
+| Setting | Default | What it changes |
+|---|---|---|
+| `RecordBuffers` | true | Cleared, `Buffer` and `Coefficient Buffer` parameters are not read at trial end and have no field in `Data`. A visible 1e6-sample buffer tag cost 230 ms and 7.8 MB of journal **per trial** on an RZ6. |
+| `RecordStimulusSettings` | false | Set, a `StimType` parameter is recorded as `stimgen.StimType.toStruct` — the class, name and every user property, without the samples — instead of the live stimulus object. |
+
+The second matters for analysis, not just size: the live stimulus is a **handle**, so every record of a session holds the *same* object and shows the stimulus as it was when the file was saved, not as each trial played it. Field reads such as `Data(k).Stim.Frequency` work either way; method calls on `Data(k).Stim` need the object. Both are set on the project's Session Defaults tab (Subjects window) and ride each subject's membership; a scripted session sets `RUNTIME.RecordBuffers` / `RUNTIME.RecordStimulusSettings` before Run. Every file says which applied, as `Info.RecordBuffers` and `Info.RecordStimulusSettings` ([[Subject-Roster-Internals]], [[Runtime Performance|Runtime-Performance]]).
 
 ### TrialID is not chronological order
 
@@ -152,7 +163,7 @@ Info = epsych.SessionSnapshot.forSubject(RUNTIME, i);   % <- add this
 save(fileloc, 'Data', 'Info')
 ```
 
-`ep_TimerFcn_Start` captures the snapshot at session start and parks it on `TRIALS(i).SessionInfo`, so the crash-recovery file is reviewable too and `forSubject` is just handing it over. It is a plain struct — no handles, no hardware — carrying the serialized protocol, the compiled trial table and its column map, the subject, and the provenance. `forSubject` never throws: with no snapshot captured it describes the runtime as it stands, and failing that returns a blank, so the file reviews as a legacy file rather than the save failing.
+`ep_TimerFcn_Start` captures the snapshot at session start and parks it on `TRIALS(i).SessionInfo`, so the crash-recovery file is reviewable too and `forSubject` is just handing it over. It is a plain struct — no handles, no hardware — carrying the serialized protocol, the compiled trial table and its column map, the subject, the provenance, and the session's **`SessionUID`**: an identity `ExptDispatch` mints for every subject of every Run (`epsych.newUUID`, the operating system's v4 UUID — no Java, and the global random stream left alone because a trial selector may be drawing from it). It names the same session in every copy of its file, in the recovery seed, and in a subject registry if the lab has one. `forSubject` never throws: with no snapshot captured it describes the runtime as it stands, and failing that returns a blank, so the file reviews as a legacy file rather than the save failing.
 
 It **blanks buffer contents** (`Buffer`, `Coefficient Buffer`) while keeping the metadata. `toStruct` serializes both `Values` and `Value`, and one 131072-sample calibration buffer measured 245× the whole rest of a protocol — 16 MB into every session `.mat` and every `.epj` info record. Nothing a review can show is lost, which is why `gui.ParameterDebugger` already refuses to read those two types.
 
@@ -185,7 +196,33 @@ Two things about how those entries read. Each names the value **requested**, bec
 - uses a lab-standard default save directory, using `DataFilename` when already set and prompting otherwise;
 - retries the save prompt if writing fails.
 
-Copy it as a starting point for your own lab conventions (directory layout, filename schemes, database uploads, log prompts).
+Copy it as a starting point for your own lab conventions (directory layout, filename schemes, database uploads, log prompts). It has no Preview guard, so a Preview run through it writes into the animal's data folder; the stock `ep_SaveDataFcn` is the one to use for a benchmark or a dry run.
+
+### After the save
+
+A database upload does not belong in the saving function. When the lab has a subject registry configured, `RunExpt.SaveDataCallback` reports each subject's session to it **after the saving function returns successfully** — never for a Preview — as an `epsych.SessionRecord` built in RunExpt, because a saving function receives only `RUNTIME` and so knows neither the protocol file nor the roster link. With no registry (the default) nothing happens. See [[Subject-Roster-Internals]].
+
+## Finding saved sessions
+
+`epsych.SessionFiles` finds a subject's saved sessions on disk and describes each in one row — start, duration, trials, box, paradigm, video, notes, `SessionUID`, and whether a review will be full or data-only. It is static and headless; `gui.SessionBrowser` (the Subjects window's **View Data Files...**) is the window over it.
+
+```matlab
+L = epsych.SessionFiles.locations("M001", Roster = epsych.SubjectRoster);
+T = epsych.SessionFiles.scan(L.Names, Roots = L.Roots, VideoRoots = L.VideoRoots);
+T(T.Trials > 0, {'StartTime','Duration','Trials','FileName'})
+
+s = epsych.SessionFiles.summarize("D:\data\M001\M001_260925T090520.mat");
+```
+
+Nothing records which root a session used, so `locations` gathers every root the data can be under — the rig's data path, the session window's path, and every project's and membership's `DefaultDataPath` — under the current name and every former one. Things a script author would otherwise trip on:
+
+- **A session is decided from `whos` alone** — a struct `Data` (saved) or a scalar struct `info` (a recovery seed) — so an analysis file in the subject's folder is never loaded. Only what the summary needs is loaded: a recovery seed reads `info` plus its first and last `data_NNNN`.
+- **An all-empty `Data` record is zero trials**, not one — older saving functions wrote a placeholder for a session that completed nothing.
+- **A seed whose journal was never merged** (MATLAB killed mid-session) is described from its `.epj`, which is also what a review must open.
+- **Three name generations are parsed**: `<name>_yyMMddTHHmmss`, the recovery stamp — read to the *minute*, because seeds written before 2026-09-25 carry hundredths in their last two digits — and `<name>_dd-MMM-yyyy`.
+- **It writes no preferences.** It reads behind `ispref`, because `getpref(group, pref, default)` creates a missing preference.
+
+Listing reads every file on the one MATLAB thread, so the window refuses while a session runs. Reference: [epsych_SessionFiles.md](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_SessionFiles.md); standing proof `tmp/smoke_test_session_browser.m`.
 
 ## Where things are configured
 
@@ -195,11 +232,12 @@ Copy it as a starting point for your own lab conventions (directory layout, file
 | Data/save paths | The project or membership, falling back to this rig's **Customize > Paths > Data Save Path** |
 | Crash-recovery `.mat` + `.epj` journal | Created automatically in `RUNTIME.TempDataDir` at run start |
 | Default final filename | `RUNTIME.TRIALS(i).DataFilename`, built from subject name at run start |
+| What a trial record holds | The project or membership: **Session Defaults → Trial Record** checkboxes (`RecordBuffers`, `RecordStimulusSettings`) |
 
 ## See also
 
 - [documentation/examples/Detection_Task_5_Data.md](https://github.com/dstolz/epsych2/blob/master/documentation/examples/Detection_Task_5_Data.md) — a runnable worked example of everything on this page: [`explore_saved_data.m`](https://github.com/dstolz/epsych2/blob/master/examples/detection_task/explore_saved_data.m) loads a session `.mat`, decodes `RespCode` through `epsych.BitMask`, and computes hit rate, false-alarm rate, and d′ per level
 - [[Trial-Lifecycle]] — when in the trial loop data is collected and appended
-- [[Psychophysics-Framework]] — offline analysis with the Detection/Staircase classes
+- [[Psychophysics-Framework]] — offline analysis with the Detection/Staircase classes; analysis across sessions is the separate [behavior_analysis](https://github.com/dstolz/behavior_analysis) add-on
 - [[Running-a-Session]] — the session GUI where saving is triggered
 - [Trial lifecycle reference](https://github.com/dstolz/epsych2/blob/master/documentation/epsych/epsych_TrialLifecycle.md)

@@ -126,9 +126,14 @@ disp(E.meta)
 
 This confirms the toolbox can report its version and git commit — the same metadata that gets stamped into saved data.
 
-Once a session config is loaded in RunExpt, the built-in Self-Test (**Help → Diagnostics → Run Self-Test...**) runs a much deeper validation, including an "Environment & installation" group that checks the path, the stimgen submodule, and logging — including a round-trip proving stimgen's own messages reach the session log. See [[Running-a-Session]].
+Once subjects are committed to a session in RunExpt, the built-in Self-Test (**Help → Diagnostics → Run Self-Test...**) runs a much deeper validation, including an "Environment & installation" group that checks the path, the stimgen submodule, and logging — including a round-trip proving stimgen's own messages reach the session log. See [[Running-a-Session]].
 
-The other tools install alongside the session window rather than separately: once RunExpt opens, its **Utilities** menu launches the Protocol Designer (`Ctrl+P`), Stimulus Player, Stimulus Inspector, Calibration GUI, and the rest, so there is nothing else to add to the path.
+The other tools install alongside the session window rather than separately: once RunExpt opens, its **Utilities** menu launches the Protocol Designer (`Ctrl+P`), Stimulus Player, Stimulus Inspector, Spot Check, Calibration GUI, the hardware I/O Benchmark, and the rest, so there is nothing else to add to the path (see [[Utilities]]).
+
+Two things are deliberately **not** part of this installation, and EPsych runs fully without either:
+
+- **Offline analysis of many sessions** is the separate add-on [behavior_analysis](https://github.com/dstolz/behavior_analysis) (`behavior.App`). Clone it beside this checkout if you want it; it uses EPsych, and EPsych never needs it.
+- **A lab subject registry** (the Caras lab's CarasLabDB, through `labdb.Registry`) is optional per computer. Without its checkout on the path, **Customize → Subject Registry** simply offers `(none)` and nothing registry-related appears anywhere. See [[Subjects and Projects|Subjects-and-Projects#the-lab-database-optional]].
 
 ## Recommended sequence for a new lab machine
 

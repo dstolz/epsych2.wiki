@@ -2,7 +2,7 @@
 
 An immutable value object naming a contiguous span of the trial record — every trial, the last N, the first N, or an explicit range: [obj/+psychophysics/TrialWindow.m](https://github.com/dstolz/epsych2/blob/master/obj/%2Bpsychophysics/TrialWindow.m).
 
-This page is the class card. For the analysis it configures, read [[psychophysics.SessionMetrics|psychophysics.SessionMetrics-Class-Reference]]; for the workflow, [[Psychophysics-Framework]].
+This page is the class card. For the analyses it configures, read [[psychophysics.SessionMetrics|psychophysics.SessionMetrics-Class-Reference]] and [[psychophysics.Detection|psychophysics.Detection-Class-Reference]]; for the workflow, [[Psychophysics-Framework]].
 
 ## Table of contents
 
@@ -26,6 +26,7 @@ classDiagram
         +resolve(nTrials)
         +describe()
         +label(nTrials)
+        +toText()
         +toStruct()
         +allTrials()$
         +lastN(n)$
@@ -42,18 +43,23 @@ classDiagram
         +TrialWindow
         +Results
     }
+    class Detection {
+        +TrialWindow
+        +Results
+    }
     class SessionPerformance {
         +TrialWindow
     }
 
     SessionMetrics "1" o-- "1" TrialWindow : the window results are computed over
+    Detection "1" o-- "1" TrialWindow : the window results are computed over
     SessionPerformance ..> TrialWindow : parse, from a right-click menu or a preference
     SessionPerformance --> SessionMetrics : displays
 
     note for TrialWindow "A VALUE class with immutable properties: assigning one hands over a copy, so a window cannot be mutated behind an analysis that holds it."
 ```
 
-`TrialWindow` and `SessionMetrics` are in the `psychophysics` package and `SessionPerformance` is in `gui`; the diagram drops the prefixes. `$` marks a static member.
+`TrialWindow`, `SessionMetrics` and `Detection` are in the `psychophysics` package and `SessionPerformance` is in `gui.components`; the diagram drops the prefixes. `$` marks a static member.
 
 ## Properties
 
@@ -74,6 +80,7 @@ The constructor validates by mode: `"Last"`/`"First"` demand a positive integer 
 | `resolve(nTrials)` | Ascending row of 1-based trial indices, clamped to the trials that exist. **Empty** when the window falls outside them |
 | `describe()` | `"Last 20 trials"` — the window alone, independent of any trial count |
 | `label(nTrials)` | `"Last 20 trials (28-47)"` — the description plus the span it resolves to, for a display header |
+| `toText()` | The shorthand `parse` reads back as this same window: `"all"`, `"last 20"`, `"first 10"`, `"20-100"`, or `"20+"` for a range running to the end — for an edit field or a text setting that round-trips |
 | `toStruct()` | `struct('Mode',char,'N',double,'Range',double)`, for `setpref` |
 
 ### Static constructors and parsing
@@ -136,17 +143,20 @@ for w = [10 20 50]
 end
 ```
 
-Persisting one:
+Persisting one, as a struct or as the text a person would type:
 
 ```matlab
 setpref('mygui', 'Window', w.toStruct());
 w = psychophysics.TrialWindow.fromStruct(getpref('mygui','Window'));
+
+txt = w.toText();                          % "last 20"
+isequal(psychophysics.TrialWindow.parse(txt), w)   % true
 ```
 
 ## See also
 
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
-- [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] — the analysis whose `TrialWindow` property this is
+- [[psychophysics.SessionMetrics Class Reference|psychophysics.SessionMetrics-Class-Reference]] · [[psychophysics.Detection Class Reference|psychophysics.Detection-Class-Reference]] — the analyses whose `TrialWindow` property this is
 - [[gui.components.SessionPerformance Class Reference|gui.components.SessionPerformance-Class-Reference]] — the panel that exposes the window on a right-click menu
 - [[psychophysics.Psych Class Reference|psychophysics.Psych-Class-Reference]] — `ExcludedTrials`, which is intersected with the window rather than replaced by it
 - [[Psychophysics-Framework]] · [[Training-and-Online-Analysis]]

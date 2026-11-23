@@ -168,13 +168,12 @@ obj.add('mylab.RasterPlot', pnl, Channel=3);
 | `obj.add('gui.components.OnlinePlot', p, Source=…)` | Live hardware activity — one trace per parameter, or per labelled bit of an RPvds bitmask bank. Makes a **classic** axes inside `parent`. `Source` is required in practice: left empty it returns `[]` and logs, rather than opening a list dialog in front of a starting session. |
 | `obj.add('gui.components.BufferPlot', p, Buffers=…, SampleRate="auto")` | What is *inside* one or more buffer parameters, redrawn once per completed trial. It takes each buffer out of the trial record the runtime already read, so it costs the device nothing. Unlike OnlinePlot's source, an empty `Buffers` is a real answer — it auto-selects the session's `Buffer` parameters. |
 | `obj.add('gui.components.PsychPlot', p)` | A psychometric curve over `obj.Psych`. It needs a **classic** axes, so pass a panel or grid cell and one is made inside it. |
-| `obj.add('gui.components.SessionClock', p)` | Session and inter-trial elapsed time, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. The elapsed readouts stop with the session (Stop or Idle holds them; Pause does not), so after a run it says how long the session lasted. |
+| `obj.add('gui.components.SessionClock', p)` | Session and inter-trial elapsed time, wired to the runtime and started. It builds its own panel — place it with `c.PanelH.Layout.Row = 1`. The elapsed readouts stop with the session (Stop or Idle holds them; Pause does not), so after a run it says how long the session lasted. Right-click → *Reset Session Duration to 0* (or `c.resetSessionDuration()`) restarts only the session line and notes the reset. |
 | `obj.add('gui.components.ElapsedTrialTimer', p)` | Time since the last completed trial. |
 | `obj.add('gui.components.ModeIndicator', p)` | A lamp showing the session's run mode. |
 | `obj.add('gui.components.SessionGate', g)` | A **Begin Experiment** button, for a rig that must not dispatch until the animal is placed. Pair it with `waitForSessionGate()` in your constructor — see below. |
 | `obj.add('gui.components.RegenerateTrial', g)` | Re-dispatches the trial the rig is holding, so randomized parameters redraw and committed edits reach the hardware without waiting for the next trial. **Dead until Ctrl+Alt+Shift are all held** — and it **interrupts the trial in progress without asking**, so read its entry in [[Behavior GUI Components\|Behavior-GUI-Components]] first and keep it clear of the trigger buttons a mis-click can reach. |
 | `obj.add('gui.components.SyringePump', p, Sections=…)` | A panel over the session's `hw.NE1000` reward pump — dispensed volume, port picker, syringe diameter, rate, direction, and manual Start / Stop / Zero. With no pump in the protocol it makes a standalone interface, so the GUI still opens. See [[Video-and-Peripherals]]. |
-| `obj.add('gui.components.NanoMotor', p)` | The motorized-commutator panel — port, jog, speed, move, STOP, position. It opens **no serial port until the operator presses Connect**, so a commutator that is switched off cannot stop the GUI from opening; `ButtonOnly=true` makes it one button that opens the panel in its own window. See [[Video-and-Peripherals]]. |
 | `obj.add('gui.components.ComponentToolbar', fig)` | An icon toolbar across the top of the figure: one tool per display, opening it in a window of its own. Add it **first** in `build` — every `gui.PopOut` component registered afterwards still gets a tool, because the list is collected after `build` returns. `addLazyComponent(name, factory, ...)` on the returned toolbar declares a display the GUI does not show, built on first click. |
 | `obj.add('gui.components.Notes', g)` | A note pad bound to **`Ctrl+Shift+N`**: an entry line over a log of everything typed, each line stamped with the trial it was typed on. The notes go into this session's store, which means they are **saved with the data** and journalled as they are committed. |
 | `obj.add('gui.components.Notes', row, ButtonOnly=true)` | The same notes as a single button, for a GUI with no room for a log. It opens them in a window of its own, over the same store. |
@@ -241,13 +240,26 @@ Override any of these protected methods (all optional except `build`):
 | Hook | When it runs |
 |---|---|
 | `build(obj, fig)` | **Required.** Once, after the figure exists. |
-| `createPsych(obj, RUNTIME)` | Before the figure. Return a psychophysics object (e.g. `psychophysics.Staircase(R, obj.P.Depth)`) or `[]`. When non-empty, `NewData` is listened on the psych object's `Helper`, so the analysis has already processed the trial when `onNewData` runs. See [[Training-and-Online-Analysis]]. |
+| `createPsych(obj, RUNTIME)` | Before the figure. Return a psychophysics object (e.g. `psychophysics.Staircase(R, obj.P.Depth)`) or `[]`. When non-empty, `NewData` is listened on the psych object's `Events` hub, so the analysis has already processed the trial when `onNewData` runs. See [[Training-and-Online-Analysis]]. |
 | `onNewTrial(obj, src, event)` | Every `NewTrial` event (a new trial begins). |
 | `onNewData(obj, src, event)` | Every `NewData` event (a trial completed). |
 | `onModeChange(obj, src, event)` | Every `ModeChange`; `event.NewMode` is an `hw.DeviceState`. The base stops registered monitors' polling on Stop before calling this hook. |
 | `onFirstTrial(obj, src, event)` | Exactly once, at the first `NewTrial`. |
+| `tf = deferDisplayWork(obj)` | Once, in the constructor. Return `true` to have the stock displays draw **after** the next trial has been dispatched instead of before it (default `false`). |
 
 Hook errors are caught and logged, so a display bug never kills the runtime's event chain.
+
+`onNewData` runs between one trial ending and the next starting — time the subject spends waiting. A history table and a few plots redrawn there are tens of milliseconds on every trial, so a GUI can ask for them to draw just after the next trial's `NewTrial` pulse instead:
+
+```matlab
+methods (Access = protected)
+    function tf = deferDisplayWork(~)
+        tf = true;
+    end
+end
+```
+
+Nothing the next trial depends on moves — analysis still recomputes before the next trial is chosen, and `onNewData` itself still runs at the same moment. The one change: code in `onNewData` that **reads a display** (a table's `Data`, a line's `YData`) sees the previous trial's drawing, so read the analysis object instead. Keep per-trial `vprintf` out of hooks and displays too — the log takes every level by default. [[Runtime Performance|Runtime-Performance]] has the numbers.
 
 > 🔑 **A crash in your hook cannot take the session down.** Hook errors are caught and logged rather than propagated — which also means a hook that silently does nothing is worth checking in `.error_logs/` rather than assuming it never ran.
 
@@ -278,11 +290,10 @@ A second worked subclass, [examples/first_experiment/FirstExperimentBehaviorGUI.
 - **Trial history table**: `obj.add('gui.components.History', panel)` — see [[Training-and-Online-Analysis]].
 - **Parameter scatter plot**: `obj.add('gui.components.ParameterScatter', panel, XParameter='Trial Number', YParameter='Depth')`.
 - **Buffer contents per trial**: `obj.add('gui.components.BufferPlot', pnl, Buffers="Waveform~1", SampleRate="auto")` — the recorded waveform or lick trace for the trial just finished, taken from the trial record rather than re-read off the device.
-- **Phase selector** for switching training stages: `obj.register(gui.components.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]].
+- **Phase selector** for switching training stages: `obj.register(gui.components.PhaseSelector(obj.RUNTIME, phaseDir))` — see [[Parameter-Files-and-Phases]]. A load during a run re-dispatches the held trial so the phase reaches the hardware at once (`RegenerateOnLoad=false` turns that off), and its **Parameters...** button loads a chosen subset with edited values ([[Protocol-Internals]]).
 - **Psychometric plots**: give `createPsych` a real analysis object, then `obj.add('gui.components.PsychPlot', panel)` or `obj.addStaircasePlot(panel)`.
 - **A Begin Experiment gate**: `obj.add('gui.components.SessionGate', col)` in `build` plus `obj.waitForSessionGate()` in your constructor, when nothing should run until the operator is at the box.
 - **Reward pump panel**: `obj.add('gui.components.SyringePump', pnl, Sections=["Volume" "Status" "Triggers"])` — the dispensed-volume readout and manual buttons for an `hw.NE1000`, with the protocol owning rate and dose. See [[Video-and-Peripherals]].
-- **Commutator panel**: `obj.add('gui.components.NanoMotor', pnl)` — jog, move, and position for the motorized commutator, connecting only when asked. See [[Video-and-Peripherals]].
 - **A notes pad**: `obj.add('gui.components.Notes', g)`, or `obj.add('gui.components.Notes', row, ButtonOnly=true)` when the layout is full — trial-stamped remarks that end up in the data file. See [[Data-and-Save-Functions]].
 
 Each of these, and a dozen more, is catalogued with a screenshot in [[Behavior GUI Components|Behavior-GUI-Components]].

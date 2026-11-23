@@ -48,7 +48,8 @@ classDiagram
         +defaultMetrics()$
         #recomputeResults_()
         -responseMasks_(n)
-        -fraction_(num, den)
+        -fraction_(tag, num, den)$
+        -supportText_(support)$
         -emptyResults_()$
         -formatValue_(value, fmt)$
     }
@@ -72,12 +73,12 @@ classDiagram
     Psych <|-- SessionMetrics
     SessionMetrics "1" o-- "1" TrialWindow : the trials included
     SessionMetrics ..> Metrics : fromCounts, once per recompute
-    SessionPerformance --> SessionMetrics : displays
+    SessionPerformance --> SessionMetrics : lays out metric()'s support
 
     note for SessionMetrics "Four setters recompute: TrialWindow, infCorrection, CorrectionMode, IncludeAborts. A listener observing any of them sees Results already up to date."
 ```
 
-`Psych`, `SessionMetrics`, `TrialWindow` and `Metrics` are in the `psychophysics` package and `SessionPerformance` is in `gui`; the diagram drops the prefixes.
+`Psych`, `SessionMetrics`, `TrialWindow` and `Metrics` are in the `psychophysics` package and `SessionPerformance` is in `gui.components`; the diagram drops the prefixes. `$` marks a static member.
 
 ## Inheritance
 
@@ -130,7 +131,7 @@ Denominators follow the paradigm: hit and miss over scored stimulus trials, fals
 | Method | Role |
 |---|---|
 | `summary()` | Every metric in catalogue order as a table: `Name`, `Label`, `Group`, `Kind`, `Value`, `Text`, `Detail` |
-| `metric(name)` | `[value, text, detail]` for one named metric. `value` is canonical units, `text` the formatted string (`"--"` when undefined), `detail` the supporting counts (`"18/25"`). An unknown name raises `psychophysics:SessionMetrics:UnknownMetric` |
+| `metric(name)` | `[value, text, detail, support]` for one named metric — see [What a value rests on](#what-a-value-rests-on). An unknown name raises `psychophysics:SessionMetrics:UnknownMetric` |
 | `summaryText(names)` | Plain text, the window label followed by one aligned line per metric, for a log or the clipboard. Defaults to `defaultMetrics()` |
 
 ### Protected and private
@@ -139,9 +140,21 @@ Denominators follow the paradigm: hit and miss over scored stimulus trials, fals
 |---|---|
 | `recomputeResults_()` | Window ∩ exclusions → trial-type masks → counts → one `Metrics.fromCounts` call |
 | `responseMasks_(n)` | The decoded response bits, padded or trimmed to the trial count so every mask combines with the window mask |
-| `fraction_(num, den)` | `"18/25"`, or `""` when the denominator is zero |
+| `fraction_(tag, num, den)` | **Static.** One supporting count as a struct — `Tag`, `Num`, `Den` |
+| `supportText_(support)` | **Static.** The plain-text form: `"18/25"`, or `"H 18/25, FA 3/12"`. A zero denominator is stated (`"0/0"`), not blanked |
 | `emptyResults_()` | **Static.** The result skeleton |
 | `formatValue_(value, fmt)` | **Static.** Formats one metric; `"--"` for empty, non-scalar, or `NaN`. A `%%`-terminated format multiplies by 100 |
+
+### What a value rests on
+
+`metric` returns, beside the value and its formatted `text` (`"--"` when undefined), **the trials the value rests on**, in two forms:
+
+| Output | Form |
+|---|---|
+| `detail` | Text: `"18/25"` for one fraction, `"H 18/25, FA 3/12"` for a sensitivity index. Every metric has one; with nothing to count it reads `"0/0"`, which says why the value is `"--"` |
+| `support` | The same counts, structured: a struct array of one or two elements with fields `Tag` (`""`, or the `"H"`/`"FA"` naming a fraction of a sensitivity index), `Num`, `Den`. [[gui.components.SessionPerformance|gui.components.SessionPerformance-Class-Reference]] lays these out in aligned numerator/denominator columns rather than parsing `detail` |
+
+The denominator is **what the metric was actually divided by**, not the number of trials in the window: a hit rate over the stimulus trials the subject answered (aborts left out unless `IncludeAborts`), a false-alarm rate over answered catch trials, the abort rate over every included trial, percent correct over both. A sensitivity index (`DPrime`, `APrime`, `Criterion`, `BPrimePrime`) rests on a hit **and** a false-alarm rate, so both fractions are given — how far to trust it is set by the smaller denominator. `Trials` is the window's count over the whole session's, so a windowed summary says so.
 
 ## The metric catalogue
 
@@ -164,12 +177,13 @@ psychophysics.SessionMetrics.defaultMetrics()  % Trials, HitRate, FARate, AbortR
 ## Defaults that are decisions
 
 - **`TrialWindow` is declared with no class constraint.** MATLAB runs property validation *before* the setter, so a constrained property would reject `"last 20"` and `50` before the setter could parse them — and the shorthand is the form a caller actually writes.
-- **Every configuration setter recomputes before returning.** A listener on `TrialWindow`'s `PostSet` sees `Results` that already match the new window, so no display has to sequence two assignments.
+- **Every configuration setter recomputes before returning.** A listener on `TrialWindow`'s `PostSet` sees `Results` that already match the new window, so no display has to sequence two assignments. They call `recomputeResults_`, not `refresh`, so a setting change does **not** broadcast `Events.NewData` — unlike [[psychophysics.Detection|psychophysics.Detection-Class-Reference]], whose settings do. `ExcludedTrials` (inherited) goes through `refresh` and does.
 - **A paradigm that never labels trial types scores every outcome over the whole window.** When neither a `TrialType` field nor `TrialType_*` bits produce a stimulus or a catch mask, both masks fall back to the included trials, so a single-trial-type paradigm reports sensible rates instead of all zeros.
 - **Aborts are split by trial type.** `N.AbortStimulus` and `N.AbortCatch` let `IncludeAborts` charge each abort to the rate it belongs to; an abort on neither still counts toward the session `AbortRate`, which is unaffected by the policy either way.
 - **Counts, not rates, are handed to `Metrics`.** The trial-count dependent corrections need the trial numbers, and un-dividing a rate to recover them is exactly the kind of second source of truth this avoids. It is also why `"halfcell"` and `"loglinear"` are available here and not on the rate-only entry points.
 - **`infCorrection` applies to `"clamp"` alone.** The N-dependent modes derive their own bounds from the counts, so leaving `infCorrection` at `[0.05 0.95]` while selecting `"loglinear"` is not a contradiction — the property is simply unused.
 - **A' and B'' ignore `infCorrection` entirely.** Both are defined at rates of 0 and 1; clamping would only pull them toward chance. `tmp/smoke_test_aprime.m` asserts that moving `infCorrection` moves d' and criterion and never A'.
+- **Each fraction is named once in `metric`.** A count row (`Hits`) and the rate built from it (`HitRate`) share one `fraction_` value, so the two can never disagree about what they were divided by.
 - **The window and the exclusions are intersected, not merged.** The window is what you are looking at; exclusions are trials that should never count. Changing one does not touch the other.
 - **A window selecting nothing gives `NaN` rates, not zeros.** "No trials in this window" and "the subject got none right" must not read the same on a panel.
 - **The catalogue is static.** `gui.components.SessionPerformance` generates its *Show Metric* menu from it, which is why `APrime` and `BPrimePrime` appeared there with nothing registered — and why neither shows by default, since `defaultMetrics` is unchanged.
@@ -193,6 +207,7 @@ One metric, with its supporting counts, and the whole table:
 
 ```matlab
 [v, txt, detail] = S.metric("HitRate");    % 0.727, "72.7%", "18/25"
+[~, ~, detail, support] = S.metric("DPrime");  % "H 18/25, FA 3/12", 1x2 struct
 T = S.summary();
 ```
 

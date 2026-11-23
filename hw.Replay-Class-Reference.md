@@ -34,6 +34,7 @@ classDiagram
         +trigger(name)
         +set_parameter(name, value)
         +get_parameter(name, options)
+        +isSimulated()
         +selfTest(Invasive)
         +fromProtocolStruct(protocolStruct, records)$
         +getCreationSpec()$
@@ -57,7 +58,9 @@ classDiagram
 
 ### `IsConnected` is `true` on purpose
 
-`hw.Parameter.get.Value` short-circuits to the locally cached value for an `hw.Software` parent **or a disconnected one**. Either would return the protocol's *design-time* value rather than the value on the trial being reviewed. Reporting connected is what routes the read into `get_parameter`, which is the only place the record can be consulted.
+`hw.Parameter.get.Value` short-circuits to the locally cached value for an `hw.Software` parent **or a disconnected one** (it asks the backend's `ioReady`, which `hw.Replay` inherits as `IsConnected`). Either would return the protocol's *design-time* value rather than the value on the trial being reviewed. Reporting connected is what routes the read into `get_parameter`, which is the only place the record can be consulted.
+
+"Connected" is not "a device": `isSimulated()` returns `true`, so a caller that needs to know whether real I/O is behind the interface — `hw.benchmarkIO` — gets the honest answer without the read routing changing.
 
 ### Nothing is ever written
 
@@ -84,9 +87,10 @@ classDiagram
 | Method | Behavior |
 |---|---|
 | `Replay(records)` | Creates the single module and stores the records. The parameter tree is installed separately, by `fromProtocolStruct` |
-| `get_parameter(name, options)` | The recorded value(s) for the positioned trial. Returns the value itself for one parameter and a **cell array** for several, since recorded values need not share a type |
+| `get_parameter(name, options)` | The recorded value(s) for the positioned trial. Returns the value itself for one parameter and a **cell array** for several, since recorded values need not share a type — which is also the shape [[hw.ReadPlan|hw.ReadPlan-Class-Reference]] needs to batch a review's reads |
 | `set_parameter(...)`, `trigger(...)` | No-ops; `trigger` returns `now` to keep `lastUpdated` meaningful |
 | `connect()` / `disconnect()` | Set the flag. `disconnect` exists so teardown paths written against a real backend need no special case |
+| `isSimulated()` | `true`: reads come from a saved record, and nothing behind the interface is a device |
 | `selfTest(Invasive=false)` | Reports the record inventory: `warn` with no trials loaded, otherwise `pass` with trial count, parameter count, and current position |
 | `set_module(M)`, `setDefaultValue_(validName, value)` | `Hidden`. How `fromProtocolStruct` installs the tree and its fallbacks |
 | `getCreationSpec()` | Exists only to satisfy the abstract contract |

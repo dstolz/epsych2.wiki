@@ -47,6 +47,7 @@ EPsych major classes
 │  ├─ TrialJournal
 │  ├─ ReviewSession
 │  ├─ SessionSnapshot
+│  ├─ SessionFiles              (static only; finds and describes a subject's session files)
 │  ├─ eventModeChange
 │  └─ TrialsData
 ├─ hw
@@ -76,9 +77,9 @@ Analysis and GUI classes
 │  │  ├─ NAFC
 │  │  ├─ BestPEST
 │  │  ├─ MLP
-│  │  └─ SessionMetrics
+│  │  ├─ SessionMetrics
+│  │  └─ Detection
 │  ├─ Detect
-│  ├─ Detection
 │  ├─ Metrics                   (static only; stateless SDT arithmetic)
 │  └─ TrialWindow               (value class)
 ├─ stimgen                      (submodule; concrete stimuli vary by pinned commit)
@@ -108,6 +109,7 @@ Analysis and GUI classes
    ├─ Parameter_Update
    ├─ ParameterDebugger
    ├─ ParameterTracker
+   ├─ SessionBrowser
    ├─ MetricsExplorer
    ├─ ElapsedTrialTimer
    ├─ GenericTimer
@@ -128,14 +130,14 @@ Analysis and GUI classes
    └─ StatusBar
 ```
 
+Offline behavioral analysis (`behavior.App` over the `behavior.*` package) is not in this tree: it is the separate [behavior_analysis](https://github.com/dstolz/behavior_analysis) add-on, built on `psychophysics.*` and `epsych.SessionFiles`.
+
 ### Support branches
 
 ```text
 Support and task-specific classes
 ├─ peripherals
-│  ├─ PumpCom
-│  ├─ NanoMotorControl
-│  └─ NanoMotorControlGUI
+│  └─ PumpCom
 ├─ util
 │  └─ VideoConverter → gui.VideoConverterSetup
 ├─ granary                        (git submodule at obj/granary: dstolz/granary)
@@ -210,7 +212,7 @@ flowchart TD
     I --> I4[psychophysics.BestPEST]
     I --> I5[psychophysics.MLP]
     I --> I6[psychophysics.SessionMetrics]
-    C --> I3[psychophysics.Detection]
+    I --> I3[psychophysics.Detection]
     I7[psychophysics.Metrics<br/>stateless SDT arithmetic]
     I3 --> I7
     I6 --> I7
@@ -220,7 +222,6 @@ flowchart TD
     L --> I7
     C --> M[cl_AppetitiveDetection_GUI_B]
     C --> N[peripherals.PumpCom]
-    C --> O[peripherals.NanoMotorControl<br/>peripherals.NanoMotorControlGUI]
     C --> P[stimgen.StimType family<br/>StimCalibration<br/>StimPlay<br/>StimPlayer]
     C --> Q[EPsychInfo]
     P --> W[stimgen.calibration.Engine<br/>stimgen.calibration.HwAdapter family]
@@ -256,8 +257,7 @@ Trial selection
 └─ epsych.DefaultTrialSelector / cl_AppetitiveStimDetect
    ↓
 Analysis and visualization
-├─ psychophysics.Psych → psychophysics.Staircase / psychophysics.NAFC / psychophysics.BestPEST / psychophysics.MLP / psychophysics.SessionMetrics
-├─ psychophysics.Detection
+├─ psychophysics.Psych → psychophysics.Staircase / psychophysics.NAFC / psychophysics.BestPEST / psychophysics.MLP / psychophysics.SessionMetrics / psychophysics.Detection
 ├─ psychophysics.Metrics  (stateless SDT arithmetic; called by all of the above)
 ├─ gui.components.Parameter_Control / gui.components.Parameter_Update / gui.components.Parameter_Monitor / gui.ParameterDebugger / gui.ParameterTracker
 ├─ gui.components.OnlinePlot / gui.components.BufferPlot / gui.components.PsychPlot / gui.components.ModeIndicator
@@ -266,7 +266,6 @@ Analysis and visualization
 Task and support branches
 ├─ cl_AppetitiveDetection_GUI_B
 ├─ peripherals.PumpCom
-├─ peripherals.NanoMotorControl / peripherals.NanoMotorControlGUI
 ├─ stimbridge.RuntimeHost / stimbridge.InterfaceAdapter  (seam into the submodule)
 ├─ stimgen.StimType family / StimCalibration / StimPlay / StimPlayer
 └─ stimgen.calibration.Engine / HwAdapter family
@@ -283,6 +282,7 @@ Task and support branches
 | Online analysis | `epsych.EventHub events -> psychophysics.Psych subclasses` |
 | Parameter GUIs | `gui.Parameter_* <-> hw.Parameter` |
 | Task GUIs | `cl.* -> epsych.Runtime -> psychophysics.* + gui.*` |
+| Offline analysis (add-on) | `behavior_analysis: behavior.App -> behavior.Study -> epsych.SessionFiles, psychophysics.Staircase, psychophysics.SessionMetrics` |
 
 ## Practical reading order
 

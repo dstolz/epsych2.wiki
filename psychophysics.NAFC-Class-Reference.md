@@ -61,6 +61,7 @@ classDiagram
         +alternativeColors()
         #recomputeResults_()
         #afterRefresh_()
+        #redrawIfEnabled_()
         #createPopOut_(container)
         -choiceValues_(n)
         -correctValues_(n)
@@ -100,7 +101,7 @@ classdef NAFC < psychophysics.Psych & gui.PopOut
 
 | Superclass | Buys |
 |---|---|
-| [[psychophysics.Psych|psychophysics.Psych-Class-Reference]] | Online/offline construction, `DATA`, `ExcludedTrials`, response-code decoding, the local `Events` hub, and the `refresh` → `recomputeResults_` → `afterRefresh_` lifecycle |
+| [[psychophysics.Psych|psychophysics.Psych-Class-Reference]] | Online/offline construction, `DATA` (changed offline through `setData`), `ExcludedTrials`, per-trial response-code decoding, the local `Events` hub, and the `refresh` → `recomputeResults_` → `afterRefresh_` lifecycle |
 | [[gui.PopOut|gui.PopOut-Class-Reference]] | "Open in Separate Window" on the plot's right-click menu, and `popOut()` |
 
 ```matlab
@@ -193,7 +194,8 @@ Recomputed on every refresh — each `NewData` event online.
 | Member | Role |
 |---|---|
 | `recomputeResults_()` | The whole computation: exclusions, choice, correct, value, N resolution, invalid drop, counts, confusion, by-value curves |
-| `afterRefresh_()` | Redraw when plotting is enabled |
+| `afterRefresh_()` | When plotting is enabled, hands the redraw to `epsych.EventHub.deferFor` rather than drawing at once |
+| `redrawIfEnabled_()` | The deferred half: redraws only if the plot is still enabled when its turn comes |
 | `createPopOut_(container)` | A **second** `NAFC` over the same trials, seeded with this one's settings and this one's `DATA` |
 | `popOutHostContainer_()` | The axes this analysis is plotted into |
 | `choiceValues_`, `correctValues_`, `stimulusValues_` | The three per-trial fact routes |
@@ -204,7 +206,7 @@ Recomputed on every refresh — each `NewData` event online.
 
 ## Plotting
 
-Plotting is optional, and once enabled the plot redraws itself on every refresh.
+Plotting is optional, and once enabled the plot redraws itself on every refresh. The redraw is **display work**: during a session with deferral on, the hub runs it once the next trial has been dispatched rather than while the subject waits through the trial boundary; offline, or outside a boundary, it runs at once. The analysis itself — `Results` — is never deferred (see [[Runtime-Performance]]).
 
 | `PlotType` | Draws |
 |---|---|

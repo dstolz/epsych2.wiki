@@ -85,7 +85,8 @@ The constructor takes each of `Metric`, `HitRate`, `FalseAlarmRate`, `Correction
 | `setPoint(H, F)` | Move the probe. Rates outside `[0 1]` are clamped, not refused; `NaN` leaves the probe where it was |
 | `values()` | Every metric at the probe, under `psychophysics.Metrics.fromCounts` field names, plus the corrected rates the z-transform saw |
 | `surface()` | The displayed surface and its rate vectors; rows are hit rate, columns false-alarm rate |
-| `assignToBase()` | `values()` and `surface()` into the base workspace as `METRICS` |
+| `assignToBase()` | `values()` and `surface()` into the base workspace as `METRICS` — the map's right-click **Assign Surface to Command Window** |
+| `delete()` | Save the window position and close the figure |
 
 ### Static
 
@@ -112,6 +113,7 @@ Each element of `catalog()` has `Key`, `Field` (the `fromCounts` name), `Label`,
 - **Infinities stay infinite** in the surface. They saturate the colour scale, which is what they mean, and are dropped only from the contour input.
 - **Citations are keys into one table**, so a DOI is written once however many metrics cite the work, and a mistyped key fails when the catalog is built rather than appearing as a missing link. A work with no DOI is shown without a link rather than given an invented one.
 - **The grid is 201 × 201**, odd so that 0.5 and every tenth land exactly on a grid point.
+- **One window at a time.** Constructing a second finds the first by `FIGURE_TAG`, saves its position, and closes it before building the new one, so `gui.MetricsExplorer(Metric=...)` from the command line always shows what was asked for rather than raising a window on some other metric.
 
 ## Usage
 

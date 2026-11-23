@@ -14,6 +14,7 @@ Sources: [`obj/+epsych/@Protocol/`](https://github.com/dstolz/epsych2/tree/maste
 - [Serialization](#serialization)
   - [The version archive inside the file](#the-version-archive-inside-the-file)
   - [The createInterfaceFromStruct_ registry](#the-createinterfacefromstruct_-registry)
+- [Phases are protocols](#phases-are-protocols)
 - [How the pieces connect](#how-the-pieces-connect)
 
 ## What a Protocol owns
@@ -121,8 +122,26 @@ end
 
 This is one of the **hardcoded backend registries**: there is no reflection. If you add a hardware backend and omit its `case` here, saved protocols containing it will *silently reload as `hw.Software` stubs* — no error, just a protocol whose hardware never connects. Machine-specific fields (serial ports for Teensy/Bpod) are restored as-authored and corrected at connect time. The full registry checklist is in [[Writing-a-Hardware-Backend]] and the [hw.Interface tutorial](https://github.com/dstolz/epsych2/blob/master/documentation/hw/hw_Interface_Tutorial.md).
 
+## Phases are protocols
+
+A phase file is a whole protocol snapshot (`Runtime.writeParametersProtocol`), stamped with the version it was saved from, and it opens anywhere a protocol does. Three things follow that a programmer touching either side needs to know.
+
+**Loading one applies every field it names, and schedules a recompile.** `Runtime.readParameters` matches each saved parameter to a live interface by `ParentType` and `Name` and restores metadata, design-time `Values` and `Value`; then the session recompiles at the next trial boundary, rebuilding *every* trial-table column from `Values`. Reading goes through one chokepoint, `Runtime.phaseParameterData`, which reads the saved `toStruct` entries straight out of the MAT file (falling back to a full `Protocol.load` when the shape is not recognized) and is memoized by `Runtime.phaseCache` on path + mtime + size. A `ParentType` the session holds no interface of is tried against `epsych.Runtime.INTERCHANGEABLE_PARENT_TYPES` — the `TDT_RPcox`/`TDT_Synapse` pair, which drive the same RPvdsEx circuit — so a phase library saved under RPcox loads into a Synapse legacy-mode session; the crossing is logged once per load.
+
+**A load can leave parameters out, or replace their values.** `Exclude=params` skips them entirely — but because the recompile would rebuild their columns from design-time `Values` that no runtime edit updated, each excluded single-level parameter first has `Values = {what it runs now}`, by the same rule a phase save applies (`@Runtime/private/effectiveDesignValue.m` and `committedTrialValues.m`, shared so the two cannot drift). `Override=O` writes a value into the loader's *own copy* of the parsed entry (`Value` and `Values = {v}`) before `fromStruct`, so neither the file nor the cache changes; `epsych.Runtime.phaseValueOverridable` is the one rule for what can take one, shared with `gui.components.PhaseSelector`'s editable cells. `Runtime.holdCommittedValues` closes the remaining gap: an operator commit made between a load and the next boundary would otherwise be rebuilt away by that recompile, so while `RECOMPILE_REQUESTED` is set each committed single-level parameter's `Values` is brought up to it.
+
+**A phase can be brought up to a protocol version.** Loading a phase saved under `v3` into a session running `v7` puts back whatever `v4`–`v7` changed about the parameters both name. `epsych.Protocol.updatePhase(phaseFile, protocolFile, version)` rewrites it:
+
+| From the phase | From the protocol |
+|---|---|
+| `hw.Parameter.PHASE_OWNED_FIELDS`: `Value`, `Values`, `Min`, `Max`, `isRandom` | every other parameter field — `Type`, `Unit`, `Expression`, `Visible`, `UpdateEveryTrial`, ... |
+| `Info` (the phase's description) | interfaces, modules, `Options`, `COMPILED`, `protocolVersion` |
+
+A parameter only the protocol has is added; one only the phase has is removed; where the protocol changed what a value *means* (`PHASE_VALUE_DEFINING_FIELDS`: `Type`, `Unit`, `isArray`) the phase's values are dropped and reported. It reads stored structs only, **never throws**, and is a dry run by default; a phase whose parameters mostly do not exist in the protocol (`LooksForeign`) or that is stamped newer than the target is refused. `DryRun=false` overwrites in place with the old content archived as `<ver>+pre-update.<stamp>` — not under its own version, because a same-version stale phase must not put one version string in the file twice — so `restoreVersion` undoes it. The session's door is `epsych.Runtime.updatePhase(phaseFile)`, which targets `Runtime.ProtocolFile` at the loaded version, read from the **file**, never from the live object that carries the session's edits. Standing proofs `tmp/smoke_test_phase_update.m`, `tmp/smoke_test_phase_fastparse.m`, `tmp/smoke_test_phase_parent_type_fallback.m`.
+
 ## How the pieces connect
 
 - `epsych.ProtocolDesigner` directly mutates a bound `Protocol` instance and drives interface creation through each backend's static `getCreationSpec()` ([[Designing-Protocols]]).
 - `epsych.Runtime` borrows `Interfaces` and consumes `COMPILED` at run start, and holds the session `Protocol` handle that the safe-boundary recompile operates on. Two things reach that path mid-session: an operator recompile, and a phase load — `readParameters` reads an `.eprot` and requests a recompile, so a phase can change the trial structure and not merely the values ([[Runtime-and-Events]], [[Trial-Lifecycle]], [[Parameter-Files-and-Phases]]).
 - `Options.trialFunc` is the hook for pluggable trial selection ([[Trial-Selectors]]).
+- Per-subject parameter defaults (`epsych.ParameterDefaults`) are applied to the session's protocol at **every** Run and Preview, before `validate` and `compile`, and what a Run replaced is restored before the next Run applies anything — so a default removed between runs returns the protocol's value ([[Subject-Roster-Internals]]).

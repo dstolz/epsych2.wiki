@@ -35,9 +35,6 @@ classDiagram
         +Keys
         +RestorePopOuts
         +ReviewMode
-        +hl_NewTrial
-        +hl_NewData
-        +hl_ModeChange
         #build(fig)*
         +add(cls, parent, options)
         +addControl(parent, param, options)
@@ -48,12 +45,14 @@ classDiagram
         +waitForSessionGate(timeout) bool
         +addPopOutButton(...)
         +register(comp, name)
+        +componentsOfClass(cls)
         +defer(fcn)
         #createPsych(RUNTIME)
         #onNewTrial(src, event)
         #onNewData(src, event)
         #onModeChange(src, event)
         #onFirstTrial(src, event)
+        #deferDisplayWork() bool
         +savePopOutLayout()
         +restorePopOutLayout()
         +forgetPopOutLayout()
@@ -70,6 +69,11 @@ classDiagram
         +EVENTS
         +TRIALS
         +ReviewMode
+    }
+
+    class EventHub {
+        +DeferralEnabled
+        +defer(owner, tag, fcn)
     }
 
     class KeyBindings {
@@ -93,6 +97,8 @@ classDiagram
 
     BehaviorGUI <|-- MyTaskGUI
     BehaviorGUI --> Runtime : RUNTIME
+    Runtime --> EventHub : EVENTS
+    BehaviorGUI ..> EventHub : sets DeferralEnabled when deferDisplayWork is true
     BehaviorGUI "1" o-- "1" KeyBindings : Keys, owns the figure's key callbacks
     BehaviorGUI ..> PopOut : registers, and listens for PopOutStateChanged
     BehaviorGUI --> Psych : Psych, from createPsych
@@ -100,7 +106,7 @@ classDiagram
     note for BehaviorGUI "Handle class, one instance per session. The base owns the WHOLE lifecycle — figure, position, maximized state, single-instance enforcement, key bindings, listeners, teardown registry. A subclass writes build(fig)."
 ```
 
-`BehaviorGUI`, `KeyBindings` and `PopOut` are in the `gui` package, `Runtime` in `epsych`, `Psych` in `psychophysics`. `$` marks the static methods; `build` is the one abstract member.
+`BehaviorGUI`, `KeyBindings` and `PopOut` are in the `gui` package, `Runtime` and `EventHub` in `epsych`, `Psych` in `psychophysics`; the diagram drops the prefixes. `$` marks the static methods; `build` is the one abstract member.
 
 ## What a subclass must define
 
@@ -116,10 +122,10 @@ The base class owns everything else: the window and its remembered position, sin
 | `P` | `SetAccess = protected` | Parameters keyed by `validName`. **May be empty before hardware exists** |
 | `Psych` | `SetAccess = protected` | The analysis object from `createPsych`, or `[]` |
 | `h_figure` | `SetAccess = protected` | The main `uifigure` |
-| `hButtons` | `SetAccess = protected` | `addButton` controls keyed by `validName` |
+| `hButtons` | `Dependent, SetAccess = private` | `addButton` controls keyed by `validName`. Derived from the component registry rather than accumulated, so it cannot drift from what was built: a button whose parameter did not resolve was never registered and is simply absent |
 | `PreferenceTag` | `SetAccess = protected` | The figure `Tag` and the `getpref`/`setpref` group |
 | `Keys` | `SetAccess = protected` | The `gui.KeyBindings` that owns this figure's key callbacks. Created **before** `build`, so `build` can bind |
-| `RestorePopOuts` | public | Reopen the displays left open last session. Default `false` |
+| `RestorePopOuts` | public | Reopen the displays left open last session. Default `false`; also a constructor option |
 | `ReviewMode` | `Dependent, SetAccess = private` | True when opened over a **finished** session |
 | `hl_NewTrial`, `hl_NewData`, `hl_ModeChange` | `Hidden, SetAccess = protected` | The event listeners |
 
@@ -155,6 +161,7 @@ Nothing per-component lives in this class any more. Adding a component to the to
 | `addStaircasePlot(parent)` | Returns a `uiaxes`, not a component: a `psychophysics.Staircase` draws **itself** and owns its own listener. |
 | `addPopOutButton(parent, comp, …)` | Opens a `gui.PopOut` adopter in a window of its own. |
 | `register(comp, name)` | Put any natively-constructed component, or a secondary figure, in the teardown registry. |
+| `componentsOfClass(cls)` | The registered components of a class, in registration order, as a cell array — public so a component's own spec helpers can ask what else this GUI already holds. |
 | `defer(fcn)` | Queue a closure until the first `NewTrial` — trial data and late-bound parameters do not exist when `build` runs. |
 
 `addStaircasePlot` and `addPopOutButton` are not wrappers: they build something that is not a component at all.
@@ -214,6 +221,21 @@ Override any of these instead of wiring listeners by hand:
 | `onModeChange(src, event)` | The session's mode changed |
 | `onFirstTrial(src, event)` | Once, at the first `NewTrial` — where the deferred closures run |
 | `createPsych(RUNTIME)` | Return the paradigm's analysis object, which lands on `Psych` |
+| `deferDisplayWork()` | Once, in the constructor. Return `true` to have the displays draw **after** the next trial is dispatched. Default `false` — see below |
+
+### Drawing after the trigger: `deferDisplayWork`
+
+A trial's data reaches every display between that trial ending and the next one starting — inside the trial boundary the subject waits through — and a history table plus a few plots redrawn there is tens of milliseconds, every trial. A GUI whose `deferDisplayWork` returns `true` sets the session hub's `epsych.EventHub.DeferralEnabled`, and the stock displays (History, ParameterScatter, the Staircase, NAFC, psychometric and sliding-window plots, BufferPlot, SessionPerformance) hand their drawing to the hub, which runs it as soon as the `NewTrial` pulse has gone out: same timer tick, same order, before the `NewTrial` event.
+
+```matlab
+methods (Access = protected)
+    function tf = deferDisplayWork(~)
+        tf = true;
+    end
+end
+```
+
+Nothing the next trial depends on moves: every analysis object still recomputes inside `NewData`, `onNewData` still runs there, and so does `gui.AdaptiveTraining`'s step. It is off by default because of the one thing that does change — code in `onNewData` (or any other `NewData` listener) that **reads a display**, a table's `Data` or a line's `YData`, now sees the previous trial's drawing. Read the analysis object instead, or leave it off. It is never switched on in a review, which notifies `NewData` with no dispatch to follow. The rig preference `EPsych/DeferDisplays` turns deferral on for every session whatever the GUI. See [[Runtime-Performance]].
 
 ## Lifecycle and teardown
 

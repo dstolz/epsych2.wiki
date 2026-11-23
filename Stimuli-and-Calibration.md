@@ -8,6 +8,7 @@ This page covers designing auditory stimuli with the `stimgen` package, previewi
 - [StimPlayer: building and previewing stimulus banks](#stimplayer-building-and-previewing-stimulus-banks)
 - [Why calibrate](#why-calibrate)
 - [Running a calibration with epsych.calibrate](#running-a-calibration-with-epsychcalibrate)
+- [Spot-checking a stimulus before a session](#spot-checking-a-stimulus-before-a-session)
 - [How stimuli use calibration files (SPL → voltage)](#how-stimuli-use-calibration-files-spl--voltage)
 - [Troubleshooting](#troubleshooting)
 - [See also](#see-also)
@@ -44,7 +45,7 @@ To present a family of related stimuli (e.g., a frequency × level grid), assign
 stimgen.StimPlayer
 ```
 
-From a session window, **Utilities → Stimulus Player...** opens the same tool (and **Utilities → Stimulus Inspector...** opens `stimgen.StimInspector`). Launched that way it still opens *offline*, unattached to the session's hardware — it plays through the sound card, not the rig.
+From a session window, **Utilities → StimGen → Stimulus Player...** opens the same tool (and **Utilities → StimGen → Stimulus Inspector...** opens `stimgen.StimInspector`). Launched that way it still opens *offline*, unattached to the session's hardware — it plays through the sound card, not the rig.
 
 ![stimgen.StimPlayer with a stimulus bank](images/StimPlayer.png)
 
@@ -83,7 +84,7 @@ epsych.calibrate                        % opens with the host attached, no hardw
 epsych.calibrate('MyExperiment.eprot')  % loads the protocol, connects, sets Preview
 ```
 
-The same window is reachable from RunExpt's **Utilities > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
+The same window is reachable from RunExpt's **Utilities > StimGen > Calibration GUI...** menu (disabled while a session is running, because calibration drives the hardware into Preview mode). Without a protocol, connect from the GUI's **File > Initialize Runtime From Protocol...** menu, or use **Hardware > Attach Adapter** to borrow a live session's `RUNTIME`.
 
 ![The calibration GUI before hardware is attached](images/CalibrationGui.png)
 
@@ -103,6 +104,12 @@ The typical GUI workflow (see the [full walkthrough](https://github.com/dstolz/s
 > 🔑 **Do not skip step 6.** **Test Tones** is the only step that checks the lookup table against reality — it plays at the voltages the table asks for, measures what comes out, and reports PASS/FAIL against a 3 dB tolerance. The verdict is stored in the `.esgc`, so the file documents its own trustworthiness.
 
 Calibration can also be scripted headlessly through `stimgen.calibration.Engine` — see the [programmatic workflow](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_calibration.md#workflow-2-programmatic).
+
+## Spot-checking a stimulus before a session
+
+A calibration answers *what voltage produces 70 dB SPL at 4 kHz?* It does not answer *does the stimulus about to run in this experiment actually come out of the speaker the way it was asked for?* — a question about a whole waveform rather than a table point, asked minutes before a session rather than during a calibration. **Utilities → StimGen → Spot Check...** (`stimgen.SpotCheck`) is that check: load the stimulus, press Run, and read one number — how far the level that came back is from the level requested. It plays and records through the same acquisition path a calibration uses, shows the two waveforms and spectra side by side, and opens a Stimulus Inspector on each.
+
+Like the Stimulus Player it opens over a bare host, offline until the rig is attached, and like the Calibration GUI it is **disabled while a session is running**, because it plays through the rig. See stimgen's [SpotCheck documentation](https://github.com/dstolz/stimgen/blob/main/documentation/stimgen_SpotCheck.md).
 
 ## How stimuli use calibration files (SPL → voltage)
 

@@ -10,6 +10,7 @@ Primary reference: [hw_Interface_Tutorial.md](https://github.com/dstolz/epsych2/
 
 - [1. Class skeleton](#1-class-skeleton)
 - [2. Populate modules and parameters in `setup_interface`](#2-populate-modules-and-parameters-in-setup_interface)
+  - [Keeping the trial boundary short](#keeping-the-trial-boundary-short)
 - [3. `getCreationSpec()` for the Protocol Designer](#3-getcreationspec-for-the-protocol-designer)
 - [4. Registration — the part that is easy to miss](#4-registration--the-part-that-is-easy-to-miss)
 - [5. Testing](#5-testing)
@@ -68,7 +69,7 @@ The inherited helpers (`find_parameter`, `all_parameters`, `filter_parameters`) 
 
 Two established patterns:
 
-- **Discover from the backend** (`hw.TDT_Synapse`): connect the API, enumerate devices and sample rates, create one `hw.Module` per discovered unit, then query per-module parameter metadata.
+- **Discover from the backend** (`hw.TDT_Synapse`): connect the API, put the backend into a safe state (failing with a remedy if it refuses), then **bind** the modules the interface already holds — check each against the backend, refresh what only the backend knows (sample rate, category), and populate parameters only on a module that has none — or, when it holds none, create one `hw.Module` per object that exposes parameters. Never rebuild `obj.Module` on connect: the protocol's parameters, with their `Values` and trial options, live there. (`hw.TDT_Synapse` did rebuild it on every Run until 2026-10, discarding them.) Translate the backend's parameter metadata in one pure function a smoke test can call with a struct (`hw.TDT_Synapse.parameterSpecFromInfo`), and put the API construction behind a seam (`createApi_`) so a test double can stand in for the server.
 - **Configure then scan** (`hw.TDT_RPcox`): constructor inputs name the circuits/devices; create one backend object and one `hw.Module` each, then convert the device's tag table into `hw.Parameter` objects.
 
 Either way:
@@ -88,15 +89,40 @@ obj.Module(end+1) = M;
 
 For hand-authored shims, `M.add_parameter(name, value, ...)` creates and appends in one step.
 
-Conventions to honor so the shipped GUIs behave consistently: `!` prefix marks a trigger (`P.isTrigger = P.Name(1) == '!'`); `_`/`~` (Synapse) or `_~#%` (RPcox) mark hidden parameters. Map backend types onto the `hw.Parameter` `Type` vocabulary (`Float`, `Integer`, `Boolean`, `Buffer`, `Coefficient Buffer`, `String`, `File`, `StimType`, `Undefined`) once, in `setup_interface`. Runtime-critical triggers must use `Access='Any'`, not `'Write'` — runtime lookups filter on `'Read'` access and would never find them.
+Conventions to honor so the shipped GUIs behave consistently: `!` prefix marks a trigger (`P.isTrigger = P.Name(1) == '!'`); both TDT backends hide names beginning with `_`, `~`, or `#`, and `%`-prefixed tags are RPvds-internal and never become parameters (Synapse cannot address a `#` tag over HTTP, so it drops them rather than hiding them). Map backend types onto the `hw.Parameter` `Type` vocabulary (`Float`, `Integer`, `Boolean`, `Buffer`, `Coefficient Buffer`, `String`, `File`, `StimType`, `Undefined`) once, in `setup_interface`. Runtime-critical triggers must use `Access='Any'`, not `'Write'` — runtime lookups filter on `'Read'` access and would never find them.
 
 > ⚠️ **`set_parameter` will be handed a `stimgen.StimType` object, from inside the trial loop.** `double(stim)` and `string(stim)` both throw there. Test `hw.Interface.isStimulusValue(v)` first, then either render it with `hw.Interface.stimulusPayload(v, Fs)` or log it and return `true` if your hardware has nothing to do with a waveform.
 
-Also implement `mode` translation to/from `hw.DeviceState` (a `set.mode`/`get.mode` pair), keep `trigger()` as an explicit pulse (write 1, `pause(0.001)`, write 0) separate from ordinary writes, and make `close_interface()` idle the hardware then release the backend handle. `set_parameter`/`get_parameter` must accept either names or `hw.Parameter` handles, and `get_parameter` must preserve requested name order.
+Also implement `mode` translation to/from `hw.DeviceState` (a `set.mode`/`get.mode` pair), keep `trigger()` as an explicit pulse separate from ordinary writes, and make `close_interface()` idle the hardware then release the backend handle. `set_parameter`/`get_parameter` must accept either names or `hw.Parameter` handles, and `get_parameter` must preserve requested name order.
+
+```matlab
+e = backendWrite(P, 1);
+t = now;
+hw.Interface.holdPulse(0.001)
+e = backendWrite(P, 0);
+```
+
+> ⚠️ **Hold a trigger pulse with `hw.Interface.holdPulse`, never `pause` or `drawnow`.** A trigger fires inside the trial boundary, and either of those hands the MATLAB thread to the graphics queue: every pending display update renders inside the pulse (24 ms measured for one table change, against the 1 ms asked for). The TDT backends did this twice per trial until 2026-11.
+
+If the device keeps state across runs that a fresh session must not inherit — a counter, a latched flag — clear it in `resetSession(runtime)`, which is called on every interface at the start of every Run and Preview. Interfaces stay connected from one Run to the next, so the constructor is not a fresh start.
 
 **Handle stimulus values.** Since StimType parameters became available on every backend, `set_parameter` can be handed a `stimgen.StimType` object — and it will be, from inside the trial dispatch loop, where `double(stim)` and `string(stim)` both throw. Test for it first with `hw.Interface.isStimulusValue(v)`, then either render it with `hw.Interface.stimulusPayload(v, P(i).Module.Fs)` (which reconciles the sample rate for you) or log it and return `true` if your hardware has nothing to do with a waveform.
 
 Optionally override `canReadHardwareParameters`/`readHardwareParameters` (enables the designer's **Read HW Params** button without connecting) and `selfTest` (pre-flight diagnostics). Route setup-time discovery and the on-demand read through one shared populate helper, as both TDT backends and `hw.Teensy` (`populateModuleParametersFromDescriptor`) do.
+
+### Keeping the trial boundary short
+
+A backend is called dozens of times between one trial ending and the next starting, on the one MATLAB thread everything shares. Each of these is optional — a concrete member of `hw.Interface` whose default changes nothing — and each is what `hw.TDT_RPcox` does ([[Runtime Performance|Runtime-Performance]]):
+
+| What | Why |
+|---|---|
+| Override `ioReady()` when your `IsConnected` costs a device call, and answer it from a short-lived cache. Use it at the top of `get_parameter`, `set_parameter` and `trigger`. | `hw.Parameter.get.Value` asks it before every read. `IsConnected` stays the live truth. Drop the cache on connect, close, `resetSession`, and any failed read or write. |
+| Accept an `hw.Parameter` **array** in `get_parameter` and return a cell in the order asked. | `hw.ReadPlan` then reads a whole interface in one call for the trial-end sweep and the parameter monitor. A backend that refuses an array is read one parameter at a time. |
+| Leave a per-write *success* record out while `obj.InDispatch` is true. | The dispatcher logs one record for the whole trial; the log takes every level by default, so a record per write was a `dbstack` and a file write per parameter per trial. Failures are always logged. |
+| If you upload waveforms: `stimulusOnDevice_`, `noteStimulusSent_`, `forgetStimulusSent_`. | `SkipUnchangedStimulus` leaves out the transfer of samples the tag already holds. Forget on anything after which the device may not hold them. |
+| If a write of what the device already holds is a true no-op: override `holdsValue`, call `p.noteDeviceRead(v, obj.DeviceEpoch)` where `get_parameter` has a value the device itself returned, `p.forgetDeviceValue()` in `set_parameter`, and `invalidateDeviceValues()` on connect, close, a reset, a mode change, a refused write. | `SkipUnchangedWrites` (opt-in per interface) then leaves those writes out of the trial loop's dispatch. `holdsValue` defaults to false, so a backend that does none of this never has a write skipped. |
+
+Three more hooks let `hw.benchmarkIO` time your backend without knowing what it is: `parameterCapacity(P)` (elements behind a parameter, `NaN` = unknown), `isSimulated()` (true only when no device sits behind it), and `transferContext()` (what a transfer time depends on). Each must answer without a new round trip for anything cached, answer while disconnected, and never throw; see [[Hardware-Abstraction-Layer]].
 
 ## 3. `getCreationSpec()` for the Protocol Designer
 
@@ -165,6 +191,8 @@ That final `class(...)` check is the regression test for the registration table 
 - `mode` round-trips through `hw.DeviceState`; never fabricate `Idle` on a flaky read
 - `trigger`/`set_parameter`/`get_parameter` accept names or handles; `get_parameter` preserves order
 - `set_parameter` tests `hw.Interface.isStimulusValue` before coercing, so a StimType write cannot throw inside the trial loop
+- `trigger()` holds its pulse with `hw.Interface.holdPulse`; no `pause` or `drawnow` anywhere on the I/O path
+- `get_parameter` accepts an array; per-write success records stay out while `InDispatch` is set
 - `close_interface()` idles hardware and releases handles
 - `getCreationSpec()` returns a complete `hw.InterfaceSpec`
 - **All four registry sites edited; save/load round trip verified**

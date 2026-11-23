@@ -24,6 +24,7 @@ classDiagram
         +result(id, group, name, status, summary, opts)$
         +withTime(r, seconds)$
         +findActiveRunExpt()$
+        +rollup(results)$
         -checkEnvironment()
         -checkFunctions()
         -checkTimer()
@@ -50,14 +51,20 @@ classDiagram
         +the window over it
     }
 
+    class SubjectRegistry {
+        +current()$
+        +status()
+    }
+
     SelfTest --> RunExpt : the session under test
     SelfTest ..> Interface : checkHardware calls selfTest
+    SelfTest ..> SubjectRegistry : check A7 reads status
     SelfTestGui --> SelfTest : runs and renders
 
     note for SelfTest "Handle class. Checks are REAL — protocols are compiled, the selector is exercised, files are written and read back. That is what converts a mid-session failure into a pre-flight one."
 ```
 
-`SelfTest` and `RunExpt` are in the `epsych` package, `Interface` is `hw.Interface`, and `SelfTestGui` is `gui.SelfTest`.
+`SelfTest`, `RunExpt` and `SubjectRegistry` are in the `epsych` package, `Interface` is `hw.Interface`, and `SelfTestGui` is `gui.SelfTest`.
 
 ## The nine groups
 
@@ -76,6 +83,11 @@ A group is a method returning a struct array of results. `catalog()` is the regi
 | 9 | `Gui` | GUI wiring & state | **yes** |
 
 A **mutating** group touches live state — hardware connections, the behavior GUI, the main window's control states — and is opt-in through the three `Include*` properties.
+
+Two checks read the session rather than the machine:
+
+- **A7 (Environment) — the lab's subject registry.** Optional by design: with no registry configured it **passes**. With one configured it can only ever **warn** — the adapter could not start, records need a person, or the registry is `offline`/`attention` — because a registry that is down costs a record waiting to be sent, never a session. See [[epsych.SubjectRegistry|epsych.SubjectRegistry-Class-Reference]].
+- **H6 (Data saving) — video recording paths** — runs when the session's `RunExpt.RecordVideo` is on, not when the `ep_RunExpt_Video/EnableRecording` preference is: roster subjects may have set it for this session.
 
 ## Properties
 
@@ -98,7 +110,10 @@ A **mutating** group touches live state — hardware connections, the behavior G
 | `catalog()` | **Static.** The group registry: `id`, `label`, `method`, `mutating` |
 | `result(id, group, name, status, summary, Detail=, Remedy=, Mutating=)` | **Static.** Build one result. With no arguments returns the empty prototype, so a check can seed an accumulator |
 | `withTime(r, seconds)` | **Static.** Stamp a result with how long it took |
-| `findActiveRunExpt()` | **Static.** Locate the open session, so the GUI and the command line find the same one |
+| `findActiveRunExpt()` | **Static.** Locate the open session, so the GUI and the command line find the same one. It is also the constructor's default target, so `epsych.SelfTest()` tests the open window |
+| `rollup(results)` | **Static.** Count results by status: one field per `STATUSES` entry, plus `total` and `seconds` |
+
+The constructor takes the four public properties as name-value options (`epsych.SelfTest(rx, IncludeHardwareConnect=true)`) and errors `epsych:SelfTest:InvalidTarget` on anything that is not an `epsych.RunExpt`.
 
 ## Defaults that are decisions
 

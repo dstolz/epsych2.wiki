@@ -4,6 +4,10 @@ The operator window for the appetitive detection task — triggers, staircase an
 
 > **This is one lab's paradigm code, not framework.** `cl_*` classes live in `paradigms/` as a worked pattern — the fullest example in the repository of what a real behavior GUI does — for someone building their own. Copy it; do not depend on it as API. The contract that *is* stable is [[gui.BehaviorGUI|gui.BehaviorGUI-Class-Reference]].
 
+![cl_AppetitiveDetection_BehaviorGUI running on the RZ6](images/AppetitiveDetectionBehaviorGUI_Rig.png)
+
+*The window 40 trials into a Preview on the lab's RZ6, the circuit driven by a simulated animal: trigger row across the top, the depth staircase in the middle, the staircase, trial and sound controls on the left, and the parameter scatter, Trial State monitor and response history along the bottom.*
+
 This page is the class card. For the base class and its `add` DSL, read [[Behavior-GUI]] and [[Building-a-Behavior-GUI]]; for the task's contingency, which lives in the selector rather than here, [[cl_AppetitiveStimDetect|cl_AppetitiveStimDetect-Class-Reference]].
 
 ## Table of contents
@@ -40,6 +44,7 @@ classDiagram
         +register(comp, name)
         #build(fig)*
         #createPsych(RUNTIME)
+        #deferDisplayWork() bool
     }
 
     class cl_AppetitiveDetection_BehaviorGUI {
@@ -62,6 +67,7 @@ classDiagram
         #createPsych(RUNTIME)
         #onNewData()
         #onModeChange()
+        #deferDisplayWork() bool
         +trigger_ReminderTrial(src, value, RUNTIME)$
         +trigger_FreeReward(src, value, RUNTIME)$
         +trigger_Shape(src, value, RUNTIME)$
@@ -125,13 +131,13 @@ This is the `gui.BehaviorGUI`-based version of the older `cl_AppetitiveDetection
 | Session clock | [[gui.components.SessionClock|gui.components.SessionClock-Class-Reference]] | Column 5, spanning rows 1–2 — the cells between the buttons and the Next Trial / Performance panels |
 | Trial State | [[gui.components.Parameter_Monitor|gui.components.Parameter_Monitor-Class-Reference]] | Polls at **0.1 s**; five flags render as lamps, the rest as value labels that flash on change |
 | Phase selection | [[gui.components.PhaseSelector|gui.components.PhaseSelector-Class-Reference]] | Built unconditionally — an empty phase folder must still offer **Save**, or there is no way to create the first phase |
-| Staircase + Trial parameters | `controlColumn`, 22 rows | Depth bounds, step on hit/miss, p(Catch), ITI, response window, stimulus delay, pellets, timeout. Scrollable |
+| Staircase + Trial parameters | `controlColumn`, 22 rows | Depth bounds, step on hit/miss, p(Catch); then `# Pellets` (first under Trial Parameters), ITI, response window, repeat-delay-on-abort, stimulus delay, timeout. Scrollable |
 | Sound controls | `controlColumn`, 9 rows | Level, tone/noise level, duration, modulation rate |
 | Update Parameters | `addUpdateButton` | Watched handles are wired from the component registry after `build` returns |
 | Filename | [[gui.components.FilenameValidator|gui.components.FilenameValidator-Class-Reference]] | Skipped, with a debug-level line, on a runtime with no compiled trials |
 | Next Trial | `add('gui.components.NextTrial', …)` | `Depth` and `TrialTypeNames` — the protocol's own label for `TrialType`, so no decoding is needed here |
 | Psychometric plot | `obj.Psych.Plot(axPsych)` | The staircase's own plot, when `createPsych` produced one |
-| Session Performance | `add('gui.components.SessionPerformance', …)` | Hit rate, FA rate, abort rate, d′, through a `psychophysics.SessionMetrics` |
+| Session Performance | `add('gui.components.SessionPerformance', …)` | Hit rate, FA rate, abort rate, d′, through a `psychophysics.SessionMetrics`. Each value shows the trial counts it rests on (the component's `ShowDetail` default); right-click **Show Trial Counts** hides them |
 | Parameter Scatter | [[gui.components.ParameterScatter|gui.components.ParameterScatter-Class-Reference]] | Depth × response latency, coloured by response code |
 | Response History | [[gui.components.History|gui.components.History-Class-Reference]] | Colour-coded rows: green hit, red miss, blue correct reject, orange false alarm, yellow abort |
 
@@ -168,6 +174,7 @@ All `SetAccess = protected` except the two maps, which are `Hidden`.
 | `createPsych(RUNTIME)` | protected | Returns a `psychophysics.Staircase` over `P.Depth`, or `[]` when the protocol has no `Depth` |
 | `onNewData` | protected | **Deliberately empty** — see below |
 | `onModeChange` | protected | Restarts the Trial State monitor on `Preview` and `Record` only |
+| `deferDisplayWork` | protected | Returns **true**: this GUI's displays draw after the next trial's `NewTrial` pulse rather than inside the trial boundary (see below) |
 | `trigger_ReminderTrial(src, value, RUNTIME)` | static | `PostUpdateFcn` that logs the operator's request at level 1 |
 | `trigger_FreeReward(src, value, RUNTIME)` | static | `PostUpdateFcn` that delivers a free reward |
 | `trigger_Shape(src, value, RUNTIME)` | static | `PostUpdateFcn` that presents one 100 % depth trial and restores the working depth |
@@ -192,6 +199,7 @@ In the second case [[cl_AppetitiveStimDetect|cl_AppetitiveStimDetect-Class-Refer
 ## Defaults that are decisions
 
 - **`onNewData` is empty on purpose, and the comment there is the reason.** Clearing the Reminder toggle here withdrew the operator's request in the same pass that was about to honor it: `NewData` is broadcast for the completed trial *before* the runtime calls `selectNext` for the next one, so the Reminder button did nothing but force the trial in progress to end. The one-shot is consumed by the selector instead, in the selection pass that grants it. The performance summary is not updated here either — `gui.components.SessionPerformance` owns its own `psychophysics.SessionMetrics` and follows `NewData` itself.
+- **`deferDisplayWork` opts this GUI into deferred display work.** The staircase plot, history table, scatter and performance panel hand their drawing to `epsych.EventHub`, which runs it right after the next trial's `NewTrial` pulse instead of while the subject waits through the boundary (see [[epsych.EventHub|epsych.EventHub-Class-Reference]] and [[Runtime-Performance]]). That is safe here for one reason: nothing in this class reads a *display* from `onNewData` — the trial selector and `gui.AdaptiveTraining` read the analysis objects and the trial data, and analysis is never deferred.
 - **`trigger_ReminderTrial` only logs.** It deliberately does **not** set `TRIALS.FORCE_TRIAL`, which ended the trial in progress early and wrote a `DATA` record from a response the subject had not finished making. The request is queued; the button staying lit is the operator's feedback that the press registered.
 - **`onModeChange` restarts the monitor only on `Preview` and `Record`.** The base class already stopped registered monitors on Stop, and polling is left stopped so the final trial state stays legible on screen after a session ends.
 - **Notes are a button, not a panel.** This layout has no spare rows, and the `ButtonOnly` form of [[gui.components.Notes|gui.components.Notes-Class-Reference]] opens the log in a window of its own that remembers its position and pins on top. This is the one shipped paradigm GUI that carries a notes pad; what is typed is stamped with the completed-trial count, journaled as it is typed, and saved with the data as `Info.Notes`.

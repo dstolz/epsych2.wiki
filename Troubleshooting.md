@@ -16,6 +16,8 @@ How to diagnose problems with an EPsych installation or session: the built-in Se
   - [The NE-1000 pump will not connect, or dispenses nothing](#the-ne-1000-pump-will-not-connect-or-dispenses-nothing)
   - [A parameter is not the value you set](#a-parameter-is-not-the-value-you-set)
   - [Session fails right after pressing Run](#session-fails-right-after-pressing-run)
+  - [The webcam will not record](#the-webcam-will-not-record)
+  - [The first trials of a session are slower than the rest](#the-first-trials-of-a-session-are-slower-than-the-rest)
   - [Isolating installation problems](#isolating-installation-problems)
 - [Reporting issues](#reporting-issues)
 - [See also](#see-also)
@@ -34,7 +36,7 @@ The nine groups:
 
 | Group | What it verifies |
 |---|---|
-| Environment & installation | Path resolution, stimgen submodule checked out and in sync with the stimbridge contract, logging reaches the log file, no stale windows/timers |
+| Environment & installation | Path resolution, stimgen submodule checked out and in sync with the stimbridge contract, logging reaches the log file, no stale windows/timers, and — only if the lab has one set up — the subject registry's state (it can warn, never fail: a registry that is down costs records waiting to be sent, not a session) |
 | Callback functions | Every configured function resolves with the right signature; timer period in range |
 | Timer | Runs a throwaway timer and reports the period actually delivered, jitter, dropped ticks |
 | Config & subjects | Subject records complete, box IDs unique, names filename-safe, protocol files on disk |
@@ -188,6 +190,8 @@ Press **Read All** (`F5`) and read the answer off the colours and the **Last Rea
 
 > ⚠️ **Most "the value did not stick" reports are `expr` or `per-trial`, and the fix is in the protocol.** A non-empty `Expression` is re-evaluated on every dispatch and overrides what you assigned; a per-trial parameter is rewritten by the dispatcher at the start of each trial. Neither is a hardware fault.
 
+If a value differs from the protocol **for one animal only**, look for [[per-subject parameter defaults|Subjects-and-Projects#parameter-defaults-for-one-animal]]: they are applied at every Run, a row carrying them reads `+ N defaults` in the Subjects window's **Settings** column, and the session notes list what was applied (and anything skipped because the protocol no longer fits it). A phase loaded mid-session replaces them for the rest of that session.
+
 If the value is not wrong so much as *moving* — a level that drifts, a staircase you are not sure is stepping, an ITI you expect to be redrawn every trial — select the rows and press **Track Selected** (`Ctrl+T`). That opens `gui.ParameterTracker`, which plots scalar parameters against time in a window of its own. It polls, at a rate you set (0.1–20 Hz) and with a Pause button, which is why it is separate from the debugger; a failed read is drawn as a break in the line rather than as a value, and the failure is logged once per parameter instead of once per sample.
 
 Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterDebugger.md) and [documentation/gui/gui_ParameterTracker.md](https://github.com/dstolz/epsych2/blob/master/documentation/gui/gui_ParameterTracker.md).
@@ -195,6 +199,16 @@ Full reference: [documentation/gui/gui_ParameterDebugger.md](https://github.com/
 ### Session fails right after pressing Run
 
 Run the Self-Test. The Protocol group checks the exact things the runtime asserts at start — including that the `x_NewTrial_<BoxID>`, `x_ResetTrig_<BoxID>`, and `x_TrialComplete_<BoxID>` trigger parameters exist for every subject's box — and the Data saving group proves the data directories are writable. Every failure comes with a remedy line.
+
+When a trial-loop callback itself fails mid-session, the log carries the callback's own error message and identifier — read it there rather than guessing from the status bar.
+
+### The webcam will not record
+
+When VLC reports *"VLC is unable to open the MRL 'dshow://'"* (or *"Capture failed"*), the camera name the recorder was given does not match any camera attached to this machine — one was unplugged or swapped, or the name came from another rig. Open **Utilities → Video → Webcam Recorder Setup...**, pick the camera from the list, and press **Apply**; the name is remembered for every later session. A recorder with no camera named uses the first one Windows reports, which on a rig with several cameras may not be the one aimed at the subject. A recording with no sound usually means the microphone is VLC's default (often a laptop's built-in one) rather than the webcam's own — choose it in the same window's **Audio** section. See [[Video-and-Peripherals]].
+
+### The first trials of a session are slower than the rest
+
+Expected after MATLAB starts: code runs slowly the first time. RunExpt rehearses the trial loop for about two seconds at the first Run or Preview to absorb most of it, but the paradigm's own GUI and the hardware backend cannot be rehearsed, so the very first trial is still the slowest. Sessions run at **High** process priority; to see what talking to the hardware costs on your rig, use **Utilities → Hardware → I/O Benchmark...** ([[Utilities|Utilities#hardware-io-benchmark]]). The measurements and the settings that trade speed for what a trial record holds are in [Runtime_Performance.md](https://github.com/dstolz/epsych2/blob/master/documentation/overviews/Runtime_Performance.md).
 
 ### Isolating installation problems
 

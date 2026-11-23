@@ -178,6 +178,5 @@ pump.hPumpRate        = pump.create_PumpRate_field(g);
 - [[Class-Reference]] — every other class in the toolbox, indexed by topic
 - [[hw.NE1000 Class Reference|hw.NE1000-Class-Reference]] — the current pump backend, driven by the protocol
 - [[gui.components.SyringePump Class Reference|gui.components.SyringePump-Class-Reference]] — the operator panel over `hw.NE1000`
-- [[peripherals.NanoMotorControl Class Reference|peripherals.NanoMotorControl-Class-Reference]] — the other standalone serial peripheral
 - [[Video-and-Peripherals]] — reward delivery on a rig · [[Hardware-Abstraction-Layer]] — the layer this class predates
 - Repo doc: [peripherals_PumpCom.md](https://github.com/dstolz/epsych2/blob/master/documentation/peripherals/peripherals_PumpCom.md)
